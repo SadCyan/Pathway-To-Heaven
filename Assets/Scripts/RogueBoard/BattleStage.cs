@@ -111,11 +111,11 @@ namespace RogueBoard
                 case "Wraith": return 72f * SpriteScale;
                 case "Troll": return 80f * SpriteScale * BigScale;
                 case "Ogre": return 84f * SpriteScale * BigScale;
-                case "Dire Wolf": return 32f * SpriteScale;
-                case "Ghoul": return 68f * SpriteScale;
-                case "Banshee": return 78f * SpriteScale;
-                case "Spider": return 28f * SpriteScale;
-                case "Bat": return 28f * SpriteScale;
+                case "Dire Wolf": return 48f * SpriteScale;
+                case "Ghoul": return 74f * SpriteScale;
+                case "Banshee": return 84f * SpriteScale;
+                case "Spider": return 44f * SpriteScale;
+                case "Bat": return 44f * SpriteScale;
                 case Combat.BossName: return 135f * SpriteScale * BigScale;
                 default: return Size;
             }
