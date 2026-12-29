@@ -99,7 +99,10 @@ namespace RogueBoard
 
         Enemy FirstAlive() => enemies.First(e => e.hp > 0);
 
-        // A spell is an attack too: it can miss or crit. True if it landed.
+        bool SpellCrit(Enemy target) =>
+            (HeroPower.SpellsCritWithoutGear || HeroPower.SkillCrit(run)) && Chance(CritChance(target));
+
+        // A spell can miss, and can crit with the right gear. True if it landed.
         bool SpellHit(Enemy target, float power, Func<int, string> line)
         {
             if (Chance(BaseMiss))
@@ -108,7 +111,7 @@ namespace RogueBoard
                 return false;
             }
 
-            bool crit = Chance(CritChance(target));
+            bool crit = SpellCrit(target);
             if (crit) power *= CritPower(target);
             SpellDamage(target, SpellAmount(target, power), crit, line);
             return true;
@@ -147,7 +150,7 @@ namespace RogueBoard
             {
                 var living = enemies.Where(e => e.hp > 0).ToList();
                 var lead = living[0];
-                bool crit = Chance(CritChance(lead));
+                bool crit = SpellCrit(lead);
                 float boosted = bounce * Area * (crit ? CritPower(lead) : 1f);
                 Lightning(living[rng.Next(living.Count)], boosted, crit, SpellAmount(lead, boosted));
             }
@@ -166,7 +169,7 @@ namespace RogueBoard
             if (living.Count == 0) return false;
 
             var primary = living[0];
-            bool crit = Chance(CritChance(primary));
+            bool crit = SpellCrit(primary);
             power *= Area * (crit ? CritPower(primary) : 1f);
             int most = SpellAmount(primary, power);
 
@@ -206,7 +209,11 @@ namespace RogueBoard
             if (!Has(Skills.GravityWell)) return;
             int slam = Math.Max(1, Math.Min(raw, (int)(hero.attack * Skill(Skills.GravityWell) / 100f * Area)));
             foreach (var other in enemies.Where(e => e != target && e.hp > 0).ToList())
-                Damage(other, slam, n => $"{other.name} is pulled in for {n}.", StrikeKind.Hit);
+            {
+                bool crit = HeroPower.SkillCrit(run) && Chance(CritChance(other));
+                int amount = crit ? (int)Math.Round(slam * CritPower(other)) : slam;
+                SpellDamage(other, amount, crit, n => $"{other.name} is pulled in for {n}.");
+            }
         }
 
         void FrostNova()

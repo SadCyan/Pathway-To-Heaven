@@ -18,11 +18,11 @@ namespace RogueBoard
         // Duplicates needed for the 1st, 2nd and 3rd star, by Rarity.
         static readonly int[][] Dupes =
         {
-            new[] { 3, 5, 8 },   // Common
-            new[] { 3, 5, 7 },   // Uncommon
-            new[] { 2, 5, 7 },   // Rare
-            new[] { 2, 4, 6 },   // Epic
-            new[] { 1, 1, 3 }    // Legendary
+            new[] { 1, 2, 3 },   // Common
+            new[] { 1, 2, 3 },   // Uncommon
+            new[] { 1, 2, 3 },   // Rare
+            new[] { 1, 2, 2 },   // Epic
+            new[] { 1, 1, 1 }    // Legendary
         };
 
         // Chances out of 1000, by Rarity.

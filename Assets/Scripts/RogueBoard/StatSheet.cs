@@ -74,6 +74,10 @@ namespace RogueBoard
                 Capped(HeroPower.SecondHit(run), HeroPower.MaxSecondHit));
             Row(list, ref y, "Bonus " + Equipment.StatName(Stat.SkillProc), Capped(HeroPower.SkillProc(run), HeroPower.MaxSkillProc));
             Row(list, ref y, "AoE Damage Bonus", $"+{HeroPower.AoeDamage(run)}%");
+            Row(list, ref y, "Cleave Chance", Capped(HeroPower.Cleave(run), HeroPower.MaxCleave));
+            Row(list, ref y, "Damage Over Time Bonus", $"+{HeroPower.DotDamage(run)}%");
+            if (HeroPower.DotCrit(run)) Row(list, ref y, Equipment.StatName(Stat.DotCrit), "Yes");
+            if (HeroPower.SkillCrit(run)) Row(list, ref y, Equipment.StatName(Stat.SkillCrit), "Yes");
 
             Head(list, ref y, "Defense");
             Row(list, ref y, "Dodge Chance", Capped(HeroPower.Dodge(run), HeroPower.MaxDodge));
@@ -83,6 +87,9 @@ namespace RogueBoard
                 Capped(HeroPower.DamageReduction(run), HeroPower.MaxReduction));
             Row(list, ref y, $"Counter chance ({HeroPower.CounterDamage}% damage)",
                 Capped(HeroPower.Counter(run), HeroPower.MaxCounter));
+            Row(list, ref y, $"Parry ({HeroPower.ParryRiposte}% riposte)", Capped(HeroPower.Parry(run), HeroPower.MaxParry));
+            Row(list, ref y, $"Block (stops {HeroPower.BlockCut}%)", Capped(HeroPower.Block(run), HeroPower.MaxBlock));
+            Row(list, ref y, "Thorns", $"{HeroPower.Thorns(run)}%");
             Row(list, ref y, "Shield Power", $"+{HeroPower.ShieldPower(run)}%");
 
             Head(list, ref y, "Healing");

@@ -417,7 +417,7 @@ namespace RogueBoard
             if (!WorldRules.IsNight(run.lap) || rng.Next(100) >= 20) return;
             var eligible = new List<Stat>();
             foreach (Stat stat in Enum.GetValues(typeof(Stat)))
-                if (stat != Stat.ShieldPower || Classes.CanShield(run.classId))
+                if (stat <= Stat.Counter && (stat != Stat.ShieldPower || Classes.CanShield(run.classId)))
                     eligible.Add(stat);
             if (eligible.Count == 0) return;
             Stat chosen = eligible[rng.Next(eligible.Count)];

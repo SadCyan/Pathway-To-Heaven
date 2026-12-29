@@ -6,7 +6,21 @@ From the user's older item design document, implemented in ItemData.cs (all 360 
 - User asked for many more standard and attribute items: now 360 (3 per slot, rarity and pool). Full name list: Assets/Scripts/Design/item-list.md.
 - Claude's choices: new items are sidegrades of the originals (different stat mixes, similar power), untested. Standard items now get small secondary stats from Rare up.
 - Fallback icons (user's request): Agility off hands show a point-down knife (Icons/OffHandAgility), Intellect off hands a book (Icons/OffHandIntellect). Other off hands keep the shield.
-- Open: the bigger pools make duplicates about 3x rarer, slowing star-ups; duplicate counts not changed.
+- Duplicates per star lowered to a third, rounded up (user's request): Common/Uncommon/Rare 1/2/3, Epic 1/2/2, Legendary 1/1/1.
+
+## Shop and black market rarity (2026-12-29)
+- User's target: about 1 legendary in the first 20 laps (was often 2+), rarer gear rising slowly to lap 777, Common and Uncommon falling.
+- Shop legendary chance per item: 0.5% lap 1, 2% lap 10, 3.5% lap 20, 4% lap 50, 6% lap 100, 9% lap 200, 13% lap 400, 18% lap 777. Full tables in Shop.cs.
+- Simulated laps 1-20: about 1.0 legendary offered on average (was about 4).
+- Bounty and boss rewards unchanged.
+
+## Stat spread (2026-12-29, user's rules; in code, untested)
+- Agility: helmet/body/jewelry/trinket have Dodge, Crit, Crit Damage (Epic+), Parry. Jewelry/trinket/main/off have Damage Over Time. Main hand and jewelry, Rare+: Lifesteal 1-5%.
+- Intellect: all slots have AoE, Skill Trigger, Healing, Shield Power. Main/off, Rare+: Lifesteal 1-5%. All but helmet/body: Crit, Crit Damage (Epic+).
+- Strength: non-main-hand slots have Healing, Shield Power, HP. Helmet/body/off: Block, Deflect, Thorns (Epic+). Main hand: Crit, Lifesteal (Rare+), Cleave 15-70% (Epic+), AoE.
+- Special effects: damage over time can crit (Whisper of Death, Coil of the Serpent); skills can crit (The Unwritten Tome, Ring of the Cosmos).
+- Claude's battle rules (open to change): Parry negates the hit and ripostes for 30% (cap 30%); Block stops 75% (cap 40%); Thorns returns that % of the attacker's attack; Cleave hits all other enemies for 50%.
+- Claude's call to confirm: spells (Fireball, Chain Lightning) no longer crit without the effect; HeroPower.SpellsCritWithoutGear reverts it.
 
 ## Decided by the user
 - Slots: Helmet, Body, Main hand, Off hand, Jewelry (old ring + necklace), Trinket.

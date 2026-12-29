@@ -159,7 +159,6 @@ namespace RogueBoard
                 foreach (var enemy in enemies) enemy.hp = enemy.maxHp = (int)Math.Round(enemy.maxHp * 1.15);
                 log.Add($"The idol's curse toughens your enemies. ({run.idolBattles} more)");
             }
-            log.night = WorldRules.IsNight(run.lap);
             log.enemyCount = enemies.Count;
             foreach (var enemy in enemies) log.enemyNames.Add(enemy.name);
             new Battle(run, enemies, rng, log) { ambush = ambush }.Run();
@@ -407,6 +406,7 @@ namespace RogueBoard
             int raw = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - defense) * power * bonus));
             int hit = Damage(target, raw, n => $"{verb} {target.name} for {n}{note}.", StrikeKind.Hit,
                 crit: note.Contains("Crit") || note.Contains("crit"));
+            if (swing && Alive && Chance(HeroPower.Cleave(run))) Cleave(target, power * bonus);
             if (overcharged && Has(Skills.PowerSurge)) GainStacks(1);
             if (smite) AddShield(Math.Max(1, Skill(Skills.CrusaderSmite, 2)));
             if (judgment && target.hp > 0 && CanStop(target))
@@ -451,6 +451,26 @@ namespace RogueBoard
             if (swing) CastSpells(target, hit, raw);
         }
 
+        void Cleave(Enemy target, float power)
+        {
+            float share = power * HeroPower.CleaveDamage / 100f * Area;
+            foreach (var other in enemies.Where(e => e != target && e.hp > 0).ToList())
+            {
+                int amount = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - other.defense) * share));
+                Damage(other, amount, n => $"Cleave hits {other.name} for {n}.", StrikeKind.Hit, true);
+            }
+        }
+
+        // Bleed, poison and burn all go through here for the gear that boosts them.
+        void OverTime(Enemy target, float amount, Func<int, string> line, string tag)
+        {
+            amount *= 1f + HeroPower.DotDamage(run) / 100f;
+            bool crit = HeroPower.DotCrit(run) && Chance(CritChance(target));
+            if (crit) amount *= CritPower(target);
+            Damage(target, Math.Max(1, (int)Math.Round(amount)), n => line(n) + (crit ? " (Crit)" : ""),
+                StrikeKind.Tick, crit: crit, tag: tag);
+        }
+
         // Each stack lasts 3 turns. At the limit, the oldest stack is replaced.
         void Bleed(Enemy target)
         {
@@ -474,19 +494,18 @@ namespace RogueBoard
 
                     for (int i = 0; i < e.bleeds.Count; i++) e.bleeds[i]--;
                     e.bleeds.RemoveAll(turns => turns <= 0);
-                    Damage(e, Math.Max(1, (int)Math.Round(amount)), n => $"{e.name} bleeds for {n}.", StrikeKind.Tick, tag: "bleed");
+                    OverTime(e, amount, n => $"{e.name} bleeds for {n}.", "bleed");
                 }
                 if (e.hp > 0 && e.burnTurns > 0)
                 {
                     int burn = Math.Max(1, e.maxHp * Skills.Find(Skills.Inferno).first[0] / 100);
                     e.burnTurns--;
-                    Damage(e, burn, n => $"{e.name} burns for {n}.", StrikeKind.Tick, tag: "burn");
+                    OverTime(e, burn, n => $"{e.name} burns for {n}.", "burn");
                 }
                 if (e.hp > 0 && e.poisonTurns > 0)
                 {
                     float amount = e.maxHp * Skill(Skills.Poison, 1) / 100f * e.poisonStacks;
-                    Damage(e, Math.Max(1, (int)Math.Round(amount)), n => $"Poison deals {n} to {e.name}.",
-                        StrikeKind.Tick, tag: "poison");
+                    OverTime(e, amount, n => $"Poison deals {n} to {e.name}.", "poison");
                     e.poisonTurns--;
                 }
             }
@@ -611,6 +630,14 @@ namespace RogueBoard
                 return;
             }
 
+            if (Chance(HeroPower.Parry(run)))
+            {
+                miss.popup = "parry";
+                log.Add($"You parry {enemy.name}.", miss);
+                Counter(enemy, HeroPower.ParryRiposte / 100f);
+                return;
+            }
+
             double power = enemy.attack;
             if (round >= EnrageRound) power *= 1 + 0.15 * (round - EnrageRound + 1);
             int defense = hero.defense * (100 - enemy.pierce) / 100;
@@ -620,7 +647,12 @@ namespace RogueBoard
             bool crit = Chance(HeroPower.BaseCrit);
             if (crit) taken = (int)Math.Round(taken * (HeroPower.CritDamage / 100f));
             string deflected = "";
-            if (Chance(HeroPower.Deflect(run)))
+            if (Chance(HeroPower.Block(run)))
+            {
+                taken = taken * (100 - HeroPower.BlockCut) / 100;
+                deflected = " (blocked)";
+            }
+            else if (Chance(HeroPower.Deflect(run)))
             {
                 taken = taken * (100 - HeroPower.DeflectAmount(run)) / 100;
                 deflected = " (deflected)";
@@ -656,7 +688,12 @@ namespace RogueBoard
             { bleeding = true; log.Add($"{enemy.name} makes you bleed. Healing reduced by 25%."); }
             CheckVanish();
 
-            if (hero.hp > 0 && Chance(HeroPower.Counter(run)))
+            int thorns = HeroPower.Thorns(run);
+            if (hero.hp > 0 && enemy.hp > 0 && thorns > 0)
+                Damage(enemy, Math.Max(1, enemy.attack * thorns / 100),
+                    n => $"Thorns hit {enemy.name} for {n}.", StrikeKind.Tick, tag: "thorns");
+
+            if (hero.hp > 0 && enemy.hp > 0 && Chance(HeroPower.Counter(run)))
                 Counter(enemy, HeroPower.CounterDamage / 100f);
         }
 

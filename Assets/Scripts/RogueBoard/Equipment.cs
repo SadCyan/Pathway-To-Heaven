@@ -17,7 +17,15 @@ namespace RogueBoard
         Dodge, Crit, Lifesteal, DamageReduction, Deflect, ExtraAttack,
         SecondStrike,   // chance of a second attack at 50% damage
         SkillProc, AoeDamage, HealingReceived, ShieldPower,
-        Counter         // chance to strike back when hit
+        Counter,        // chance to strike back when hit
+        CritDamage,     // added to the damage of a crit
+        Parry,          // chance to stop a hit and riposte
+        DotDamage,      // more bleed, poison and burn damage
+        Thorns,         // share of an attacker's attack sent back when its hit lands
+        Block,          // chance to stop most of a hit
+        Cleave,         // chance an attack also strikes every other enemy
+        DotCrit,        // special effect: damage over time can crit
+        SkillCrit       // special effect: skills that aren't damage over time can crit
     }
 
     public class ItemDef
@@ -57,7 +65,7 @@ namespace RogueBoard
     public static partial class Equipment
     {
         public const int SlotCount = 6;
-        public const int StatCount = (int)Stat.Counter + 1;
+        public const int StatCount = (int)Stat.SkillCrit + 1;
 
         // The player-facing name of a secondary stat.
         public static string StatName(Stat stat)
@@ -75,11 +83,23 @@ namespace RogueBoard
                 case Stat.AoeDamage: return "AoE Dmg";
                 case Stat.HealingReceived: return "Healing";
                 case Stat.Counter: return "Counter";
+                case Stat.CritDamage: return "Crit Damage";
+                case Stat.Parry: return "Parry";
+                case Stat.DotDamage: return "Damage Over Time";
+                case Stat.Thorns: return "Thorns";
+                case Stat.Block: return "Block";
+                case Stat.Cleave: return "Cleave Chance";
+                case Stat.DotCrit: return "Damage over time can crit";
+                case Stat.SkillCrit: return "Skills can crit";
                 default: return "Shield Power";
             }
         }
 
+        // Special effects are on or off, so they are described without a number.
+        public static bool IsEffect(Stat stat) => stat == Stat.DotCrit || stat == Stat.SkillCrit;
+
         public static string DescribeStat(Stat stat, string value) =>
+            IsEffect(stat) ? StatName(stat) :
             stat == Stat.SecondStrike ? $"{value}% {StatName(stat)} (50% dmg)" : $"+{value}% {StatName(stat)}";
 
         // A starred item's id is the base id plus "+1", "+2" or "+3" (its stars), so it saves like any other.
@@ -169,7 +189,19 @@ namespace RogueBoard
             if (meta.owned == null) meta.owned = new List<OwnedGear>();
             if (meta.loadout == null || meta.loadout.Length != SlotCount) meta.loadout = new string[SlotCount];
             if (meta.slotLevels == null || meta.slotLevels.Length != SlotCount) meta.slotLevels = new int[SlotCount];
-            foreach (var gear in meta.owned) gear.level = ClampLevel(gear.level);
+            foreach (var gear in meta.owned)
+            {
+                gear.level = ClampLevel(gear.level);
+
+                // Saves from before duplicate counts were lowered may already hold enough for a star.
+                var item = Find(gear.id);
+                while (item != null && gear.stars < GearPulls.MaxStars &&
+                    gear.dupes >= GearPulls.Needed(item.rarity, gear.stars))
+                {
+                    gear.dupes -= GearPulls.Needed(item.rarity, gear.stars);
+                    gear.stars++;
+                }
+            }
         }
 
         static string Modern(string id)
