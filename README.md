@@ -1,164 +1,137 @@
-# 2D Turn-Based Roguelike Auto-Battler
+# PathToHeaven
 
-A mobile-friendly auto-battler game built in Unity 6.0 with a roguelike progression loop.
+A roguelike board crawler with auto-battler combat, built in Unity 6.0 for mobile (WebGL).
 
-## Game Concept
+## About
 
-- **Auto-Battler**: Units automatically fight each turn—you watch, don't tap
-- **Turn-Based**: Speed determines action order within each round
-- **Roguelike**: Waves get harder, you collect gold and units, permadeath on loss
-- **Mobile-First**: Simple UI, tap-free combat, portrait-friendly
+You are a hero attempting to climb 777 laps toward salvation. Each lap is a circular board of spaces — battles, shops, rest stops, stat boosts, and chance events. Combat is automatic: you choose your class, gear, and skills, then watch your hero fight. Runs are permadeath, but permanent progression carries forward between attempts.
 
-## Quick Start
+**Core loop:**
+1. Choose a class and equip gear from your stash
+2. Roll dice to move around a circular board
+3. Fight enemies, visit shops, face bosses, trigger events
+4. Level up and pick skills to build your strategy
+5. Collect gear, keep one piece per run, earn essence for permanent upgrades
+6. Fail, then start again stronger
 
-The default `SampleScene` already has a camera and light. Just add one component:
+## Features
 
-1. **Open SampleScene** (`Assets/Scenes/SampleScene.unity`)
-2. **Create an empty GameObject** (Right-click hierarchy → Create Empty)
-3. **Add the `SceneSetup` component** (Scripts → SceneSetup)
-4. **Press Play!**
-
-That's it. `SceneSetup` automatically:
-- Creates the `GameManager` (which initializes all other systems)
-- Creates a Canvas with UI (wave counter, gold display, combat log)
-- Spawns 3 player units and starts the first wave of enemies
-
-You should see colored squares (your units) on the left, enemy squares on the right, and combat resolving automatically with a scrolling combat log.
-
-**UI layout**: Top bar shows wave, kills, and gold. Center shows current round. Bottom shows combat log. Bottom-right has a Restart button to start a new run.
+- **3 Playable Classes**, each with unique skills and playstyles:
+  - **Shadowblade (Rogue)** — Dodges, counters, bleeds, poisons, and backstabs. Agility-focused.
+  - **Spellweaver** — Arcane stacks, lightning, fire, frost, and shields. Intellect-focused.
+  - **Paladin** — Holy shields, self-healing, and turning defense into damage. Strength-focused.
+- **Auto-battler combat** — Skills trigger automatically based on chances and conditions.
+- **Skill trees** — Skills have prerequisites, modifiers, and synergies. Invest in a build to unlock deeper abilities.
+- **Gear system** — Equipment slots (weapon, off-hand, body, jewelry, trinket), rarities, star ratings, item levels, and soulbound items kept for good.
+- **Permanent progression** — Essence lets you buy stat boosts between runs. Collected gear goes to your stash and can be equipped at the start of future runs.
+- **Run continuity** — Pause mid-run, close the app, resume later from the exact same spot.
 
 ## Project Structure
 
 ```
-Assets/Scripts/
-├── SceneSetup.cs              # Auto-configures a new scene
-├── Core/
-│   ├── Enums.cs               # Shared enums (Team, UnitType, TargetType, etc.)
-│   ├── UnitStats.cs           # Serializable unit stat definitions
-│   ├── UnitData.cs            # ScriptableObject blueprint for unit types
-│   ├── GameManager.cs         # Central coordinator, initializes systems
-│   ├── TurnManager.cs         # Turn-based combat logic (singleton)
-│   ├── BoardManager.cs        # Grid board, unit placement (singleton)
-│   └── GridInfo.cs            # Marker component for board cells
-├── Combat/
-│   ├── Unit.cs                # Core unit component: stats, actions, targeting
-│   └── Ability.cs             # Ability definitions
-├── Roguelike/
-│   └── WaveManager.cs         # Wave progression, scaling, run state (singleton)
-└── UI/
-    ├── GameUI.cs              # Main HUD controller
-    └── UnitHPBar.cs           # HP bar above each unit
+Assets/
+├── Editor/
+│   ├── BuildWebGL.cs                 # WebGL build automation
+│   └── RogueBoardSceneBaker.cs       # Bakes runtime UI into scene
+├── Resources/
+│   ├── Characters/                   # Enemy and character sprites
+│   └── Icons/                        # Equipment slot and rarity icons
+├── Scenes/
+│   ├── MainMenu.unity                # Main menu scene
+│   └── SampleScene.unity             # Main game scene (board + combat + UI)
+├── Scripts/
+│   ├── Design/                       # Design docs, feedback notes, skill plans
+│   ├── Editor/                       # Editor tools (scene setup, menu creation)
+│   ├── Menu/
+│   │   └── MainMenuManager.cs        # Main menu navigation
+│   └── RogueBoard/                   # Core game code (no UnityEngine in rules)
+│       ├── GameData.cs               # Data types: SaveData, RunData, MetaData, HeroStats
+│       ├── Classes.cs                # Class definitions and affinity
+│       ├── Skills.cs                 # All class skills, modifiers, and level-up offers
+│       ├── RunRules.cs               # Core game rules (movement, turns, lap progression)
+│       ├── Combat.cs                 # Auto-battler combat logic
+│       ├── BoardGenerator.cs         # Circular board layout and space placement
+│       ├── ChanceEvents.cs           # Random events and their outcomes
+│       ├── ItemData.cs               # Equipment definitions, slots, rarities
+│       ├── Equipment.cs              # Gear application, soulbound, stash management
+│       ├── ShopPopup.cs              # Shop offers: gear, potions, stat boosts, black market
+│       ├── HeroPower.cs              # Essence upgrades and permanent stat boosts
+│       ├── WorldRules.cs             # Lap scaling, boss rules, essence rewards
+│       ├── SaveSystem.cs             # JSON save/load with run continuity
+│       ├── GameController.cs         # Unity controller: builds UI, handles input, manages state
+│       ├── LandscapeView.cs          # Board scroll, camera, token animation
+│       ├── BattleStage.cs            # Combat UI: sprites, animations, health bars
+│       ├── EventPopups.cs            # Popups: skill selection, events, rewards, level-up
+│       └── ...                       # Supporting UI and utility scripts
+├── Settings/                         # URP rendering settings
+└── WebGLTemplates/                   # Custom WebGL build template
 ```
+
+## Getting Started
+
+### Open the Project
+
+1. Open Unity 6.0 and load this project.
+2. Open `Assets/Scenes/MainMenu.unity` for the main menu, or `Assets/Scenes/SampleScene.unity` for the game.
+
+### Run the Game
+
+The game is fully runtime-built — no manual scene setup required.
+
+1. Open **SampleScene**.
+2. Press **Play**.
+3. The `GameController` component builds the board, UI, and all systems automatically.
+
+### Build for WebGL
+
+Run the build tool from the Unity Editor menu: **Tools → RogueBoard → Build WebGL**. This packages the game with the custom WebGL template.
 
 ## Core Systems
 
-### Unit System (`Unit.cs`)
+### Board & Movement
 
-Each unit has:
-- **Stats**: HP, Attack, Defense, Speed, Range
-- **Targeting**: Nearest, Random, Frontline (tankiest), Backline (weakest)
-- **Abilities**: Basic attack + special ability with cooldown
-- **Auto-action**: Each turn, unit picks target and attacks automatically
+The board is a circular track of spaces. Each turn you roll two dice and move that many spaces. Space types:
 
-Unit action logic:
-1. Select target based on unit's targeting preference
-2. Use special ability if off-cooldown and could kill target; otherwise basic attack
-3. Skip if target out of range
+- **Battle** — Fight a regular enemy
+- **Boss** — Defeat a boss; choose between a skill or gear as reward
+- **Shop** — Buy gear, potions, or stat boosts
+- **Stat Boost** — Gain a temporary stat increase for the run
+- **Rest** — Heal or recover
+- **Treasure** — Earn gold or loot
+- **Chance Event** — Random scenarios with choices and rewards
+- **Start** — Crossing Start completes a lap; earn bonus essence based on lap count
 
-### Turn System (`TurnManager.cs`)
+### Combat
 
-Combat flow:
-1. **Round starts**: All units reset, cooldowns tick down
-2. **Action order**: Units sorted by speed (with small randomization for ties)
-3. **Execute actions**: Each unit acts in order with configurable delay
-4. **Round ends**: When all units have acted
-5. **Combat ends**: When one team is eliminated
+Combat is fully automatic. Your hero attacks each turn; enemies respond. Skills trigger based on their chances and conditions. Key mechanics:
 
-### Board System (`BoardManager.cs`)
+- **Stats**: HP, Attack, Defense, Speed
+- **Skills**: Each class has base skills and modifiers that enhance them
+- **Triggers**: Many skills have a percentage chance to activate (e.g., Chain Lightning has a chance each attack to hit all enemies)
+- **Stacks**: Some skills build stacks that persist through a battle, enhancing damage or triggering effects
 
-- Grid layout: 5 columns × 3 rows
-- Row 0: Player side, Row 1: Middle zone, Row 2: Enemy side
-- Handles unit placement, collision detection, world-to-grid conversion
+### Progression
 
-### Roguelike Loop (`WaveManager.cs`)
+**Within a run:**
+- Level up by defeating enemies → choose skills from random offers
+- Buy gear and stat boosts in shops
+- Collect loot; keep one piece at run's end
 
-Run progression:
-1. Start with 3 player units
-2. Each wave spawns more/stronger enemies
-3. Clear wave → earn gold
-4. Gold can be spent on new units/upgrades (future)
-5. Lose all units → run over
+**Between runs:**
+- Earn **essence** from completing laps and defeating bosses
+- Spend essence on permanent stat boosts (Health, Attack, Defense)
+- Pulled gear goes to your **stash**; equip up to 6 pieces at run start
+- **Soulbound** items are permanently kept and carried into every run
+- Upgrade equipment **slots** to accept higher-level gear
+- **Smithing stones** from breaking gear can be used for upgrades
 
-Enemy scaling:
-- More enemies per wave
-- Stats increase by ~15% per wave
-- Unit levels increase with wave progress
+## Development Notes
 
-## Default Unit Types
-
-Created automatically by GameManager for testing:
-
-| Unit | HP | ATK | DEF | SPD | RNG | Role | Targeting |
-|------|-----|-----|-----|-----|-----|------|-----------|
-| Warrior | 150 | 12 | 5 | 4 | 1 | Tank | Frontline |
-| Archer | 80 | 18 | 2 | 7 | 2 | DPS | Backline |
-| Mage | 70 | 25 | 1 | 5 | 2 | Burst | Nearest |
-| Healer | 90 | 8 | 3 | 6 | 1 | Support | Random |
-
-## Architecture Notes
-
-- **Singleton pattern** used for core managers (GameManager, TurnManager, BoardManager, WaveManager) for easy access
-- **Event-driven UI**: Managers raise events, UI subscribes and updates
-- **Data-driven unit design**: `UnitData` ScriptableObjects make unit balancing easy
-- **Extensible targeting**: Add new targeting strategies by extending `TargetType` enum
-- **No hard dependencies** on specific scenes or prefabs
-
-## Next Steps / Ideas to Implement
-
-### Immediate (core polish)
-- [x] Restart button between runs
-- [ ] Shop system: spend gold between waves
-- [ ] Unit merging/leveling (combine 3 same units → level up)
-- [ ] Better unit sprites (use simple geometric shapes or free assets)
-- [ ] Sound effects and background music
-- [ ] Death screen with run stats
-
-### Gameplay depth
-- [ ] More abilities: AoE, shields, taunt, poison
-- [ ] Buff/debuff system (e.g., "Slowed" = -2 speed for 2 turns)
-- [ ] Synergy bonuses (3+ Archers = +20% attack)
-- [ ] Terrain effects (e.g., center row gives defense bonus)
-- [ ] Boss waves with unique mechanics
-
-### UI/UX
-- [ ] Unit card preview showing stats
-- [ ] Drag-and-drop unit placement
-- [ ] Combat speed slider (1x, 2x, 5x)
-- [ ] Visual attack lines/projectiles
-- [ ] Mobile touch controls optimization
-
-### Technical
-- [ ] Object pooling for units
-- [ ] Save/load system for best scores
-- [ ] UnitData stored as actual ScriptableObject assets
-- [ ] Input system migration (if needed for touch)
-- [ ] Performance profiling on target mobile devices
-
-## Known Limitations (POC)
-
-- Units are simple colored squares (no custom sprites)
-- No shop or progression choices yet (gold accumulates but isn't spendable)
-- Combat is fully automatic with no player input during turns
-- UI is basic and auto-generated
-- No animations or visual flair
-
-## Dependencies
-
-- Unity 6.0+
-- TextMeshPro (included by default)
-- UI package (included by default)
-- No external packages required
+- The core game rules (`RunRules`, `Combat`, `BoardGenerator`, `Skills`, etc.) contain no `UnityEngine` code and can be unit-tested independently.
+- Save data is stored as JSON in `Application.persistentDataPath`.
+- Enemy scaling is tuned for long runs up to 777 laps; stats increase gradually per lap.
+- Skills are defined as data in `Skills.cs` with template text that is formatted with numbers at runtime.
 
 ## License
 
-Your project—do with it what you want!
+All rights reserved.
