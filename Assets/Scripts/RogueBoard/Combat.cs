@@ -1,0 +1,698 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace RogueBoard
+{
+    public class Enemy
+    {
+        public string name;
+        public int hp, maxHp, attack, defense, speed;
+        public bool boss;
+        public int immune;   // boss only: turns left where nothing can stop it acting
+        public int hits, pierce, regen;
+        public int poisonChance, bleedChance;   // attacks per turn, % defense ignored, % healed per round
+        public int poisonTurns, poisonStacks, burnTurns, frozen;
+        public bool blinded, silenced;
+        public bool braced;   // was pushed; can't be pushed again until it has attacked
+        public readonly List<int> bleeds = new List<int>();   // turns left on each stack
+    }
+
+    class EnemyKind
+    {
+        public readonly int firstLap;
+        readonly string name;
+        readonly int hp, attack, defense, speed, hits, pierce, regen;
+        readonly float defensePerLap;
+        public readonly bool nightOnly;
+        public readonly int poisonChance, bleedChance;
+
+        public EnemyKind(string name, int hp, int attack, int defense, int speed, float defensePerLap,
+            int firstLap, int hits = 1, int pierce = 0, int regen = 0, bool nightOnly = false, int poisonChance = 0, int bleedChance = 0)
+        {
+            this.name = name;
+            this.hp = hp;
+            this.attack = attack;
+            this.defense = defense;
+            this.speed = speed;
+            this.defensePerLap = defensePerLap;
+            this.firstLap = firstLap;
+            this.hits = hits;
+            this.pierce = pierce;
+            this.regen = regen;
+            this.nightOnly = nightOnly; this.poisonChance = poisonChance; this.bleedChance = bleedChance;
+        }
+
+        public Enemy Spawn(int lap, double healthPerLap, double attackScale)
+        {
+            int health = (int)Math.Round(hp * Math.Pow(healthPerLap, lap - 1));
+            return new Enemy
+            {
+                name = name,
+                hp = health,
+                maxHp = health,
+                attack = (int)Math.Round(attack * attackScale),
+                defense = defense + (int)(defensePerLap * (lap - 1)),   // rounded down
+                speed = speed,
+                hits = hits,
+                pierce = pierce,
+                regen = regen, poisonChance = poisonChance, bleedChance = bleedChance
+            };
+        }
+    }
+
+    public static class Combat
+    {
+        // The roster. Each kind joins from its "firstLap" on. Stats are lap 1 values.
+        static readonly EnemyKind[] Kinds =
+        {
+            new EnemyKind("Goblin", 30, 9, 1, 7, 0.5f, 1),
+            new EnemyKind("Brute", 45, 11, 3, 3, 1.5f, 1),
+            new EnemyKind("Skeleton", 34, 9, 5, 4, 1f, 2),             // well armored
+            new EnemyKind("Wolf", 26, 6, 0, 9, 0.5f, 2, hits: 2),      // strikes twice
+            new EnemyKind("Wraith", 32, 10, 2, 6, 0.5f, 3, pierce: 50), // ignores half your defense
+            new EnemyKind("Troll", 60, 10, 2, 2, 1f, 3, regen: 6),     // heals every round
+            new EnemyKind("Ogre", 80, 15, 3, 1, 1f, 4),                 // huge and slow
+            new EnemyKind("Dire Wolf", 32, 8, 0, 10, 0.5f, 5, hits: 3, nightOnly: true),
+            new EnemyKind("Ghoul", 42, 10, 2, 5, 1f, 5, regen: 5, nightOnly: true),
+            new EnemyKind("Banshee", 34, 12, 1, 7, 0.5f, 5, pierce: 50, nightOnly: true),
+            new EnemyKind("Spider", 28, 8, 2, 8, 0.5f, 5, nightOnly: true, poisonChance: 35),
+            new EnemyKind("Bat", 24, 7, 0, 11, 0.5f, 5, nightOnly: true, bleedChance: 35)
+        };
+
+        // Difficulty knobs. All compound. Damage climbs more slowly after EarlyLaps.
+        const double HealthPerLap = 1.36, EarlyAttackPerLap = 1.31, LateAttackPerLap = 1.17;
+        const int EarlyLaps = 5;
+
+        // A boss waits at Start at the end of every 7th lap.
+        public const int BossEvery = 7;
+        public const string BossName = "Warlord";
+
+        public static bool IsBossLap(int lap) => lap % BossEvery == 0;
+
+        static double AttackScale(int lap) => Math.Pow(EarlyAttackPerLap, Math.Min(lap, EarlyLaps) - 1)
+            * Math.Pow(LateAttackPerLap, Math.Max(0, lap - EarlyLaps));
+
+        // The boss is built from the Brute: 2-3x its health and 20% more attack.
+        public static List<Enemy> BossFight(int lap, Random rng)
+        {
+            var list = new List<Enemy>();
+            int roll = rng.Next(100);
+            int minions = roll < 55 ? 0 : roll < 90 ? 1 : 2;
+            var pool = WeightedPool(lap);
+            for (int i = 0; i < minions; i++)
+                list.Add(pool[rng.Next(pool.Count)].Spawn(lap, HealthPerLap, AttackScale(lap)));
+
+            var boss = Kinds[1].Spawn(lap, HealthPerLap, AttackScale(lap));
+            boss.name = BossName;
+            boss.boss = true;
+            boss.hp = boss.maxHp = (int)Math.Round(boss.maxHp * (2.0 + rng.NextDouble()));
+            boss.attack = (int)Math.Round(boss.attack * 1.2);
+            list.Add(boss);   // behind its minions
+            return list;
+        }
+
+        public static List<Enemy> RandomEnemies(int lap, Random rng)
+        {
+            double attack = AttackScale(lap);
+            // 1-2 enemies at first, sometimes 3 from lap 4, and at least 2 from lap 7.
+            int count = rng.Next(1, 3);
+            if (lap >= 4 && rng.Next(100) < 35) count = 3;
+            if (lap >= 7) count = Math.Max(2, count);
+
+            var pool = WeightedPool(lap);
+            var list = new List<Enemy>();
+            for (int i = 0; i < count; i++) list.Add(pool[rng.Next(pool.Count)].Spawn(lap, HealthPerLap, attack));
+            return list;
+        }
+
+        // The bounty target: a Troll, or from lap 4 possibly an Ogre, with extra health.
+        public static List<Enemy> Elite(int lap, Random rng)
+        {
+            var pool = WorldRules.IsNight(lap)
+                ? Kinds.Skip(5).Where(k => k.firstLap <= lap && !k.nightOnly).Concat(Kinds.Where(k => k.nightOnly && k.firstLap <= lap).SelectMany(k => new[] { k, k })).ToList()
+                : Kinds.Skip(5).Where(k => k.firstLap <= lap && !k.nightOnly).ToList();
+            var elite = pool[rng.Next(pool.Count)].Spawn(lap, HealthPerLap, AttackScale(lap));
+            elite.hp = elite.maxHp = (int)Math.Round(elite.maxHp * 1.8);
+            return new List<Enemy> { elite };
+        }
+
+        static List<EnemyKind> WeightedPool(int lap)
+        {
+            bool night = WorldRules.IsNight(lap);
+            var pool = new List<EnemyKind>();
+            foreach (var kind in Kinds)
+            {
+                if (kind.firstLap > lap || (kind.nightOnly && !night)) continue;
+                pool.Add(kind);
+                if (night && kind.nightOnly) pool.Add(kind);
+            }
+            return pool;
+        }
+
+        // Fights to the end. The hero's remaining HP carries over.
+        public static bool Fight(RunData run, List<Enemy> enemies, Random rng, TurnLog log, bool ambush = false)
+        {
+            if (run.idolBattles > 0)
+            {
+                run.idolBattles--;
+                foreach (var enemy in enemies) enemy.hp = enemy.maxHp = (int)Math.Round(enemy.maxHp * 1.15);
+                log.Add($"The idol's curse toughens your enemies. ({run.idolBattles} more)");
+            }
+            log.night = WorldRules.IsNight(run.lap);
+            log.enemyCount = enemies.Count;
+            foreach (var enemy in enemies) log.enemyNames.Add(enemy.name);
+            new Battle(run, enemies, rng, log) { ambush = ambush }.Run();
+            return run.hero.hp > 0;
+        }
+    }
+
+    // One fight: the turn order and everything the hero's skills do.
+    partial class Battle
+    {
+        readonly RunData run;
+        readonly HeroStats hero;
+        readonly List<Enemy> enemies;
+        readonly Random rng;
+        readonly TurnLog log;
+
+        bool vanishUsed, dodged, mirrorReady, perfectReady, perfectUsed;
+        bool night, poisoned, bleeding;
+        int vanishDodges, evasionBonus, ghostBonus, round;
+
+        public bool ambush;   // every enemy acts first in round 1
+
+        public Battle(RunData run, List<Enemy> enemies, Random rng, TurnLog log)
+        {
+            this.run = run;
+            this.enemies = enemies;
+            this.rng = rng;
+            this.log = log;
+            hero = run.hero;
+            shield = 0;
+            log.ShieldSource = () => shield;
+        }
+
+        bool Alive => hero.hp > 0 && enemies.Any(e => e.hp > 0);
+        int Skill(string id, int which = 0) => Skills.Value(run, id, which);
+        bool Has(string id) => Skills.Level(run, id) > 0;
+        bool Chance(int percent) => percent > 0 && rng.Next(100) < percent;
+        // A class skill roll, helped by Skill Proc gear.
+        bool SkillRoll(int percent) => percent > 0 && Chance(percent + HeroPower.SkillProc(run));
+
+        float Area => 1f + HeroPower.AoeDamage(run) / 100f;   // for attacks that hit other enemies
+
+        int Heal(int amount)
+        {
+            if (hero.hp <= 0 || amount <= 0) return 0;
+            int before = hero.hp;
+            int adjusted = Equipment.Healing(run, amount);
+            if (bleeding) adjusted = Math.Max(1, adjusted * 75 / 100);
+            hero.hp = Math.Min(hero.maxHp, hero.hp + Math.Max(1, adjusted));
+            int restored = hero.hp - before;
+            if (restored > 0)
+            {
+                log.QueueHeal(true, -1, restored);
+                PaladinOnHealed(restored);
+            }
+            return restored;
+        }
+
+        // What follows the main attack. A second hit can bring extra attacks and an extra attack
+        // can bring a second hit, but neither comes back round to itself, so a turn always ends.
+        void FollowUps()
+        {
+            if (SecondHit()) ExtraAttacks(false);
+            ExtraAttacks(true);
+        }
+
+        bool SecondHit()
+        {
+            if (!Alive || !Chance(HeroPower.SecondHit(run))) return false;
+            Attack(FirstAlive(), HeroPower.SecondHitDamage / 100f, false, true, "Your off hand hits");
+            return true;
+        }
+
+        // Up to 100%: the chance of one extra attack. Past 100%: one for sure, and the rest is
+        // the chance of another. canSecondHit is off for attacks that came from a second hit.
+        void ExtraAttacks(bool canSecondHit)
+        {
+            int chance = HeroPower.ExtraAttack(run);
+            int count = chance > 100 ? (Chance(chance - 100) ? 2 : 1) : (Chance(chance) ? 1 : 0);
+            for (int i = 0; i < count && Alive; i++)
+            {
+                Attack(FirstAlive(), 1f, false, true, "Extra attack! You hit");
+                if (canSecondHit) SecondHit();
+            }
+        }
+
+        // Long fights get deadlier, so no fight can go on forever.
+        const int EnrageRound = 20, LastRegenRound = 10;
+        const int MinimumDamage = 25;   // % of enemy attack that always gets through defense
+
+        // Every attack, on both sides, can miss or crit. Bleed, poison, burn and splash can't.
+        const int BaseMiss = HeroPower.BaseMiss;
+
+        // Crit chance from the fight itself, on top of gear.
+        int FightCrit(Enemy target) => WeakCrit(target) + stacks * Skill(Skills.ManaSurge);
+        int WeakCrit(Enemy target) =>
+            target.hp * 100 < target.maxHp * Skill(Skills.Instinct) ? Skill(Skills.TargetWeakness) : 0;
+        int CritChance(Enemy target) => HeroPower.CritChance(run, FightCrit(target));
+        float CritPower(Enemy target) => HeroPower.CritPower(run, FightCrit(target)) / 100f;
+
+        void Missed(Enemy target) =>
+            log.Add($"You miss {target.name}.", new Strike
+            {
+                heroAttacks = true,
+                enemy = enemies.IndexOf(target),
+                kind = StrikeKind.Miss,
+                popup = "miss"
+            });
+
+        void Regenerate()
+        {
+            if (round > LastRegenRound) return;
+            foreach (var e in enemies.Where(e => e.hp > 0 && e.regen > 0 && e.hp < e.maxHp))
+            {
+                int heal = Math.Max(1, e.maxHp * e.regen / 100);
+                if (e.bleeds.Count > 0) heal = heal * (100 - Skill(Skills.VenomousEdge)) / 100;
+                heal = Math.Min(heal, e.maxHp - e.hp);
+                if (heal <= 0) continue;
+                e.hp += heal;
+                log.QueueHeal(false, enemies.IndexOf(e), heal);
+                log.Add($"{e.name} regenerates {heal}.");
+            }
+        }
+
+        void HeroDebuffTicks()
+        {
+            if (poisoned)
+            {
+                int damage = Math.Max(1, (int)Math.Round(hero.maxHp * 0.03));
+                hero.hp = Math.Max(0, hero.hp - damage);
+                log.Add($"Poison deals {damage} to you.", new Strike { heroTarget = true, kind = StrikeKind.Tick, popup = $"-{damage} [poison]" });
+            }
+            if (hero.hp > 0 && bleeding)
+            {
+                int damage = Math.Max(1, (int)Math.Round(hero.maxHp * 0.05));
+                hero.hp = Math.Max(0, hero.hp - damage);
+                log.Add($"You bleed for {damage}.", new Strike { heroTarget = true, kind = StrikeKind.Tick, popup = $"-{damage} [bleed]" });
+            }
+        }
+
+        public void Run()
+        {
+            if (night && !ambush) log.Add("Night: enemies act first.");
+            CheckVanish();   // the hero may arrive already hurt
+            PaladinStartBattle();
+            while (Alive)
+            {
+                // One round: faster enemies, then the hero, then the rest, then bleed and poison.
+                round++;
+                log.turn = round;
+                if (round == EnrageRound) log.Add("The enemies are enraged!");
+                TurnStart();
+                PaladinRoundStart();
+                if (!Alive) break;
+                var living = enemies.Where(e => e.hp > 0).ToList();
+                bool surprised = (ambush || night) && round == 1;
+                foreach (var e in living.Where(e => surprised || e.speed > hero.speed)) EnemyTurn(e);
+                if (!Alive) break;
+
+                float power = mirrorReady ? Skill(Skills.Afterimage, 1) / 100f : 1f;
+                mirrorReady = false;
+                Attack(FirstAlive(), power, true, true, "You hit");
+                FollowUps();
+
+                foreach (var e in living.Where(e => !surprised && e.speed <= hero.speed)) EnemyTurn(e);
+                if (hero.hp > 0) DamageOverTime();
+                if (hero.hp > 0) Regenerate();
+            }
+            log.FlushHeals();
+            EndBattle();
+        }
+
+        void Counter(Enemy enemy, float power)
+        {
+            log.countering = true;
+            Attack(enemy, power, false, false, "You counter");
+            log.countering = false;
+        }
+
+        // power scales the hit. Only the first attack of a turn can Backstab. swing marks the
+        // turn's own attacks (not counters): they can overcharge, cast spells and build stacks.
+        void Attack(Enemy target, float power, bool firstAttack, bool swing, string verb)
+        {
+            float bonus = 1f;
+            bool silent = false;
+            if (dodged)
+            {
+                bonus += Skill(Skills.ShadowStep) / 100f;
+                silent = Has(Skills.SilentStrike);
+                dodged = false;
+            }
+            if (vanishDodges > 0) bonus += Skill(Skills.EvasionBurst) / 100f;
+
+            // A miss does nothing else, though the attack still builds arcane stacks.
+            if (Chance(BaseMiss))
+            {
+                Missed(target);
+                if (swing) GainStacks(Has(Skills.ArcaneMastery) ? 2 : 1);
+                return;
+            }
+
+            bool paladin = IsPaladin;
+            bool smite = false, judgment = false;
+            if (paladin && swing)
+            {
+                paladinAttackCount++;
+                smite = Has(Skills.CrusaderSmite)
+                    && SkillRoll(Skill(Skills.CrusaderSmite) + Skill(Skills.Zealotry));
+                int judgmentEvery = Math.Max(1, Skill(Skills.Judgment) - Skill(Skills.FinalVerdict));
+                judgment = Has(Skills.Judgment) && paladinAttackCount % judgmentEvery == 0;
+                if (smite) power *= 1f + (Skill(Skills.CrusaderSmite, 1) + Skill(Skills.RadiantEdge)) / 100f;
+                if (judgment) power *= 1f + (Skill(Skills.Judgment, 1) + Skill(Skills.WeightOfLaw)) / 100f;
+            }
+            if (paladin && Has(Skills.AvatarLight) && shield > 0)
+                power *= 1f + (Skill(Skills.AvatarLight) + Skill(Skills.Dawnbringer)) / 100f;
+
+            bool weakened = target.hp * 100 < target.maxHp * Skill(Skills.Instinct);
+            if (weakened) bonus += Skill(Skills.Instinct, 1) / 100f;
+
+            int defense = target.defense;
+            string note = "";
+            bool backstab = firstAttack && Has(Skills.Backstab) && Chance(Skill(Skills.Backstab) + WeakCrit(target));
+            if (backstab)
+            {
+                int crit = Has(Skills.ShadowPiercer) ? Skill(Skills.ShadowPiercer) : Skill(Skills.Backstab, 1);
+                power *= (crit + HeroPower.CritOverflow(run, FightCrit(target))) / 100f;
+                if (Has(Skills.Precision)) defense = 0;
+                note = " (Backstab crit)";
+            }
+            else if (Chance(CritChance(target)))
+            {
+                power *= CritPower(target);
+                note = " (Crit)";
+            }
+
+            bool overcharged = swing && Proc(OverchargeChance());
+            if (overcharged)
+            {
+                power *= 2f + Skill(Skills.CriticalOverload) / 100f;
+                note += " (Overcharge)";
+            }
+
+            if (smite) note += " (Smite)";
+            if (judgment) note += " (Judgment)";
+            int raw = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - defense) * power * bonus));
+            int hit = Damage(target, raw, n => $"{verb} {target.name} for {n}{note}.", StrikeKind.Hit,
+                crit: note.Contains("Crit") || note.Contains("crit"));
+            if (overcharged && Has(Skills.PowerSurge)) GainStacks(1);
+            if (smite) AddShield(Math.Max(1, Skill(Skills.CrusaderSmite, 2)));
+            if (judgment && target.hp > 0 && CanStop(target))
+            {
+                target.silenced = true;
+                log.Add($"{target.name} is stunned.");
+            }
+            if (paladin && swing && Has(Skills.DevoutStrike))
+            {
+                int required = Math.Max(1, Skill(Skills.DevoutStrike) - Skill(Skills.Fervor));
+                if (paladinAttackCount % required == 0)
+                {
+                    int restored = Heal(hero.maxHp * (Skill(Skills.DevoutStrike, 1) + Skill(Skills.BlessedVigor)) / 100);
+                    if (restored > 0) log.Add($"Devout Strike heals you for {restored}.");
+                }
+            }
+
+            if (silent && target.hp > 0 && CanStop(target))
+            {
+                target.silenced = true;
+                log.Add($"{target.name} is silenced.");
+            }
+
+            if (target.hp > 0 && SkillRoll(Skill(Skills.Opportunity))) Bleed(target);
+
+            if (target.hp > 0 && SkillRoll(Skill(Skills.Poison)))
+            {
+                bool stacking = Has(Skills.ToxicMastery) && target.poisonTurns > 0;
+                target.poisonStacks = stacking ? target.poisonStacks + 1 : 1;
+                target.poisonTurns = Skill(Skills.Poison, 2);
+                log.Add(target.poisonStacks > 1
+                    ? $"{target.name} is poisoned (x{target.poisonStacks})."
+                    : $"{target.name} is poisoned.");
+            }
+
+            if (Alive && SkillRoll(Skill(Skills.Smoke)))
+            {
+                foreach (var e in enemies) e.blinded = e.hp > 0;
+                log.Add("Smoke Bomb! Enemies are blinded.");
+            }
+
+            if (swing) CastSpells(target, hit, raw);
+        }
+
+        // Each stack lasts 3 turns. At the limit, the oldest stack is replaced.
+        void Bleed(Enemy target)
+        {
+            int limit = Math.Max(2, Skills.Level(run, Skills.Opportunity) + 1);
+            if (target.bleeds.Count >= limit) target.bleeds.RemoveAt(0);
+            target.bleeds.Add(3);
+            log.Add($"{target.name} bleeds (x{target.bleeds.Count}).");
+        }
+
+        void DamageOverTime()
+        {
+            foreach (var e in enemies)
+            {
+                if (e.hp > 0 && e.bleeds.Count > 0)
+                {
+                    // Chain Assassination can cause bleed without Opportunity Strike: use its rank 1.
+                    int percent = Has(Skills.Opportunity)
+                        ? Skill(Skills.Opportunity, 1) : Skills.Find(Skills.Opportunity).second[0];
+                    float amount = hero.attack * percent / 100f * e.bleeds.Count;
+                    if (e.poisonTurns > 0) amount *= 1f + Skill(Skills.Hemorrhage) / 100f;
+
+                    for (int i = 0; i < e.bleeds.Count; i++) e.bleeds[i]--;
+                    e.bleeds.RemoveAll(turns => turns <= 0);
+                    Damage(e, Math.Max(1, (int)Math.Round(amount)), n => $"{e.name} bleeds for {n}.", StrikeKind.Tick, tag: "bleed");
+                }
+                if (e.hp > 0 && e.burnTurns > 0)
+                {
+                    int burn = Math.Max(1, e.maxHp * Skills.Find(Skills.Inferno).first[0] / 100);
+                    e.burnTurns--;
+                    Damage(e, burn, n => $"{e.name} burns for {n}.", StrikeKind.Tick, tag: "burn");
+                }
+                if (e.hp > 0 && e.poisonTurns > 0)
+                {
+                    float amount = e.maxHp * Skill(Skills.Poison, 1) / 100f * e.poisonStacks;
+                    Damage(e, Math.Max(1, (int)Math.Round(amount)), n => $"Poison deals {n} to {e.name}.",
+                        StrikeKind.Tick, tag: "poison");
+                    e.poisonTurns--;
+                }
+            }
+        }
+
+        // Every bit of damage the hero does comes through here, so damage bonuses on the
+        // target apply to all of it and any kill can trigger Death Mark.
+        int Damage(Enemy target, int amount, Func<int, string> line, StrikeKind kind, bool splash = false,
+            bool crit = false, string tag = null)
+        {
+            float taken = 1f;
+            if (target.poisonTurns > 0) taken += Skill(Skills.CorrosiveVenom) / 100f;
+            if (target.blinded) taken += Skill(Skills.SmokeMastery) / 100f;
+            if (target.frozen > 0) taken += Skill(Skills.Permafrost) / 100f;
+            taken *= 1f + stacks * Skill(Skills.Buildup) / 100f;
+            int before = amount;   // without the target's weaknesses
+            amount = (int)Math.Round(amount * taken);
+            if (Has(Skills.VampiricTouch)) Restore(Skill(Skills.VampiricTouch));
+
+            int dealt = Math.Min(amount, target.hp);
+            target.hp = Math.Max(0, target.hp - amount);
+            if (kind == StrikeKind.Hit)   // not bleed, poison or burn
+                Heal(dealt * HeroPower.Lifesteal(run) / 100);
+            log.Add(line(amount), new Strike
+            {
+                heroAttacks = true,
+                enemy = enemies.IndexOf(target),
+                defeated = target.hp <= 0,
+                kind = kind,
+                crit = crit,
+                popup = tag == null ? $"-{amount}" : $"-{amount} [{tag}]"   // icons later
+            });
+
+            if (target.hp <= 0) FrostNova();
+            if (!splash && target.hp <= 0 && Has(Skills.DeathMark))
+                DeathMark(kind == StrikeKind.Hit ? before : hero.attack);
+            return amount;
+        }
+
+        // The splash ignores defense, but is never bigger than the blow that killed. A kill by
+        // bleed, poison or burn counts as a blow of 100% attack.
+        void DeathMark(int blow)
+        {
+            var others = enemies.Where(e => e.hp > 0).ToList();
+            if (others.Count == 0) return;
+
+            var first = others[rng.Next(others.Count)];
+            others.Remove(first);
+            int extra = Math.Max(1, Math.Min(blow, (int)(hero.attack * Skill(Skills.DeathMark) / 100f * Area)));
+            Damage(first, extra, n => $"Death Mark hits {first.name} for {n}.", StrikeKind.Hit, true);
+            if (first.hp > 0 && Has(Skills.ChainAssassination)) Bleed(first);
+
+            if (others.Count == 0 || !Has(Skills.CascadingDeath)) return;
+            var second = others[rng.Next(others.Count)];
+            int chained = Math.Max(1, extra * Skill(Skills.CascadingDeath) / 100);
+            Damage(second, chained, n => $"Cascading Death hits {second.name} for {n}.", StrikeKind.Hit, true);
+        }
+
+        // After losing a turn, a boss shrugs off freezes, stuns and pushes for its next 2 turns.
+        static void LostTurn(Enemy enemy)
+        {
+            if (enemy.boss) enemy.immune = 2;
+        }
+
+        // Whether something that costs a turn can land right now.
+        static bool CanStop(Enemy enemy) =>
+            !enemy.boss || (enemy.immune == 0 && enemy.frozen == 0 && !enemy.silenced);
+
+        void EnemyTurn(Enemy enemy)
+        {
+            if (enemy.hp <= 0 || hero.hp <= 0) return;
+
+            if (enemy.frozen > 0)
+            {
+                enemy.frozen--;
+                log.Add($"{enemy.name} is frozen.");
+                if (enemy.frozen == 0) LostTurn(enemy);
+                return;
+            }
+
+            if (enemy.silenced)
+            {
+                enemy.silenced = false;
+                enemy.blinded = false;
+                log.Add($"{enemy.name} can't respond.");
+                LostTurn(enemy);
+                return;
+            }
+
+            if (enemy.immune > 0) enemy.immune--;
+
+            enemy.braced = false;   // it gets to attack this time
+            bool blind = enemy.blinded;
+            enemy.blinded = false;   // lasts for this one attack
+            for (int hit = 0; hit < enemy.hits && enemy.hp > 0 && hero.hp > 0; hit++)
+                EnemyHit(enemy, blind);
+        }
+
+        void EnemyHit(Enemy enemy, bool blind)
+        {
+            int index = enemies.IndexOf(enemy);
+            var miss = new Strike { enemy = index, kind = StrikeKind.Miss };
+
+            if (Chance(blind ? 50 : BaseMiss))
+            {
+                miss.popup = "miss";
+                log.Add(blind ? $"{enemy.name} is blinded and misses." : $"{enemy.name} misses you.", miss);
+                return;
+            }
+
+            bool perfect = perfectReady;
+            bool vanishing = !perfect && vanishDodges > 0;
+            int chance = evasionBonus + ghostBonus;
+            if (hero.hp * 2 < hero.maxHp) chance += Skill(Skills.PhantomForm);
+
+            if (perfect || vanishing || Chance(HeroPower.Dodge(run, chance)))
+            {
+                miss.popup = "dodge";
+                log.Add(perfect ? $"Perfect Dodge against {enemy.name}!" : $"You dodge {enemy.name}.", miss);
+                perfectReady = false;
+                Dodged(enemy, perfect, vanishing);
+                return;
+            }
+
+            double power = enemy.attack;
+            if (round >= EnrageRound) power *= 1 + 0.15 * (round - EnrageRound + 1);
+            int defense = hero.defense * (100 - enemy.pierce) / 100;
+            if (poisoned) defense = defense * 90 / 100;
+            int floor = Math.Max(1, (int)(power * MinimumDamage / 100));
+            int taken = Math.Max(floor, (int)power - defense);
+            bool crit = Chance(HeroPower.BaseCrit);
+            if (crit) taken = (int)Math.Round(taken * (HeroPower.CritDamage / 100f));
+            string deflected = "";
+            if (Chance(HeroPower.Deflect(run)))
+            {
+                taken = taken * (100 - HeroPower.DeflectAmount(run)) / 100;
+                deflected = " (deflected)";
+            }
+            taken = Math.Max(1, taken * (100 - HeroPower.DamageReduction(run)) / 100);
+            int shieldBefore = shield;
+            int paladinReduction = shield > 0 && IsPaladin
+                ? Skill(Skills.AegisFaith) + Skill(Skills.Steadfast) + Skill(Skills.FaithfulAegis) : 0;
+            if (paladinReduction > 0)
+                taken = Math.Max(1, taken * (100 - Math.Min(27, paladinReduction)) / 100);
+            // Every landed hit is split after all mitigation: 75% is offered to the
+            // shield, while at least the remaining 25% (including rounding) reaches HP.
+            int shieldShare = taken * 75 / 100;
+            int healthShare = taken - shieldShare;
+            int absorbed = Math.Min(shield, shieldShare);
+            shield -= absorbed;
+            int healthDamage = healthShare + (shieldShare - absorbed);
+            hero.hp = Math.Max(0, hero.hp - healthDamage);
+            string absorbedText = absorbed > 0 ? $" (shield absorbed {absorbed})" : "";
+            string verb = crit ? "crits" : "hits";
+            log.Add($"{enemy.name} {verb} you for {healthDamage}{deflected}{absorbedText}.",
+                new Strike
+                {
+                    enemy = index,
+                    defeated = hero.hp <= 0,
+                    crit = crit,
+                    popup = healthDamage > 0 ? $"-{healthDamage}" : "blocked"
+                });
+            if (hero.hp > 0) PaladinAfterEnemyHit(enemy, absorbed, shieldBefore);
+            if (hero.hp > 0 && enemy.poisonChance > 0 && !poisoned && Chance(enemy.poisonChance))
+            { poisoned = true; log.Add($"{enemy.name} poisons you. Defense reduced by 10%."); }
+            if (hero.hp > 0 && enemy.bleedChance > 0 && !bleeding && Chance(enemy.bleedChance))
+            { bleeding = true; log.Add($"{enemy.name} makes you bleed. Healing reduced by 25%."); }
+            CheckVanish();
+
+            if (hero.hp > 0 && Chance(HeroPower.Counter(run)))
+                Counter(enemy, HeroPower.CounterDamage / 100f);
+        }
+
+        void Dodged(Enemy enemy, bool perfect, bool vanishing)
+        {
+            dodged = true;
+
+            int cap = Skill(Skills.Evasion, 1);
+            evasionBonus = Math.Min(cap, evasionBonus + Skill(Skills.Evasion));
+            if (Has(Skills.PerfectDodge) && !perfectUsed && evasionBonus >= cap)
+            {
+                perfectUsed = true;
+                perfectReady = true;
+            }
+            if (vanishing) ghostBonus += Skill(Skills.GhostStep);
+
+            if (perfect)
+                Counter(enemy, Skill(Skills.PerfectDodge) / 100f);
+            else if (Has(Skills.Afterimage))
+            {
+                Counter(enemy, Skill(Skills.Afterimage, 1) / 100f);
+                mirrorReady = Has(Skills.MirrorStrike);
+            }
+
+            // Spent after the counter, so Evasion Burst still covers it.
+            if (vanishing) vanishDodges--;
+        }
+
+        void CheckVanish()
+        {
+            if (vanishUsed || hero.hp <= 0 || !Has(Skills.Vanish)) return;
+            if (hero.hp * 100 >= hero.maxHp * Skill(Skills.Vanish)) return;
+
+            vanishUsed = true;
+            vanishDodges = Skill(Skills.Vanish, 1);
+            log.Add("You Vanish!");
+        }
+    }
+}

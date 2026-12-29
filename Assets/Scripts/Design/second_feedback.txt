@@ -1,0 +1,12 @@
+Items have levels, and an items level is statically assigned on the laptop it was acquired. Acts as a multiplier to thr stats on it.
+
+Soul bound items dynamically level up.
+
+Summoner class. Totems, minions etc. Intellect class
+
+Choice skills after defeating bosses. Specific to class. That or choosing a random piece of epic or better gear.
+Every 77 laps is a checkpoint that you permanently unlock as a possible start point for future runs.
+
+A surrender/forfeit button on a run. Also add a start new run button on the main menu that overwrites the current run, ending it without a soulbound selection
+
+The shield mechanic needs a rework. Shields should take 75% of the damage dealt to the player, but the remaining 25% should still hit the player's health.

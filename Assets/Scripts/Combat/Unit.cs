@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 /// <summary>
@@ -287,6 +288,60 @@ public class Unit : MonoBehaviour
     {
         level++;
         currentHp = Mathf.Min(currentHp + 10, GetMaxHp()); // Partial heal on level up
+    }
+
+    /// <summary>
+    /// Set the unit's team.
+    /// </summary>
+    public void SetTeam(Enums.Team newTeam)
+    {
+        team = newTeam;
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.color = team == Enums.Team.Player ? Color.blue : Color.red;
+        }
+    }
+
+    /// <summary>
+    /// Set the unit's position in world space.
+    /// </summary>
+    public void SetPosition(float x, float y)
+    {
+        transform.position = new Vector3(x, y, 0);
+    }
+
+    /// <summary>
+    /// Get a display name for this unit.
+    /// </summary>
+    public string GetDisplayName()
+    {
+        return data?.unitName ?? name;
+    }
+
+    /// <summary>
+    /// Get current HP as a percentage (0-1).
+    /// </summary>
+    public float GetHpPercentage()
+    {
+        if (data == null) return 1f;
+        return (float)currentHp / data.GetStatsAtLevel(level).maxHp;
+    }
+
+    /// <summary>
+    /// Get current HP value.
+    /// </summary>
+    public int GetCurrentHp()
+    {
+        return currentHp;
+    }
+
+    /// <summary>
+    /// Reset unit state for a new turn.
+    /// </summary>
+    public void ResetTurn()
+    {
+        hasActedThisTurn = false;
+        if (specialCooldownTimer > 0) specialCooldownTimer--;
     }
 
     #region Helper Methods

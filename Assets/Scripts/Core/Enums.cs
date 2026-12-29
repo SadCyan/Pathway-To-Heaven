@@ -12,22 +12,38 @@ public static class Enums
         Neutral
     }
 
+    /// <summary>
+    /// Types of spaces on the board track.
+    /// </summary>
+    public enum SpaceType
+    {
+        Start,          // Starting point
+        Battle,         // Combat encounter
+        Shop,           // Buy items/units
+        Rest,           // Heal/recover
+        RandomEvent,    // Random good/bad event
+        BossBattle,     // Boss fight
+        Treasure,       // Find gold/items
+        Trap            // Harmful effect
+    }
+
     public enum UnitType
     {
+        Hero,     // Player's main character
         Warrior,  // Tanky frontline
         Archer,   // Ranged attacker
-        Mage,     // Area damage
-        Healer    // Support/healing
+        Mage,     // Magic damage
+        Boss      // Boss enemy
     }
 
     public enum TargetType
     {
-        Nearest,      // Closest enemy
-        Random,       // Random enemy
-        Frontline,    // Enemy with most HP
-        Backline,     // Enemy with least HP
-        Self,         // Target self (for healing/buffs)
-        AllyNearest   // Nearest ally (for AoE buffs)
+        Nearest,
+        Random,
+        Frontline,
+        Backline,
+        Self,
+        AllyNearest
     }
 
     public enum AbilityType
@@ -37,12 +53,18 @@ public static class Enums
         Passive
     }
 
+    /// <summary>
+    /// Game phases for the board game flow.
+    /// </summary>
     public enum GamePhase
     {
-        Idle,           // Between waves
-        TeamSetup,      // Player places units on board
-        Combat,         // Active turn-based combat
-        WaveComplete,   // Between-wave rewards
-        GameOver
+        Idle,              // Title/menu
+        RollDice,          // Player rolls dice
+        Moving,            // Player moving along track
+        OnSpace,           // Event happening on landed space
+        Combat,            // Turn-based battle
+        Shop,              // Shop interaction
+        Event,             // Random event dialogue
+        GameOver           // Win or lose
     }
 }

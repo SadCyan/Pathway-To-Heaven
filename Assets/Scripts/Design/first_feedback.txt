@@ -1,0 +1,16 @@
+Use more common terminology: "pull generic gear" should be "obtain random standard gear"
+"Proc" should be "chance-based event"
+
+The store item offers should use the icon for the slot it goes in. Intellect weapons should use a staff icon instead of a sword. The shop interface should use an icon instead of text that reads "Gold". When purchasing an item, after tapping the item in the store, open a confirmation pop-up that shows what you are about to buy of the left (item icon and stat information), on the right is the item currently equipped (if any), and in the middle is a confirm and cancel button. The potion buy option in the store should display the % of the players health it will heal.
+
+When the chance event that lets players pick which dice roll of 3 options they want to use, the event should not cover up the board spaces to the player can count out where each option will land them.
+
+The stats menu in the middle of a run should instead be a modified version of the equipment menu UI that allows players to view their currently equipped gear with the stash space replaced by the stats interface information.
+
+Add a paladin class to strength
+
+Add healing numbers
+
+Add a shield overlay onto the health bar to show shield amount remaining
+
+Add a day night cycle to the overlay. Laps 1-4 are day, 5-7 are night, repeat 3 cycles before moving into a new "zone". The first zone is a forest, the second will be a rocky outcrop, so on and so forth. New scarier enemies appear at night, boost tiles can randomly boost secondary stats as well during night. During nighttime enemies have the first turn.

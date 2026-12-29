@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0f0c1a">
+    <title>Path to Heaven — Playtest Build</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 0%, #241a3d 0%, #0f0c1a 55%, #08060f 100%);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: #e9e4ff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+        -webkit-user-select: none;
+        overscroll-behavior: none;
+      }
+
+      /* Portrait game frame on desktop, full screen on phones. */
+      #frame {
+        position: relative;
+        width: min(94vw, calc(96vh * 9 / 16));
+        height: min(96vh, calc(94vw * 16 / 9));
+        border-radius: 18px;
+        overflow: hidden;
+        background: #171226;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .08);
+      }
+      @media (max-width: 640px), (pointer: coarse) {
+        #frame {
+          width: 100vw;
+          height: 100vh;
+          height: 100dvh;
+          border-radius: 0;
+          box-shadow: none;
+        }
+      }
+      #frame:fullscreen {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        background: #171226;
+      }
+
+      #unity-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: #171226;
+        outline: none;
+        touch-action: none;
+      }
+
+      /* Loading screen */
+      #loading {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 24px;
+        text-align: center;
+        background:
+          radial-gradient(circle at 50% 30%, rgba(120, 86, 255, .22), transparent 60%),
+          #171226;
+        z-index: 2;
+      }
+      #loading .title {
+        font-size: clamp(26px, 6vmin, 40px);
+        font-weight: 800;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        background: linear-gradient(180deg, #fff 0%, #b9a6ff 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      #loading .sub { font-size: 14px; color: #a79fc4; }
+      #loading .bar {
+        width: min(72%, 320px);
+        height: 10px;
+        margin-top: 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, .1);
+        overflow: hidden;
+      }
+      #loading .bar > div {
+        width: 0%;
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #7c5cff, #f0a43a);
+        transition: width .15s linear;
+      }
+      #loading .hint { margin-top: 18px; font-size: 12px; color: #7c7599; max-width: 300px; line-height: 1.5; }
+
+      /* Error / warning banner */
+      #warning {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        top: 12px;
+        z-index: 4;
+        display: none;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-size: 13px;
+        line-height: 1.4;
+        background: #3b2a12;
+        color: #ffe2b3;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, .4);
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      #warning.error { background: #4a1620; color: #ffd6dc; }
+
+      /* Fullscreen button (desktop convenience) */
+      #fullscreen-btn {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 3;
+        width: 38px;
+        height: 38px;
+        border: 0;
+        border-radius: 10px;
+        background: rgba(20, 16, 36, .6);
+        color: #e9e4ff;
+        font-size: 19px;
+        line-height: 1;
+        cursor: pointer;
+        opacity: .65;
+        transition: opacity .15s;
+      }
+      #fullscreen-btn:hover, #fullscreen-btn:focus-visible { opacity: 1; }
+      @media (max-width: 640px), (pointer: coarse) {
+        #fullscreen-btn { display: none; }
+      }
+      #frame:fullscreen #fullscreen-btn { display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="frame">
+      <canvas id="unity-canvas" width="{{{ WIDTH }}}" height="{{{ HEIGHT }}}" tabindex="-1"></canvas>
+
+      <div id="loading">
+        <div class="title">Path to Heaven</div>
+        <div class="sub">Playtest build &middot; loading&hellip;</div>
+        <div class="bar"><div id="progress"></div></div>
+        <div id="progress-text">0%</div>
+        <div class="hint">First load can take a little while. Progress is saved in this browser.</div>
+      </div>
+
+      <div id="warning"></div>
+      <button id="fullscreen-btn" type="button" title="Fullscreen" aria-label="Toggle fullscreen">&#x26F6;</button>
+    </div>
+
+    <script>
+      var canvas = document.querySelector("#unity-canvas");
+      var frame = document.querySelector("#frame");
+      var loading = document.querySelector("#loading");
+      var progressBar = document.querySelector("#progress");
+      var progressText = document.querySelector("#progress-text");
+      var warning = document.querySelector("#warning");
+      var fullscreenBtn = document.querySelector("#fullscreen-btn");
+
+      function unityShowBanner(msg, type) {
+        if (type === "error") {
+          warning.className = "error";
+          warning.textContent = msg;
+          warning.style.display = "block";
+          return;
+        }
+        // Transient warnings: show, then fade out.
+        var div = document.createElement("div");
+        div.textContent = msg;
+        warning.className = "";
+        warning.appendChild(div);
+        warning.style.display = "block";
+        setTimeout(function () {
+          if (div.parentNode === warning) warning.removeChild(div);
+          if (!warning.children.length) warning.style.display = "none";
+        }, 6000);
+      }
+
+      function showFatal(message) {
+        loading.style.display = "flex";
+        loading.innerHTML =
+          '<div class="title">Could not start</div>' +
+          '<div class="hint" style="max-width:340px;color:#ffd6dc;white-space:pre-wrap"></div>' +
+          '<div class="hint">Try a recent desktop or mobile browser with hardware acceleration / WebGL 2 enabled, then reload the page.</div>';
+        loading.querySelector(".hint").textContent = String(message);
+      }
+
+      function showNeedsServer() {
+        loading.style.display = "flex";
+        fullscreenBtn.style.display = "none";
+        loading.innerHTML =
+          '<div class="title">One more step</div>' +
+          '<div class="hint" style="max-width:360px;color:#e9e4ff;font-size:14px;line-height:1.7">' +
+            'Browsers cannot run this game by double-clicking <b>index.html</b>.<br>' +
+            'Unzip the whole folder, then start the local server:<br><br>' +
+            '<b>Windows:</b> double-click <b>Start Game.bat</b><br>' +
+            '<b>macOS:</b> double-click <b>Start Game.command</b><br>' +
+            '<b>Linux:</b> run <b>Start Game.sh</b><br><br>' +
+            'A browser tab will open automatically. Keep the server window open while playing.' +
+            '<br><br>See <b>HOW TO PLAY.txt</b> for help, or ask for the hosted link.' +
+          '</div>';
+      }
+
+      var buildUrl = "Build";
+      var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+      var config = {
+        arguments: [],
+#if PROGRESSIVE_ASSET_LOADING
+        primaryDataUrls: {{{ JSON.stringify(PRIMARY_DATA_FILES) }}},
+        secondaryDataUrls: {{{ JSON.stringify(SECONDARY_DATA_FILES) }}},
+#else
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+#endif
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+        symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+        productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+        productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+        showBanner: unityShowBanner,
+        // Persist Application.persistentDataPath (the save file) to IndexedDB automatically.
+        autoSyncPersistentDataPath: true,
+      };
+
+      if (window.location.protocol === "file:") {
+        showNeedsServer();
+      } else if (!window.WebGLRenderingContext) {
+        showFatal("This browser does not support WebGL.");
+      } else {
+        var script = document.createElement("script");
+        script.src = loaderUrl;
+        script.onload = function () {
+          createUnityInstance(canvas, config, function (progress) {
+            progressBar.style.width = Math.round(100 * progress) + "%";
+            progressText.textContent = Math.round(100 * progress) + "%";
+          }).then(function (unityInstance) {
+            window.unityInstance = unityInstance;
+            loading.style.display = "none";
+            fullscreenBtn.addEventListener("click", function () {
+              unityInstance.SetFullscreen(1);
+            });
+          }).catch(function (message) {
+            showFatal(message);
+          });
+        };
+        script.onerror = function () {
+          showFatal("Failed to load " + loaderUrl + ". Make sure the whole build folder was uploaded, not just index.html.");
+        };
+        document.body.appendChild(script);
+      }
+    </script>
+  </body>
+</html>

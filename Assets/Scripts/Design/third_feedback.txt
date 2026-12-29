@@ -1,0 +1,35 @@
+new class in agility attribute, duelist. Has the off-hand slot restricted, cannot equip anything there. Thematic of a sword-wielding duelist that wins battles through multi-hit combos, parrying blows, and piercing key enemy defenses.
+
+Completing laps should reward bonus essence based on the lap counter. I dont know if it should be a 1:1 counter to essence ratio or maybe laps 1-7 give a certain bonus, and 8-14 give a bigger bonus, moving up in groups of 7.
+
+When leveling up, have a level up celebration pop-up with a pop of confetti that explodes then flies down the screen before fading after a few seconds. After the level up celebration, then transition to the skill selection that already happens on level-up.
+
+The main menu continue run button should state the class in use by the current run.
+
+Enemies should have small health bars under their space they stand (does not follow the sprite when it moves to attack), this will allow players to have a better understanding as to how much more health the enemy has. do not put text to display exact remaining health, the bar will give a good idea by visually seeing the approximate percentage.
+
+Have skills that are upgrades to other skills not have their own skill marker on the board, instead add the upgrade skill's tooltip information appended to the end of the skill it is upgrading.
+
+Make the potion in the shop cost a % of the players money when the first enter the shop, with a minimum floor. This prevents the healing from being too cheap late into a run
+
+add a combat pause button and the ability to scroll the combat log.
+
+choosing the loot option from a boss should use the shops item comparison modal, but instead of a confirm purchase / cancel button set, use a take item / sell loot button set. This will let the player easily compare the loot to their current equipment.
+
+Remove smithing slot level from all mid-run UI. Mid-run if I open my equipment stats I see "Smithing Lv.X" on every slot and it takes up a lot of space and overall is not something the player is concerned about mid-run. The shop item offers also mention smithing slot level, when it is inconsequential and therefore should not be displayed.
+
+Add a place to show the list of buffs and debuffs with a number to show the stacks. This will give more combat clarity.
+
+We should develop a whole new layer of skills into the system. A player can almost max out and obtain all skills around the early 20s of laps and levels. We should plan out a new list of skills that can only be obtained when their pre-req skills are maxed out and all upgrades on that skill are at least rank 1. This system will create a sort of skill tree and rewards investing in skills the player wants to center their strategy around. Some new skills might require two separate skills to be maxed out before it is revealed, and this new skill might utilize the effects or actions of the pre-req skills.
+
+We need to slightly tone down enemy hp past lap 9, and tone down enemy def, atk, and hp scaling past lap 14. At lap 9, combat starts to drag on a while and a few unlucky misses from the player or lucky crits by the enemy can end the run extremely pre-mature. With the scale of the game expecting players to eventually conquer 777 laps, the enemies cannot scale too fast. This is a roguelike game though, so the player expects to fail early, then get a higher starting power level to make it further. We should also have a scaling system for the main stat boosts a player can buy with essence in the upgrade menu. Right now the player buys continual flat increases. We should decrease the first 5 levels to be very low (from +2 attack -> +1 attack), then very slowly scale up to reward long term investment. We should also tone down the essence cost of the early levels, and have a similar scaling cost to upgrade.
+
+Eventually we want to have a new menu for player perks. These perks are unlocks after hitting certain milestones:
+*The first perk I can think of it Auto-roll. Currently auto-roll is a baseline feature, but once the game is closer to release Auto-roll will be an earned perk.
+*Another perk to earn is auto select skill levels mid run, and setting skill unlock priority. We want players who are capable of long runs to have a way to bypass decision-making in the early laps, to lower the mental fatigue of a long run. The number of perks the can list in the priority list will be gradually unlocked further and further as the players hit higher milestones. The player cannot add skills to the priority auto-select skill unlock/rank-up list unless they have selected that skill in a run previously and reached the skill's max rank with it before.
+*auto-shop: the player can list priority stats for the shop to buy gear for, with filters to only buy certain rarities, standard or attribute specific gear, only buy upgrades that are higher in the priority stat, only buy star-ups/higher-level of the same gear. The autoshop perk will need gradual unlocks to access more in-depth features. A couple more auto-shop features is auto-buy potion if not full HP, and auto-buy training till out of stock.
+*auto-accept/decline chance events perk.
+
+It would be fun to have a "class identity" visually displayed on the white block player character. Like a pixel art theif mask on the "face" of the player, or a blue wizard hat on the "head" of the player as a spellweaver.
+
+New Intellect class idea: sword charmer. A class where the player uses magic to conjure magical blades and other weapons. With mutli-hit combos or throwing a hail of magic daggers and knives. This class can capture the fantasy of summoning a hailstorm of weaponry to eviserate foes or manage a massive magical greataxe to demolish singular enemies.

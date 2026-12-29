@@ -1,0 +1,47 @@
+PATH TO HEAVEN - PLAYTEST BUILD
+===============================
+
+IMPORTANT: Do NOT double-click index.html.
+Browsers block Unity games opened straight from a file, so the game needs
+a tiny local server. The start scripts below do that for you.
+
+HOW TO PLAY
+-----------
+1. Extract/unzip ALL files into one folder (do not run from inside the zip).
+2. Double-click the start file for your computer:
+     Windows:  Start Game.bat
+     macOS:    Start Game.command
+     Linux:    Start Game.sh
+3. A browser tab opens automatically with the game.
+4. Keep the small server window open while playing.
+   Closing the server window stops the game.
+
+If you do not have a start file for your system, ask for the hosted link.
+
+TROUBLESHOOTING
+---------------
+Windows:
+- If "Windows protected your PC" appears, click "More info" -> "Run anyway".
+  It is an unsigned local helper script, not an installer.
+- If the window flashes and closes, make sure the zip was fully extracted.
+- Nothing to install: it uses PowerShell that is built into Windows.
+
+macOS:
+- If double-click is blocked, right-click "Start Game.command" -> Open -> Open.
+- Requires Python 3 (included with recent macOS; if macOS asks to install
+  developer tools, click Install, or ask for the hosted link).
+- If Terminal says "permission denied", open Terminal in this folder and run:
+    chmod +x "Start Game.command" play.py
+  then double-click "Start Game.command" again.
+
+Linux:
+- Mark "Start Game.sh" as executable / choose "Run as Program", or run in a
+  terminal from this folder:
+    bash "Start Game.sh"
+- Requires python3 (for example: sudo apt install python3).
+
+WEB / HOSTED VERSION
+--------------------
+To share with friends without scripts, upload the contents of this folder
+(or the host-ready zip with index.html at its root) to a static web host
+such as itch.io (HTML project), Netlify Drop, or GitHub Pages.
