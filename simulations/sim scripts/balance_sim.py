@@ -101,7 +101,7 @@ def score(it):
 class Smithing:
     """Smithing system per Smithing.cs: slots 1-20, each level gives +10% HP/ATK/DEF to worn item."""
     STONE_VAL={"Common":1,"Uncommon":3,"Rare":8,"Epic":25,"Legendary":80}
-    SLOTS=["Head","Chest","Hands","Feet","Accessory"]
+    SLOTS=["Helmet","Body","MainHand","OffHand","Trinket","Jewelry"]
     def __init__(s):
         s.stones=0
         s.levels={slot:0 for slot in s.SLOTS}
@@ -126,7 +126,7 @@ class Smithing:
         total=sum(s.levels.values())
         return 1.0+total*0.10
     def slot_bonus(s,slot):
-        return 1.0+s.levels[slot]*0.10
+        return 1.0+s.levels.get(slot,0)*0.10
 
 class Gear:
     def __init__(s,cls,smith=None):
@@ -201,7 +201,7 @@ def elite_enemy(lap, rng, s2):
     e.name="Elite "+t.name
     e.hp=e.max_hp=int(e.max_hp*1.8)
     e.atk=int(e.atk*1.1)
-    e.df=int(e.df*1.1)
+    e.def_=int(e.def_*1.1)
     return e
 
 # ---- full chance events (ChanceEvents.cs) ----
@@ -656,9 +656,23 @@ def fight(h, sk, es, lap, rng, ambush=False, stats=None):
     if stats is not None: stats["rounds"]+=rnd; stats["fights"]+=1
     return h.hp>0 and not alive()
 
+def generate_board_with_treasure(seed, lap):
+    """Generate board with treasure corner spaces at SideLength*3 position."""
+    board=f.generate_board(seed, lap)
+    # Treasure space at SideLength*3 (per BoardGenerator.cs)
+    treasure_pos=(len(board)//4)*3 if len(board)>=40 else 30
+    if treasure_pos<len(board):
+        board[treasure_pos]="Treasure"
+    return board
+
 def run(cls, seed, meta=None, s2=True, start=None, gear=None):
     rng=random.Random(seed); meta=meta or p.MetaStats()
-    worn=[i for i in (gear.worn() if gear else []) if not (gear.soul and i is gear.soul)]
+    # Preserve smithing state across runs
+    if gear and gear.smith:
+        smith=gear.smith
+    else:
+        smith=Smithing()
+    worn=[i for i in (gear.worn() if gear else []) if not (gear and gear.soul and i is gear.soul)]
     h=Hero(120+meta.hp_bonus(s2)+K["start_hp"], 18+meta.atk_bonus(s2)+K["start_atk"], 4+meta.def_bonus(s2), worn)
     sk={}
     learn(sk, start or rng.choice(offers(sk,cls,rng,"start")))
@@ -669,8 +683,9 @@ def run(cls, seed, meta=None, s2=True, start=None, gear=None):
         it,st_=gear.soul_key; shop.soulid=it["id"]; shop.wear(it,st_,1); h.hp=h.max
     scaled=lambda x,l: int(x*(1+.10*(l-1)))
     lap=1; pos=0; ess=0; rolls=0; gold=50; idol=0
-    stats=dict(rounds=0,fights=0); cause=None
-    board=f.generate_board(seed,lap)
+    loaded_dice_roll=None
+    stats=dict(rounds=0,fights=0,shift=0); cause=None
+    board=generate_board_with_treasure(seed,lap)
     E=lambda base,l: f.essence_reward(base,l,s2)*K["essence_mult"]
     def xp(n):
         h.xp+=n
@@ -689,10 +704,19 @@ def run(cls, seed, meta=None, s2=True, start=None, gear=None):
         base_gold = rng.randint(15,30) if not ambush else rng.randint(15,30)*2
         gold += int(scaled(base_gold, lap) * (1.2 if f.is_night(lap) else 1))
         ess+=E(1,lap); xp(int(10*n*(1.33 if f.is_night(lap) else 1))); return True
+    def smith_upgrade_attempt():
+        """Try to upgrade smithing slots with available stones."""
+        # Upgrade weakest slots first
+        for slot in sorted(Smithing.SLOTS, key=lambda s: smith.levels[s]):
+            if smith.stones>=smith.upgrade_cost(slot):
+                smith.upgrade(slot)
     while h.hp>0 and rolls<1500:
         rolls+=1
-        if "shift" not in stats: stats["shift"]=0
-        old=pos; pos+=f.roll_dice(rng)
+        old=pos
+        # Use loaded dice roll if available
+        roll=loaded_dice_roll if loaded_dice_roll else f.roll_dice(rng)
+        loaded_dice_roll=None
+        pos+=roll
         if pos>=40:
             pos%=40
             if lap%7==0:
@@ -708,7 +732,9 @@ def run(cls, seed, meta=None, s2=True, start=None, gear=None):
                 if c==0: h.max+=25; h.hp+=25
                 elif c==1: h.atk+=4
                 else: h.df+=2
-            lap+=1; board=f.generate_board(seed,lap)
+            # Try smithing upgrades each lap
+            smith_upgrade_attempt()
+            lap+=1; board=generate_board_with_treasure(seed,lap)
         if K["shop"] and old<20<=old+(pos-old)%40: gold=shop.visit(gold,lap,pos==20)
         sp=board[pos]
         if sp=="Battle":
@@ -719,26 +745,73 @@ def run(cls, seed, meta=None, s2=True, start=None, gear=None):
             elif c==1: h.atk+=3
             else: h.df+=1
         elif sp=="Rest": h.hp=min(h.max,h.hp+int(h.max*.3))
+        elif sp=="Treasure":
+            # Treasure corner: ScaledGold(40, lap) per RunRules.cs line 484
+            gold+=scaled(40, lap)
         elif sp=="Chance":
-            ev=rng.choice(["purse","healer","trap","pick","dummy","cache","shift","ambush",
-                           "dice","altar","gamble","idol"])
-            if ev=="healer": h.hp=min(h.max,h.hp+int(h.max*rng.uniform(.10,.25)))
-            elif ev=="trap": h.hp-=min(int(h.max*rng.uniform(.05,.15)),h.hp//2)
-            elif ev=="dummy": xp(15+5*lap)
-            elif ev=="cache": ess+=E(3,lap)
-            elif ev=="shift":
+            ev=roll_chance_event(lap, rng, f.is_night(lap))
+            night=f.is_night(lap)
+            if ev=="Healer":
+                h.hp=min(h.max,h.hp+int(h.max*rng.uniform(.10,.25)))
+            elif ev=="Trap":
+                h.hp-=min(int(h.max*rng.uniform(.05,.15)),h.hp//2)
+            elif ev=="TrainingDummy":
+                xp(15+5*lap)
+            elif ev=="EssenceCache":
+                ess+=E(3,lap)
+            elif ev=="Ambush":
+                if not battle(pack(lap,rng,s2),True): cause="ambush"; break
+            elif ev=="Purse":
+                gold+=scaled(rng.randint(20,50),lap)
+            elif ev=="Pickpocket":
+                gold=max(0,gold-20)
+            elif ev=="GroundShift":
                 ch=0
                 for k in range(pos+1,40):
                     if board[k] in("Battle","Chance") and ch<3: board[k]="Boost"; ch+=1
-            elif ev=="ambush":
-                if not battle(pack(lap,rng,s2),True): cause="ambush"; break
-            elif ev=="altar" and h.hp>.7*h.max: h.hp-=h.max//4; h.atk=int(round(h.atk*1.1))
-            elif ev=="idol" and rng.random()<.5: idol=3; gold+=scaled(100,lap)
-            elif ev=="purse": gold+=scaled(rng.randint(20,50),lap)
-            elif ev=="pick": gold=max(0,gold-20)
+                stats["shift"]+=1
+            elif ev=="LoadedDice":
+                loaded_dice_roll=rng.randint(2,6)
+            elif ev=="BloodAltar" and h.hp>.7*h.max:
+                h.hp-=h.max//4; h.atk=int(round(h.atk*1.1))
+            elif ev=="Gambler":
+                if gold>=30:
+                    gold-=30
+                    if rng.random()<.5: gold+=scaled(rng.randint(50,120),lap)
+            elif ev=="CursedIdol" and rng.random()<.5:
+                idol=3; gold+=scaled(100,lap)
+            elif ev=="BlackMarket":
+                # Black Market: 3 Rare+ items at 30-80% markup, no potions
+                # Bot: buy best affordable item
+                best_item=None; best_score=0; best_cost=999
+                for _ in range(3):
+                    rar=better_rarity(lap,rng)
+                    it=rng.choice([i for i in ITEMS.values() if i["rar"]==rar])
+                    markup=1+rng.uniform(.3,.8)
+                    cost=int(PRICE[rar]*markup)
+                    sc=score(it)
+                    if sc>best_score and cost<=gold:
+                        best_item=it; best_score=sc; best_cost=cost
+                if best_item:
+                    gold-=best_cost
+                    shop.loot.append((best_item,0))
+            elif ev=="Bounty":
+                # Bounty: fight elite enemy for Rare+ item + essence + XP
+                elite=elite_enemy(lap,rng,s2)
+                if fight(h,sk,[elite],lap,rng,False,stats):
+                    # Reward: Rare+ item + essence + XP
+                    rar=better_rarity(lap,rng)
+                    it=rng.choice([i for i in ITEMS.values() if i["rar"]==rar])
+                    shop.loot.append((it,0))
+                    ess+=E(2,lap); xp(25+5*lap)
+                else:
+                    cause="bounty"; break
+    # End-of-run: attempt more smithing upgrades and record smithing stats
+    smith_upgrade_attempt()
     return dict(lap=lap, ess=int(round(ess)), rolls=rolls, rounds=stats["rounds"],
                 fights=stats["fights"], cause=cause, lvl=h.lvl,
-                loot=shop.loot, bought=len(shop.loot), gold=gold)
+                loot=shop.loot, bought=len(shop.loot), gold=gold,
+                smith_stones=smith.stones, smith_levels=dict(smith.levels))
 
 def first_runs(cls, n, s2, start=None, seed=42):
     return [run(cls,seed+i,None,s2,start) for i in range(n)]
@@ -755,8 +828,14 @@ def progression(cls, sims, runs, s2, strategy="greedy", spend="stats", soul=Fals
                 k=0
                 while meta.essence>=K["pull_cost"] and (spend=="pulls" or k<1): meta.essence-=K["pull_cost"]; gear.pull(grng); k+=1
             if spend!="pulls": p.SPEND_STRATEGIES[strategy](meta,rng,s2)
-            if soul: gear.keep_loot(r.pop("loot"))
+            # Handle loot: decide what to keep vs breakdown for smithing
+            loot=r.pop("loot")
+            if soul and loot:
+                kept,broken=gear.decide_loot(loot)
+                r["breakdown"]=len(broken)
             r["pulls"]=gear.pulls
+            r["smith_total_levels"]=sum(gear.smith.levels.values())
+            r["smith_stones"]=gear.smith.stones
             out[n].append(r)
     return out
 
@@ -776,15 +855,18 @@ if __name__=="__main__":
     if a.proposed: K.update(trio_lap=6, ogre_lap=6)
     for c in POOL:
         if a.progress:
-            res=progression(c,100,20,s2,spend="one",soul=True)
+            res=progression(c,100,25,s2,spend="one",soul=True)
             print(c)
-            for i in (1,2,3,5,8,10,15,20):
-                s=summary(res[i-1]); print(f"  run {i:>2}: avg lap {s['avg']:.1f} (p10 {s['p10']}, p90 {s['p90']}), past boss 1 {s['boss1']:.0f}%, essence {st.mean(r['ess'] for r in res[i-1]):.0f}")
+            for i in (1,2,3,5,8,10,15,20,25):
+                s=summary(res[i-1])
+                avg_smith=st.mean(r.get("smith_total_levels",0) for r in res[i-1]) if "smith_total_levels" in res[i-1][0] else 0
+                avg_essence=st.mean(r["ess"] for r in res[i-1])
+                print(f"  run {i:>2}: avg lap {s['avg']:.1f} (p10 {s['p10']}, p90 {s['p90']}), past boss 1 {s['boss1']:.0f}%, essence {avg_essence:.0f}, smith lvl {avg_smith:.1f}")
         else:
             rs=first_runs(c,a.runs,s2); s=summary(rs)
             print(c, {k:round(v,1) for k,v in s.items()}, "ess",round(st.mean(r["ess"] for r in rs)),
                   "rolls",round(st.mean(r["rolls"] for r in rs)),"fights",round(st.mean(r["fights"] for r in rs)),
-                  "deaths", {k:sum(r["cause"]==k for r in rs) for k in ("battle","ambush","boss")})
+                  "deaths", {k:sum(r["cause"]==k for r in rs) for k in ("battle","ambush","boss","bounty")})
             for b in BASES[c]:
                 if POOL[c][b][1]: continue
                 s=summary(first_runs(c,a.runs,s2,b)); print(f"    start {b:<12} avg {s['avg']:.2f}  p10 {s['p10']} p90 {s['p90']}  died<=lap3 {s['early']:.0f}%")
