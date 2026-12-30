@@ -63,6 +63,15 @@ namespace RogueBoard
             inside.offsetMin = new Vector2(border, border);
             inside.offsetMax = new Vector2(-border, -border);
 
+            var insideBg = UIFactory.Ensure<Image>(
+                UIFactory.Rect(inside, "Background", Vector2.zero, Vector2.zero, Vector2.zero));
+            UIFactory.Stretch(insideBg.rectTransform);
+            insideBg.color = Color.white;
+            insideBg.raycastTarget = false;
+            if (roundedBar) UIFactory.Rounded(insideBg, Color.white);
+            else if (softRoundedBar) SoftRoundedImage(insideBg.rectTransform, Color.white);
+            insideBg.rectTransform.SetAsFirstSibling(); // Stay behind Fill even when reusing a baked scene.
+
             fill = UIFactory.Rect(inside, "Fill", Vector2.zero, Vector2.zero, Vector2.zero);
             UIFactory.Stretch(fill);
             if (roundedBar) UIFactory.RoundedImage(fill, color);
@@ -81,8 +90,9 @@ namespace RogueBoard
             {
                 shieldFill = UIFactory.Ensure<Image>(
                     UIFactory.Rect(inside, "ShieldFill", Vector2.zero, Vector2.zero, Vector2.zero));
-                shieldFill.color = new Color(0.35f, 0.78f, 1f, 0.6f);
+                shieldFill.color = new Color(0.35f, 0.78f, 1f, 0.32f);
                 shieldFill.raycastTarget = false;
+                shieldFill.rectTransform.SetAsLastSibling();
                 shieldFill.gameObject.SetActive(false);
 
                 var iconRect = UIFactory.Rect(parent, "ShieldIcon", anchor, Vector2.zero, new Vector2(76, 76));

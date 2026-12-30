@@ -693,6 +693,9 @@ IL2CPP_EXTERN_C_END
 #pragma clang diagnostic ignored "-Winvalid-offsetof"
 #pragma clang diagnostic ignored "-Wunused-variable"
 #endif
+struct EmptyInternalEnumerator_1_t47B39ADF833774B01111BA17C83DEF0B317525EB  : public RuntimeObject
+{
+};
 struct EmptyInternalEnumerator_1_t9F40CEAFF4BF1C2415FCDB1669AFAAC3DEC5F553  : public RuntimeObject
 {
 };
@@ -12924,6 +12927,10 @@ struct UserData_t0F7AA24AC638FDFB7CF552415A75CAE057C2D42C_marshaled_com
 	int32_t ___lostDeviceStartIndex;
 	int32_t ___flags;
 };
+struct EmptyInternalEnumerator_1_t47B39ADF833774B01111BA17C83DEF0B317525EB_StaticFields
+{
+	EmptyInternalEnumerator_1_t47B39ADF833774B01111BA17C83DEF0B317525EB* ___Value;
+};
 struct EmptyInternalEnumerator_1_t9F40CEAFF4BF1C2415FCDB1669AFAAC3DEC5F553_StaticFields
 {
 	EmptyInternalEnumerator_1_t9F40CEAFF4BF1C2415FCDB1669AFAAC3DEC5F553* ___Value;
@@ -17409,6 +17416,21 @@ inline void EmptyInternalEnumerator_1__ctor_m477BABC7166D2372699A47AFDDF92A1B5B5
 {
 	((  void (*) (EmptyInternalEnumerator_1_t9C46DBC4EE86A802BAE67A5E9AE1196EF93A5676*, const RuntimeMethod*))EmptyInternalEnumerator_1__ctor_m36C19AF2BF3867E4F6ADB8E795E1F04C29519FB8_fshared)(__this, method);
 }
+#ifdef __clang__
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Winvalid-offsetof"
+#pragma clang diagnostic ignored "-Wunused-variable"
+#endif
+// Method Definition Index: 15561
+// Method Definition Index: 15562
+// Method Definition Index: 15563
+// Method Definition Index: 15564
+// Method Definition Index: 15565
+// Method Definition Index: 15566
+// Method Definition Index: 15567
+#ifdef __clang__
+#pragma clang diagnostic pop
+#endif
 #ifdef __clang__
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Winvalid-offsetof"

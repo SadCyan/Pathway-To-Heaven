@@ -10720,6 +10720,24 @@ struct ValueTuple_6_t58AB6C90A9D90F8CAC686E9CB0BA6B7A711F8EFB
 	bool ___Item5;
 	int32_t ___Item6;
 };
+struct ActiveEffect_t6BE5B901CC49ADE9D151B82F0504BEB6765A4A0A 
+{
+	String_t* ___id;
+	int32_t ___stacks;
+	int32_t ___turns;
+};
+struct ActiveEffect_t6BE5B901CC49ADE9D151B82F0504BEB6765A4A0A_marshaled_pinvoke
+{
+	char* ___id;
+	int32_t ___stacks;
+	int32_t ___turns;
+};
+struct ActiveEffect_t6BE5B901CC49ADE9D151B82F0504BEB6765A4A0A_marshaled_com
+{
+	Il2CppChar* ___id;
+	int32_t ___stacks;
+	int32_t ___turns;
+};
 struct Alloc_t78312CFE58F38082281E80E297AE6176BD2BD8AE 
 {
 	uint32_t ___start;
@@ -30026,6 +30044,20 @@ inline void InternalEnumerator_1__ctor_mD32CB7A1259288009CBCD9830845AC7B1B34238C
 // Method Definition Index: 15499
 // Method Definition Index: 15499
 // Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
+// Method Definition Index: 15499
 // Method Definition Index: 15497
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool Array_InternalArray__ICollection_Remove_TisDeferredArray_tB1EEA722CAEFADCA5DB101F288131BDB91341699_mEE0CCA8BDAAFDFA338D6A6F03E7AEE114BF6E6B1 (RuntimeArray* __this, DeferredArray_tB1EEA722CAEFADCA5DB101F288131BDB91341699 ___0_item, const RuntimeMethod* method) 
 {
@@ -34661,6 +34693,16 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool Array_InternalArray__ICollection_Remove_
 	}
 }
 // Method Definition Index: 15497
+// Method Definition Index: 15497
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool Array_InternalArray__ICollection_Remove_TisActiveEffect_t6BE5B901CC49ADE9D151B82F0504BEB6765A4A0A_mB83BB59F3C64F44BF9D1913F1B632F9EFD4C8EF0 (RuntimeArray* __this, ActiveEffect_t6BE5B901CC49ADE9D151B82F0504BEB6765A4A0A ___0_item, const RuntimeMethod* method) 
+{
+	//<source_info:<no-source>:1>
+	{
+		NotSupportedException_t1429765983D409BD2986508963C98D214E4EBF4A* L_0 = (NotSupportedException_t1429765983D409BD2986508963C98D214E4EBF4A*)il2cpp_codegen_object_new(((RuntimeClass*)il2cpp_codegen_initialize_runtime_metadata_inline((uintptr_t*)&NotSupportedException_t1429765983D409BD2986508963C98D214E4EBF4A_il2cpp_TypeInfo_var)));
+		NotSupportedException__ctor_mE174750CF0247BBB47544FFD71D66BB89630945B(L_0, ((String_t*)il2cpp_codegen_initialize_runtime_metadata_inline((uintptr_t*)&_stringLiteralE609303EB41E0119BB804EB107C7CCDF29D97D5B)), NULL);
+		IL2CPP_RAISE_MANAGED_EXCEPTION(L_0, method);
+	}
+}
 // Method Definition Index: 15497
 // Method Definition Index: 15497
 // Method Definition Index: 15497
@@ -52503,18 +52545,6 @@ IL_000e:
 		return (RuntimeObject*)L_4;
 	}
 }
-// Method Definition Index: 15494
-// Method Definition Index: 15494
-// Method Definition Index: 15494
-// Method Definition Index: 15494
-// Method Definition Index: 15494
-// Method Definition Index: 15494
-// Method Definition Index: 15494
-// Method Definition Index: 15494
-// Method Definition Index: 15494
-// Method Definition Index: 15494
-// Method Definition Index: 15494
-// Method Definition Index: 15494
 // Method Definition Index: 15494
 // Method Definition Index: 15494
 // Method Definition Index: 15494

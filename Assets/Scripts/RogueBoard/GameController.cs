@@ -181,8 +181,8 @@ namespace RogueBoard
             ShowDice(false);
             token.SetAsLastSibling();
 
-            rollButton = UIFactory.Button(root, Bottom, new Vector2(0, 90), new Vector2(500, 140), "ROLL", Roll, "RollButton");
-            UIFactory.Button(root, Bottom, new Vector2(0, 250), new Vector2(300, 90), "STATS", ShowRunStats,
+            rollButton = UIFactory.Button(root, Bottom, new Vector2(0, 90), new Vector2(460, 140), "ROLL", Roll, "RollButton");
+            UIFactory.Button(root, Bottom, new Vector2(365, 90), new Vector2(200, 140), "GEAR", ShowRunStats,
                 "StatsButton");
             buffs = new BuffsPanel(root, new Vector2(0f, 1f), new Vector2(20f, -150f));
             UIFactory.Reuse = false;

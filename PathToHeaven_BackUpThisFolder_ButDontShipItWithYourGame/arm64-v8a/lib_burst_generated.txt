@@ -1,4 +1,4 @@
-Library: /home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
+Library: /home/cyan/PathToHeaven/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
 --platform=Android
 --minimum-os-version=
 --backend=burst-llvm-22
@@ -8,11 +8,11 @@ Library: /home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burs
 --float-precision=Standard
 --target-framework=NetFramework
 --generate-link-xml=Temp/burst.link.xml
---temp-folder=/home/cyan/My project/Temp/Burst
+--temp-folder=/home/cyan/PathToHeaven/Temp/Burst
 --emit-version-symbol=True
 --key-folder=/home/cyan/Unity/Hub/Editor/6000.7.1f1/Editor/Data/PlaybackEngines/AndroidPlayer
---decode-folder=/home/cyan/My project/Library/Burst
---output=/home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
+--decode-folder=/home/cyan/PathToHeaven/Library/Burst
+--output=/home/cyan/PathToHeaven/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
 --pdb-search-paths=Temp/ManagedSymbols/
 
 --method=UnityEngine.Rendering.Universal.ShadowUtility, Unity.RenderPipelines.Universal.2D.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null::CalculateShadowTriangles_FromTriangles(Unity.Collections.NativeArray`1[[Unity.Mathematics.float3, UnityEngine.MathematicsModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]]&, UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|Unity.Collections.NativeArray`1[[UnityEngine.Rendering.Universal.ShadowEdge, Unity.RenderPipelines.Universal.2D.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]]&, UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|Unity.Collections.NativeArray`1[[System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089]]&, UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|Unity.Collections.NativeArray`1[[System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089]]&, UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null)--a0e0b3e35ed67620acc99871589a173a
@@ -49,11 +49,11 @@ Library: /home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burs
 --float-precision=Standard
 --target-framework=NetFramework
 --generate-link-xml=Temp/burst.link.xml
---temp-folder=/home/cyan/My project/Temp/Burst
+--temp-folder=/home/cyan/PathToHeaven/Temp/Burst
 --emit-version-symbol=True
 --key-folder=/home/cyan/Unity/Hub/Editor/6000.7.1f1/Editor/Data/PlaybackEngines/AndroidPlayer
---decode-folder=/home/cyan/My project/Library/Burst
---output=/home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
+--decode-folder=/home/cyan/PathToHeaven/Library/Burst
+--output=/home/cyan/PathToHeaven/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
 --pdb-search-paths=Temp/ManagedSymbols/
 
 --method=Unity.Tilemaps.GridUtility, Unity.2D.Tilemap.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null::CellLocalBoundsIsometric(Unity.Tilemaps.GridData&, Unity.2D.Tilemap.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|Unity.Mathematics.float3&, UnityEngine.MathematicsModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|Unity.Mathematics.float3&, UnityEngine.MathematicsModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null)--c33b84214cbfbb13d13c77f8a986406c
@@ -90,11 +90,11 @@ Library: /home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burs
 --float-precision=Standard
 --target-framework=NetFramework
 --generate-link-xml=Temp/burst.link.xml
---temp-folder=/home/cyan/My project/Temp/Burst
+--temp-folder=/home/cyan/PathToHeaven/Temp/Burst
 --emit-version-symbol=True
 --key-folder=/home/cyan/Unity/Hub/Editor/6000.7.1f1/Editor/Data/PlaybackEngines/AndroidPlayer
---decode-folder=/home/cyan/My project/Library/Burst
---output=/home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
+--decode-folder=/home/cyan/PathToHeaven/Library/Burst
+--output=/home/cyan/PathToHeaven/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
 --pdb-search-paths=Temp/ManagedSymbols/
 
 --method=Unity.Jobs.IJobExtensions+JobStruct`1[[Unity.Collections.NativeStream+ConstructJobArray, UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]], UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null::Execute(Unity.Collections.NativeStream+ConstructJobArray&, UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|Unity.Jobs.LowLevel.Unsafe.JobRanges&, UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089)--0dedca7f9a98970392d1b05bf4591193
@@ -124,11 +124,11 @@ Library: /home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burs
 --float-precision=Standard
 --target-framework=NetFramework
 --generate-link-xml=Temp/burst.link.xml
---temp-folder=/home/cyan/My project/Temp/Burst
+--temp-folder=/home/cyan/PathToHeaven/Temp/Burst
 --emit-version-symbol=True
 --key-folder=/home/cyan/Unity/Hub/Editor/6000.7.1f1/Editor/Data/PlaybackEngines/AndroidPlayer
---decode-folder=/home/cyan/My project/Library/Burst
---output=/home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
+--decode-folder=/home/cyan/PathToHeaven/Library/Burst
+--output=/home/cyan/PathToHeaven/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
 --pdb-search-paths=Temp/ManagedSymbols/
 
 --method=Unity.Jobs.IJobParallelForExtensions+ParallelForJobStruct`1[[UnityEngine.Rendering.InstanceDataSystem+QueryRendererInstancesJob, Unity.RenderPipelines.GPUDriven.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]], UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null::Execute(UnityEngine.Rendering.InstanceDataSystem+QueryRendererInstancesJob&, Unity.RenderPipelines.GPUDriven.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|Unity.Jobs.LowLevel.Unsafe.JobRanges&, UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089)--7fe435d3e557f70e18fa3be8435176e6
@@ -165,11 +165,11 @@ Library: /home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burs
 --float-precision=Standard
 --target-framework=NetFramework
 --generate-link-xml=Temp/burst.link.xml
---temp-folder=/home/cyan/My project/Temp/Burst
+--temp-folder=/home/cyan/PathToHeaven/Temp/Burst
 --emit-version-symbol=True
 --key-folder=/home/cyan/Unity/Hub/Editor/6000.7.1f1/Editor/Data/PlaybackEngines/AndroidPlayer
---decode-folder=/home/cyan/My project/Library/Burst
---output=/home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
+--decode-folder=/home/cyan/PathToHeaven/Library/Burst
+--output=/home/cyan/PathToHeaven/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
 --pdb-search-paths=Temp/ManagedSymbols/
 
 --method=Unity.Jobs.IJobExtensions+JobStruct`1[[Unity.Collections.SortJob`2+SegmentSortMerge[[System.UInt64, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089],[Unity.Collections.NativeSortExtension+DefaultComparer`1[[System.UInt64, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089]], UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]], UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]], UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null::Execute(Unity.Collections.SortJob`2+SegmentSortMerge[[System.UInt64, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089],[Unity.Collections.NativeSortExtension+DefaultComparer`1[[System.UInt64, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089]], UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]]&, UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|Unity.Jobs.LowLevel.Unsafe.JobRanges&, UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089)--ec0da73933140f039d184b2f7b7c60b4
@@ -208,11 +208,11 @@ Library: /home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burs
 --target-framework=NetFramework
 --float-mode=Fast
 --generate-link-xml=Temp/burst.link.xml
---temp-folder=/home/cyan/My project/Temp/Burst
+--temp-folder=/home/cyan/PathToHeaven/Temp/Burst
 --emit-version-symbol=True
 --key-folder=/home/cyan/Unity/Hub/Editor/6000.7.1f1/Editor/Data/PlaybackEngines/AndroidPlayer
---decode-folder=/home/cyan/My project/Library/Burst
---output=/home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
+--decode-folder=/home/cyan/PathToHeaven/Library/Burst
+--output=/home/cyan/PathToHeaven/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
 --pdb-search-paths=Temp/ManagedSymbols/
 
 --method=Unity.Jobs.IJobForExtensions+ForJobStruct`1[[UnityEngine.Rendering.Universal.TileRangeExpansionJob, Unity.RenderPipelines.Universal.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]], UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null::Execute(UnityEngine.Rendering.Universal.TileRangeExpansionJob&, Unity.RenderPipelines.Universal.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|System.IntPtr, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|Unity.Jobs.LowLevel.Unsafe.JobRanges&, UnityEngine.ManagedKernelModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089)--421060a48fc0bea723cf5255d6f68001
@@ -226,11 +226,11 @@ Library: /home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burs
 --float-precision=Standard
 --target-framework=NetFramework
 --generate-link-xml=Temp/burst.link.xml
---temp-folder=/home/cyan/My project/Temp/Burst
+--temp-folder=/home/cyan/PathToHeaven/Temp/Burst
 --emit-version-symbol=True
 --key-folder=/home/cyan/Unity/Hub/Editor/6000.7.1f1/Editor/Data/PlaybackEngines/AndroidPlayer
---decode-folder=/home/cyan/My project/Library/Burst
---output=/home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
+--decode-folder=/home/cyan/PathToHeaven/Library/Burst
+--output=/home/cyan/PathToHeaven/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
 --pdb-search-paths=Temp/ManagedSymbols/
 
 --method=Unity.Tilemaps.GridUtility, Unity.2D.Tilemap.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null::CellLocalBoundsOriginForLayout(Unity.Tilemaps.GridData&, Unity.2D.Tilemap.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|Unity.Mathematics.float3&, UnityEngine.MathematicsModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|Unity.Mathematics.float3&, UnityEngine.MathematicsModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null|Unity.Mathematics.float3&, UnityEngine.MathematicsModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null)--b879988451d7270539690cdadb488736
@@ -267,11 +267,11 @@ Library: /home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burs
 --float-precision=Standard
 --target-framework=NetFramework
 --generate-link-xml=Temp/burst.link.xml
---temp-folder=/home/cyan/My project/Temp/Burst
+--temp-folder=/home/cyan/PathToHeaven/Temp/Burst
 --emit-version-symbol=True
 --key-folder=/home/cyan/Unity/Hub/Editor/6000.7.1f1/Editor/Data/PlaybackEngines/AndroidPlayer
---decode-folder=/home/cyan/My project/Library/Burst
---output=/home/cyan/My project/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
+--decode-folder=/home/cyan/PathToHeaven/Library/Burst
+--output=/home/cyan/PathToHeaven/Temp/BurstOutput/tempburstlibs/arm64-v8a/lib_burst_generated
 --pdb-search-paths=Temp/ManagedSymbols/
 
 --method=UnityEngine.U2D.Animation.SkinDeformBatchedJob`1[[UnityEngine.U2D.Animation.CpuDeformationMode, Unity.2D.Animation.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]], Unity.2D.Animation.Runtime, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null::CopyBuffer(System.Byte*, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|System.Byte*, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089|System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089)--91f6d2f07411880d76df11d6ccd88d97

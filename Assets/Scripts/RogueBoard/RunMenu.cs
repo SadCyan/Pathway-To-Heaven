@@ -13,7 +13,7 @@ namespace RogueBoard
         const float Edge = 20f;
         const float HpWidth = 720f, HpHeight = 76f, MenuWidth = 88f, PauseSize = 48f;
         // Room kept clear on the right for the menu and pause buttons, so the HP bar never runs under them.
-        const float RightReserve = 360f;
+        const float RightReserve = 160f;
 
         RectTransform overlay, dropdown, settings, confirmPopup, hpFrame, pauseLayer;
         Button menuButton, pauseButton, slowerButton, fasterButton, autoButton;
@@ -43,8 +43,14 @@ namespace RogueBoard
             healthBar?.SetShieldSlot(-hpFrame.sizeDelta.x / 2f - 12f - 38f);
             var xpFrame = (RectTransform)root.Find("XPBar");
             Place(xpFrame, Top, new Vector2(-hpFrame.sizeDelta.x / 2f + 120f, -100));
-            Place((RectTransform)root.Find("StatsButton"), Bottom, new Vector2(400, 90));
-            ((RectTransform)root.Find("StatsButton")).sizeDelta = new Vector2(250, 140);
+            var statsBtn = (RectTransform)root.Find("StatsButton");
+            if (statsBtn != null)
+            {
+                Place(statsBtn, Bottom, new Vector2(365, 90));
+                statsBtn.sizeDelta = new Vector2(200, 140);
+                var statsLabel = statsBtn.GetComponentInChildren<Text>();
+                if (statsLabel != null) statsLabel.text = "GEAR";
+            }
             var world = root.Find("WorldLabel") as RectTransform;
             if (world != null)
             {
@@ -75,13 +81,13 @@ namespace RogueBoard
                 UIFactory.Box(menuButton.transform, "Line" + i, new Vector2(0, 18 - i * 18), new Vector2(50, 8),
                     Color.white);
 
-            // Just left of the menu button, vertically centered on it.
-            pauseButton = UIFactory.Button(overlay, TopRight,
-                new Vector2(-(Edge + MenuWidth + 12f), -(Edge + (HpHeight - PauseSize) / 2f)),
-                new Vector2(PauseSize, PauseSize), "", TogglePause, "PauseButton");
+            // Grouped at the bottom left, alongside Roll (center) and Gear (right).
+            pauseButton = UIFactory.Button(root, Bottom,
+                new Vector2(-335f, 90f),
+                new Vector2(140f, 140f), "", TogglePause, "PauseButton");
             UIFactory.Rounded(pauseButton.image, new Color(0.25f, 0.23f, 0.35f));
-            UIFactory.Box(pauseButton.transform, "BarLeft", new Vector2(-7f, 0f), new Vector2(7f, 24f), Color.white);
-            UIFactory.Box(pauseButton.transform, "BarRight", new Vector2(7f, 0f), new Vector2(7f, 24f), Color.white);
+            UIFactory.Box(pauseButton.transform, "BarLeft", new Vector2(-12f, 0f), new Vector2(12f, 44f), Color.white);
+            UIFactory.Box(pauseButton.transform, "BarRight", new Vector2(12f, 0f), new Vector2(12f, 44f), Color.white);
         }
 
         void TickRunMenu()

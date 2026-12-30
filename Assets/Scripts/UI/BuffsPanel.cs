@@ -68,7 +68,8 @@ namespace RogueBoard
             if (effects != null)
             {
                 foreach (var effect in effects)
-                    if (EffectsRegistry.Find(effect.id) is EffectDef def && def.kind == EffectKind.Buff)
+                    if (effect.id != EffectsRegistry.Shield &&
+                        EffectsRegistry.Find(effect.id) is EffectDef def && def.kind == EffectKind.Buff)
                         ordered.Add(effect);
                 foreach (var effect in effects)
                     if (EffectsRegistry.Find(effect.id) is EffectDef def && def.kind == EffectKind.Debuff)
