@@ -1,204 +1,133 @@
-# Implementation Prompt: Stage 1 — Core UI/UX & Combat Clarity
+# Stage 1 Implementation: Core UI/UX & Combat Clarity
 
-You are implementing Stage 1 of a third-wave quality-of-life pass on a Unity-based roguelite turn-based combat game. This document is self-contained: it includes the full spec, file locations, and architecture notes. Follow it exactly.
+Implement these changes on a Unity C# turn-based roguelite. Quality-of-life only; no performance targets; no saved-data changes. UI supports 16:9–21:9.
 
----
+## Key Files
 
-## Project Context
-
-- **Game:** Single-player roguelite with turn-based combat, multiple character classes, equipment/gear slots, and status effects (poison, bleed, burn, freeze, blind, silence, arcane stacks).
-- **Tech:** Unity C#. Combat occurs in a "landscape area" where enemies are positioned in a line.
-- **Goal:** Quality-of-life changes that make the game *feel* better. No performance targets. No saved-data changes.
-
----
-
-## File Map (Key Files You'll Touch)
-
-| Purpose | File Path |
+| Purpose | Path |
 |---|---|
 | Enemy rendering/positioning | `Assets/Scripts/RogueBoard/BattleStage.cs` |
 | Existing health bar component | `Assets/Scripts/RogueBoard/HealthBar.cs` |
 | Combat logic + inline effect fields | `Assets/Scripts/RogueBoard/Combat.cs` |
-| Skill IDs and class display names | `Assets/Scripts/RogueBoard/Skills.cs` |
-| Combat log UI controller | `Assets/Scripts/UI/GameUI.cs` |
+| Skill IDs, class names | `Assets/Scripts/RogueBoard/Skills.cs` |
+| Combat log UI | `Assets/Scripts/UI/GameUI.cs` |
 | Scene setup (creates CombatLog panel) | `Assets/Scripts/Editor/SetupBoardGameScene.cs` |
-| Equipment/gear screen | `Assets/Scripts/RogueBoard/EquipmentScreen.cs` |
-| Loadout view (hero + worn gear) | `Assets/Scripts/RogueBoard/LoadoutView.cs` |
+| Equipment screen | `Assets/Scripts/RogueBoard/EquipmentScreen.cs` |
+| Loadout view | `Assets/Scripts/RogueBoard/LoadoutView.cs` |
 | Item detail popups | `Assets/Scripts/RogueBoard/StatsScreen.cs` |
 | Reward popups | `Assets/Scripts/RogueBoard/EventPopups.cs` |
 | Shop UI | `Assets/Scripts/RogueBoard/ShopPopup.cs` |
 | Item display helpers | `Assets/Scripts/RogueBoard/ItemViews.cs` |
-| Main menu | `Assets/Scripts/UI/MainMenu.cs` |
-| Stage spec (reference) | `Assets/Scripts/Design/third-wave-stages/stage-1-core-ui-ux-combat-clarity.md` |
+| Main menu | `Assets/Scripts/Menu/MainMenuManager.cs` |
 
-**New files you will create:**
-- `Assets/Scripts/RogueBoard/EffectsRegistry.cs`
-- `Assets/Scripts/UI/BuffsPanel.cs`
+**New files:** `Assets/Scripts/RogueBoard/EffectsRegistry.cs`, `Assets/Scripts/UI/BuffsPanel.cs`.
 
----
-
-## Implementation Spec
-
-### 1.1 Enemy Health Bars
-
-**Requirement:** Every enemy gets a small horizontal health bar during combat.
-
-**Details:**
-- Normal enemy: ~60–80 px wide, 4–6 px tall. Red fill, thin dark stroke, ~85–90% opacity.
-- **Anchor point:** Enemy's position in the combat line. Read the enemy's ground position from `BattleStage.cs` rendering logic. Bar sits under the sprite, not following it.
-- **On damage taken:** Bar flickers yellow briefly as health lowers.
-- **Fade-in:** ~0.15s when enemy enters combat.
-- **On death:** Bar shrinks/dissolves.
-- **Stacking:** If multiple enemies share a lane/position, stack bars vertically with a small gap.
-- **Boss health bar:** Dramatic treatment — anchors to **top-right of the combat/landscape area**, takes up ~50% of the screen width. Same red color scheme but much larger presence.
-- Combat-only; no new game state.
-
-**Implementation notes:**
-- Use/extend `HealthBar.cs` for the bar visuals (it already renders rounded bars with optional shield overlay).
-- Create bars in `BattleStage.cs` alongside enemy sprite setup.
-- Confirm the scene layout: combat happens in the "landscape area" — place boss bar relative to that area's top-right.
+Read existing files before changing anything.
 
 ---
 
-### 1.2 Buffs/Debuffs Panel (Player) + Enemy Debuff Icons
+## 1.1 Enemy Health Bars
 
-#### Player Panel
+Every enemy gets a horizontal bar during combat.
 
-**Requirement:** Persistent top-left panel showing all active player buffs and debuffs.
+- **Normal:** ~60–80 px wide, 4–6 px tall. Red fill, thin dark stroke, ~85–90% opacity.
+- **Anchor:** Enemy's ground position in the combat line (read from `BattleStage.cs`). Bar sits under the sprite.
+- **On damage:** Flicker yellow briefly as health lowers.
+- **Fade-in:** ~0.15s on enter; shrink/dissolve on death.
+- **Stacking:** If enemies share a position, stack bars vertically with small gap.
+- **Boss bar:** Anchored to **top-right of the combat/landscape area**, ~50% screen width. Same color, dramatic size.
 
-**Details:**
-- **Position:** Top-left corner. Avoid HUD overlap.
-- **Size:** ~180–240 px wide, auto-height (max ~6–8 slots, then scroll later).
-- **Per-effect tile (~36–48 px tall):**
-  - Icon placeholder (32×32; all icons still need to be created).
-  - Short effect name.
-  - Stack count or turns remaining shown as a **plain number** (e.g., `3` or `×3`).
-  - **Buffs:** White box outline.
-  - **Debuffs:** Dark red box outline.
-  - Buffs and debuffs are visually separated (not mixed).
-- Refresh every turn resolution.
-- Animate new/remove with ~0.15s fade.
-
-#### Enemy Debuff Icons
-
-**Requirement:** Small debuff icons under each enemy's health bar.
-
-**Details:**
-- **Max 3 icons visible** per enemy.
-- Sized so 3 fit under their health bar with a small gap between each.
-- No stack numbers on enemy icons for now.
-
-#### EffectsRegistry
-
-**Requirement:** Centralized registry for all non-permanent combat effects.
-
-**Details:**
-- New file: `EffectsRegistry.cs`.
-- Extract from inline fields in `Combat.cs`: poison, bleed, burn, freeze, blind, silence, arcane stacks, and any other non-permanent effects.
-- **Scope:** Only effects that are *not permanently active*. Even if an effect lasts the rest of combat once gained, include it if it's not always on.
-- Each entry maps: effect ID → display name, icon reference, color/type (buff/debuff), stack limits.
-- This becomes the single source of truth for effect display data.
-
-**Implementation notes:**
-- Read `Combat.cs` carefully to identify all effect fields.
-- Read `Skills.cs` to see existing skill IDs (Poison, Opportunity/bleed, Smoke/blind, FrostNova/freeze, etc.). Use those IDs or create clean parallel effect IDs.
-- Create `BuffsPanel.cs` as a new UI script that reads from `EffectsRegistry` and the current combat state to display player effects.
+Use/extend `HealthBar.cs`. Create bars in `BattleStage.cs`.
 
 ---
 
-### 1.3 Combat Pause + Scrollable Combat Log
+## 1.2 Buffs/Debuffs Panel (Player) + Enemy Debuff Icons
 
-#### Pause Button
+### Player Panel (top-left)
 
-**Requirement:** Pause button (top-right, ~48×48 px) that freezes combat mid-action.
+Persistent panel showing active player buffs/debuffs.
 
-**Details:**
-- **Toggle behavior:** Click to pause, click again (or use Resume button) to resume.
-- **Paused state:**
-  - All combat and animations freeze **mid-frame** (including mid-attack, mid-auto-roll).
-  - Dimmed overlay (~30% opacity) over the combat area.
-  - UI remains interactive.
-  - Show `Resume` button + optional `Main Menu` button.
-- **Resumed state:** Continues from paused state, no turns lost.
-- Pausing stops in-progress auto-roll; resuming restores it.
+- ~180–240 px wide, auto-height (max ~6–8 slots).
+- Per tile (~36–48 px tall): icon placeholder (32×32), short name, stack/turns as plain number.
+- **Buffs:** white box outline. **Debuffs:** dark red box outline. Visually separated.
+- Refresh each turn resolution; ~0.15s fade on add/remove.
+- All icon assets still need creation.
 
-#### Scrollable Combat Log
+### Enemy Debuff Icons
 
-**Requirement:** Wrap the existing non-scrollable combat log in a scrollable container.
+Under each enemy's health bar:
 
-**Details:**
-- Current implementation: `GameUI.cs` holds `combatLogText` (Text component) and `combatLogLines` list. Scene created by `SetupBoardGameScene.cs`.
-- Wrap the log in a Unity `ScrollRect` (~200–300 px tall, vertical scrollbar).
-- **Auto-scroll:** Default is auto-scroll to bottom.
-- **Pause auto-scroll:** When user scrolls up, pause auto-scroll. Resume auto-scroll when user scrolls back to the bottom.
-- **"New entries" prompt:** Show a visual indicator (e.g., small button/badge) when auto-scroll is paused and new messages arrive.
-- Keep last ~200–300 entries.
-- Standard formatting: damage in red/green, gold in yellow, system messages in white.
-- **Resets per battle** (clear log when a new combat starts).
+- **Max 3 icons.** Sized to fit 3 with small gaps. No stack numbers.
 
-**Implementation notes:**
-- Add a pause flag to `Combat.cs` (or `BattleStage.cs`) that gates all combat state changes and animation updates.
-- Modify `GameUI.cs` to support scroll-based auto-scroll behavior.
-- Update `SetupBoardGameScene.cs` to create the ScrollRect wrapper, or do this via scene editing.
+### EffectsRegistry (`EffectsRegistry.cs`)
+
+Central registry for all non-permanent combat effects.
+
+- Extract from inline fields in `Combat.cs`: poison, bleed, burn, freeze, blind, silence, arcane stacks, etc.
+- **Scope:** Effects not permanently active. Include even if they last the rest of combat once gained.
+- Each entry: effect ID → display name, icon, type (buff/debuff), stack limits.
+- Check `Skills.cs` for existing skill IDs (Poison, Opportunity, Smoke, FrostNova, etc.); reuse or create clean parallel IDs.
+
+Create `BuffsPanel.cs` to read from `EffectsRegistry` and current combat state.
 
 ---
 
-### 1.4 Remove "Smithing Lv.X" from Mid-Run UI
+## 1.3 Combat Pause + Scrollable Combat Log
 
-**Requirement:** Hide the label `"Smithing Lv.X"` from all mid-run views. Keep the underlying stat multiplier.
+### Pause Button (top-right, ~48×48 px)
 
-**Files and locations to update:**
-- `EquipmentScreen.cs` — line 206
-- `LoadoutView.cs` — lines 75, 78 (RunStats/MetaStats modes: also hide)
-- `StatsScreen.cs` — line 94
-- `EventPopups.cs` — line 182
-- Audit `ShopPopup.cs` and `ItemViews.cs` for any additional occurrences.
+- Toggle pause/resume.
+- **Paused:** All combat and animations freeze mid-frame (including mid-attack, mid-auto-roll). Dimmed overlay (~30% opacity). UI interactive. Show `Resume` + optional `Main Menu` buttons.
+- **Resumed:** Continues from paused state; no turns lost.
 
-**Retain the label in:**
-- Post-run review screens.
-- Dedicated smithing screens.
-- Any meta-stats or progression screens not viewed during active combat/run flow.
+Add a pause flag to `Combat.cs` or `BattleStage.cs` gating all state changes and animation updates.
 
-**Implementation notes:**
-- Do not remove the smithing level data or its stat effects — only strip the text label from mid-run displays.
-- Be precise: only remove the visible label, not the underlying field.
+### Scrollable Combat Log
 
----
+Current log: `GameUI.cs` holds `combatLogText` (Text component) and `combatLogLines` list.
 
-### 1.5 Main Menu "Continue" Shows Current Class
+- Wrap in `ScrollRect` (~200–300 px tall, vertical scrollbar).
+- Auto-scroll to bottom by default.
+- Pause auto-scroll when user scrolls up; resume when scrolled back to bottom.
+- Show "New entries" prompt when paused and new messages arrive.
+- Keep last ~200–300 entries. Formatting: damage red/green, gold yellow, system white.
+- **Reset per battle.**
 
-**Requirement:** Append the current class name to the Continue button.
-
-**Details:**
-- Format: `Continue Run — Duelist` (example class).
-- Read from `run.classId` via `Skills.ClassDisplayName()`.
-- Wrap or truncate on narrow screens.
-- The Continue button already only appears when there is an active run; no extra guard needed.
-
-**File:** `MainMenu.cs`.
+Update `SetupBoardGameScene.cs` or scene to create ScrollRect wrapper. Modify `GameUI.cs` for scroll behavior.
 
 ---
 
-## Implementation Order
+## 1.4 Remove "Smithing Lv.X" from Mid-Run UI
 
-Implement in this order:
+Hide the label only; keep the underlying stat multiplier.
 
-1. **1.4** — Smithing label removal (trivial cleanup)
-2. **1.5** — Continue button text (simple change)
-3. **1.3** — Pause + scrollable log (moderate effort, immediate impact)
-4. **1.1** — Enemy health bars (visual-only)
-5. **1.2** — Buffs panel + EffectsRegistry (most involved)
+Update:
+- `EquipmentScreen.cs` line 206
+- `LoadoutView.cs` lines 75, 78 (hide in RunStats/MetaStats too)
+- `StatsScreen.cs` line 94
+- `EventPopups.cs` line 182
+- Audit `ShopPopup.cs`, `ItemViews.cs` for others
 
----
-
-## Constraints
-
-- **No saved-data changes.**
-- All UI respects safe areas for 16:9–21:9 aspect ratios.
-- Read existing files before making changes — confirm architecture and naming conventions.
-- Prefer minimal invasive changes; reuse existing components where possible.
-- When in doubt about a design detail, follow this document.
+Retain label in post-run review and dedicated smithing screens.
 
 ---
 
-End of prompt.
+## 1.5 Main Menu "Continue" Shows Current Class
+
+Append class name: `Continue Run — Duelist`.
+
+- Read `run.classId` via `Skills.ClassDisplayName()`.
+- Wrap/truncate on narrow screens.
+- Button already only appears with active run.
+
+File: `MainMenuManager.cs`.
+
+---
+
+## Order
+
+1. 1.4 (trivial)
+2. 1.5 (trivial)
+3. 1.3 (moderate)
+4. 1.1 (visual)
+5. 1.2 (most involved)

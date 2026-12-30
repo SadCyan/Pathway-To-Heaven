@@ -11,14 +11,20 @@ namespace RogueBoard
     {
         static readonly Vector2 TopRight = new Vector2(1f, 1f);
         const float Edge = 20f;
-        const float HpWidth = 720f, HpHeight = 76f, MenuWidth = 88f;
+        const float HpWidth = 720f, HpHeight = 76f, MenuWidth = 88f, PauseSize = 48f;
+        // Room kept clear on the right for the menu and pause buttons, so the HP bar never runs under them.
+        const float RightReserve = 360f;
 
-        RectTransform overlay, dropdown, settings, confirmPopup, hpFrame;
-        Button menuButton, slowerButton, fasterButton, autoButton;
+        RectTransform overlay, dropdown, settings, confirmPopup, hpFrame, pauseLayer;
+        Button menuButton, pauseButton, slowerButton, fasterButton, autoButton;
         Text speedValue;
+        bool pauseHeld;   // the pause button is on
 
         // While one of these is open the game holds still.
         bool Paused => dropdown != null || settings != null || confirmPopup != null || statsPopup != null;
+
+        // Everything stops while a popup is open or the game is paused by hand.
+        bool Frozen => Paused || pauseHeld;
 
         // Places the fixed run screen. Done in code so that a scene baked before this layout
         // gets it too.
@@ -34,7 +40,7 @@ namespace RogueBoard
 
             hpFrame = (RectTransform)root.Find("HPBar");
             Place(hpFrame, Top, new Vector2(0, -Edge));
-            healthBar.SetShieldSlot(-hpFrame.sizeDelta.x / 2f - 12f - 38f);
+            healthBar?.SetShieldSlot(-hpFrame.sizeDelta.x / 2f - 12f - 38f);
             var xpFrame = (RectTransform)root.Find("XPBar");
             Place(xpFrame, Top, new Vector2(-hpFrame.sizeDelta.x / 2f + 120f, -100));
             Place((RectTransform)root.Find("StatsButton"), Bottom, new Vector2(400, 90));
@@ -68,6 +74,14 @@ namespace RogueBoard
             for (int i = 0; i < 3; i++)
                 UIFactory.Box(menuButton.transform, "Line" + i, new Vector2(0, 18 - i * 18), new Vector2(50, 8),
                     Color.white);
+
+            // Just left of the menu button, vertically centered on it.
+            pauseButton = UIFactory.Button(overlay, TopRight,
+                new Vector2(-(Edge + MenuWidth + 12f), -(Edge + (HpHeight - PauseSize) / 2f)),
+                new Vector2(PauseSize, PauseSize), "", TogglePause, "PauseButton");
+            UIFactory.Rounded(pauseButton.image, new Color(0.25f, 0.23f, 0.35f));
+            UIFactory.Box(pauseButton.transform, "BarLeft", new Vector2(-7f, 0f), new Vector2(7f, 24f), Color.white);
+            UIFactory.Box(pauseButton.transform, "BarRight", new Vector2(7f, 0f), new Vector2(7f, 24f), Color.white);
         }
 
         void TickRunMenu()
@@ -75,12 +89,13 @@ namespace RogueBoard
             if (overlay == null) return;
             overlay.SetAsLastSibling();
             menuButton.gameObject.SetActive(save.run.active && menu == null);
+            pauseButton.gameObject.SetActive(save.run.active && menu == null);
 
-            // On a narrow safe area the HP bar gives way to the menu button.
-            float width = Mathf.Max(1f, Mathf.Min(HpWidth, root.rect.width - 248f));
+            // On a narrow safe area the HP bar gives way to the menu and pause buttons.
+            float width = Mathf.Max(1f, Mathf.Min(HpWidth, root.rect.width - RightReserve));
             if (!Mathf.Approximately(hpFrame.sizeDelta.x, width))
                 hpFrame.sizeDelta = new Vector2(width, HpHeight);
-            healthBar.SetShieldSlot(-width / 2f - 12f - 38f);
+            healthBar?.SetShieldSlot(-width / 2f - 12f - 38f);
             var xpFrame = (RectTransform)root.Find("XPBar");
             xpFrame.anchoredPosition = new Vector2(-width / 2f + 120f, -100f);
             var world = root.Find("WorldLabel") as RectTransform;
@@ -195,7 +210,7 @@ namespace RogueBoard
         void ApplySettings()
         {
             // Every animation and wait runs on game time, so this speeds them all up.
-            Time.timeScale = Paused ? 0f : save.meta.gameSpeed;
+            Time.timeScale = Frozen ? 0f : save.meta.gameSpeed;
             if (settings == null) return;
 
             speedValue.text = save.meta.gameSpeed.ToString("0.0", CultureInfo.InvariantCulture) + "x";
@@ -232,6 +247,8 @@ namespace RogueBoard
         void CloseRunScreen()
         {
             CloseTooltip();
+            SetPaused(false);
+            buffs?.Show(null);
             foreach (var open in new[] { shopPopup, boostPopup, skillPopup, eventPopup, statsPopup, dropdown,
                 settings, confirmPopup })
                 if (open != null) Destroy(open.gameObject);
@@ -247,8 +264,46 @@ namespace RogueBoard
             stage.Clear();
             bossWarning.Show = false;
             ShowDice(false);
-            logText.text = "";
+            logEntries.Clear();
+            RenderLog();
             ApplySettings();
+        }
+
+        // ---------- Pause ----------
+
+        void TogglePause()
+        {
+            if (!save.run.active) return;
+            SetPaused(!pauseHeld);
+        }
+
+        // Holds the whole fight, including the animation in progress, until resumed. The board stays
+        // dimmed to about 30% and the controls still respond.
+        void SetPaused(bool held)
+        {
+            pauseHeld = held;
+            if (pauseLayer != null) Destroy(pauseLayer.gameObject);
+            pauseLayer = null;
+            if (held) OpenPauseLayer();
+            if (pauseButton != null)
+                pauseButton.image.color = held ? new Color(0.85f, 0.6f, 0.1f) : new Color(0.25f, 0.23f, 0.35f);
+            ApplySettings();
+        }
+
+        void OpenPauseLayer()
+        {
+            pauseLayer = UIFactory.Rect(overlay, "PauseLayer", Middle, Vector2.zero, Vector2.zero);
+            UIFactory.Stretch(pauseLayer);
+
+            var dim = UIFactory.Box(pauseLayer, "Dim", Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.3f));
+            UIFactory.Stretch(dim.rectTransform);
+            dim.raycastTarget = false;
+
+            var panel = UIFactory.Box(pauseLayer, "Panel", Vector2.zero, new Vector2(560, 420),
+                new Color(0.13f, 0.11f, 0.24f)).rectTransform;
+            UIFactory.Label(panel, Middle, new Vector2(0, 120), new Vector2(500, 90), 56).text = "Paused";
+            UIFactory.Button(panel, Middle, new Vector2(0, 10), new Vector2(440, 110), "Resume", () => SetPaused(false));
+            UIFactory.Button(panel, Middle, new Vector2(0, -130), new Vector2(440, 110), "Main Menu", LeaveToMenu);
         }
 
         void LeaveToMenu()

@@ -19,7 +19,7 @@ namespace RogueBoard
         // The hero as a run would begin: base stats, essence upgrades and the worn gear.
         public static RunData NewHero(MetaData m, int startLap)
         {
-            int hp = 120 + m.healthLevel * 10;
+            int hp = 120 + (int)Math.Round(HealthBonus(m.healthLevel), MidpointRounding.AwayFromZero);
             var run = new RunData
             {
                 classId = Classes.OrDefault(m.activeClass).id,
@@ -29,14 +29,95 @@ namespace RogueBoard
                 {
                     hp = hp,
                     maxHp = hp,
-                    attack = 18 + m.attackLevel * 2,
-                    defense = 4 + m.defenseLevel,
+                    attack = 18 + (int)Math.Round(AttackBonus(m.attackLevel), MidpointRounding.AwayFromZero),
+                    defense = 4 + (int)Math.Round(DefenseBonus(m.defenseLevel), MidpointRounding.AwayFromZero),
                     speed = 6
                 }
             };
             Equipment.Apply(m, run, run.lap);
             return run;
         }
+
+        static readonly int[] UpgradeTierCounts = { 5, 5, 10, 15, int.MaxValue };
+        static readonly double[] HealthTierGains = { 8, 10, 12, 15, 18 };
+        static readonly double[] AttackTierGains = { 1.5, 2.0, 2.5, 3.0, 3.5 };
+        static readonly double[] DefenseTierGains = { 0.8, 1.0, 1.2, 1.5, 1.8 };
+
+        static double CumulativeUpgradeBonus(int level, double[] gains)
+        {
+            int remaining = Math.Max(0, level);
+            double total = 0;
+            for (int tier = 0; tier < UpgradeTierCounts.Length && remaining > 0; tier++)
+            {
+                int count = Math.Min(remaining, UpgradeTierCounts[tier]);
+                total += count * gains[tier];
+                remaining -= count;
+            }
+            return total;
+        }
+
+        public static double HealthBonus(int level) => CumulativeUpgradeBonus(level, HealthTierGains);
+        public static double AttackBonus(int level) => CumulativeUpgradeBonus(level, AttackTierGains);
+        public static double DefenseBonus(int level) => CumulativeUpgradeBonus(level, DefenseTierGains);
+
+        public static double HealthUpgradeGain(int currentLevel) => TierGain(currentLevel, HealthTierGains);
+        public static double AttackUpgradeGain(int currentLevel) => TierGain(currentLevel, AttackTierGains);
+        public static double DefenseUpgradeGain(int currentLevel) => TierGain(currentLevel, DefenseTierGains);
+
+        static double TierGain(int currentLevel, double[] gains)
+        {
+            int level = Math.Max(0, currentLevel);
+            for (int tier = 0; tier < UpgradeTierCounts.Length; tier++)
+            {
+                if (level < UpgradeTierCounts[tier]) return gains[tier];
+                level -= UpgradeTierCounts[tier];
+            }
+            return gains[gains.Length - 1];
+        }
+
+        public static int UpgradeCost(int level)
+        {
+            int baseCost = 5 * (level + 1);
+            double multiplier;
+            if (level <= 5) multiplier = 0.25;
+            else if (level <= 10) multiplier = 0.50;
+            else if (level <= 20) multiplier = 0.75;
+            else if (level <= 35) multiplier = 0.90;
+            else multiplier = 1.00;
+            return (int)Math.Round(baseCost * multiplier, MidpointRounding.AwayFromZero);
+        }
+
+        public static int LapEssenceReward(int lap)
+        {
+            int bonus;
+            if (lap <= 5) bonus = 0;
+            else if (lap <= 10) bonus = 1;
+            else if (lap <= 20) bonus = 2;
+            else if (lap <= 35) bonus = 3;
+            else if (lap <= 50) bonus = 5;
+            else if (lap <= 75) bonus = 8;
+            else if (lap <= 100) bonus = 12;
+            else if (lap <= 150) bonus = 18;
+            else if (lap <= 200) bonus = 25;
+            else if (lap <= 300) bonus = 35;
+            else if (lap <= 450) bonus = 50;
+            else if (lap <= 600) bonus = 70;
+            else bonus = 100;
+            return 2 + bonus;
+        }
+
+        public static double LapEssenceMultiplier(int lap)
+        {
+            if (lap <= 5) return 1.00;
+            else if (lap <= 10) return 1.25;
+            else if (lap <= 20) return 1.50;
+            else if (lap <= 35) return 1.75;
+            else if (lap <= 50) return 1.90;
+            else return 2.00;
+        }
+
+        public static int ScaledEssenceReward(int baseEssence, int lap) =>
+            (int)Math.Round(baseEssence * LapEssenceMultiplier(lap), MidpointRounding.AwayFromZero);
 
         public static void StartRun(SaveData save, int seed) => StartRun(save, seed, StartLap(save.meta));
 
@@ -125,9 +206,10 @@ namespace RogueBoard
                     if (CheckDefeat(save, result.log)) return;
                 }
                 run.boostPending = true;
-                save.meta.essence += 5;
+                int reward = LapEssenceReward(run.lap);
+                save.meta.essence += reward;
                 save.meta.bestLap = Math.Max(save.meta.bestLap, run.lap);
-                result.log.Add($"Lap {run.lap} complete! +5 essence.");
+                result.log.Add($"Lap {run.lap} complete! +{reward} essence.");
             }
             else if (steps > 0)
             {
@@ -292,8 +374,9 @@ namespace RogueBoard
             // PLACEHOLDER rewards.
             int gold = WorldRules.NightGold(run, ScaledGold(100, run.lap));
             run.gold += gold;
-            save.meta.essence += 5;
-            log.Add($"The {Combat.BossName} falls! +{gold} gold, +5 essence.");
+            int essence = ScaledEssenceReward(5, run.lap);
+            save.meta.essence += essence;
+            log.Add($"The {Combat.BossName} falls! +{gold} gold, +{essence} essence.");
             GainXp(run, WorldRules.NightBattleXp(run, 50 + 10 * (enemies.Count - 1)), rng, log);
 
             // Persist the choice before Advance marks the lap boost pending.
@@ -312,7 +395,7 @@ namespace RogueBoard
             var run = save.run;
             if (!run.bossRewardPending || run.bossSkillOffers == null || !run.bossSkillOffers.Contains(skillId)) return;
             var skill = Skills.Find(skillId);
-            if (skill == null || skill.classId != Classes.OrDefault(run.classId).id) return;
+            if (skill == null || !Skills.IsOfferEligible(run, skillId)) return;
             int before = Skills.Level(run, skillId);
             if (before >= skill.MaxLevel) return;
 
@@ -376,8 +459,9 @@ namespace RogueBoard
                     {
                         int gold = WorldRules.NightGold(run, ScaledGold(rng.Next(15, 31), run.lap));
                         run.gold += gold;
-                        save.meta.essence++;
-                        log.Add($"Victory! +{gold} gold, +1 essence.");
+                        int essence = ScaledEssenceReward(1, run.lap);
+                        save.meta.essence += essence;
+                        log.Add($"Victory! +{gold} gold, +{essence} essence.");
                         GainXp(run, WorldRules.NightBattleXp(run, 10 * enemies.Count), rng, log);
                     }
                     break;
@@ -440,8 +524,6 @@ namespace RogueBoard
             hero.hp = Math.Min(hero.maxHp, hero.hp + adjusted);
             return hero.hp - before;
         }
-
-        public static int UpgradeCost(int level) => 5 * (level + 1);
 
         // stat: 0 = health, 1 = attack, 2 = defense
         public static void BuyUpgrade(MetaData meta, int stat)

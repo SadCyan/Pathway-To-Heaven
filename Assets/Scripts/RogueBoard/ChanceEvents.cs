@@ -89,8 +89,9 @@ namespace RogueBoard
             });
             Instant(() =>
             {
-                save.meta.essence += CacheEssence;
-                log.Add($"Chance Space: An essence cache. +{CacheEssence} essence.");
+                int essence = ScaledEssenceReward(CacheEssence, run.lap);
+                save.meta.essence += essence;
+                log.Add($"Chance Space: An essence cache. +{essence} essence.");
             });
             Instant(() => Ambush(save, rng, log));
 
@@ -163,8 +164,9 @@ namespace RogueBoard
 
             int gold = WorldRules.NightGold(run, ScaledGold(rng.Next(15, 31), run.lap) * 2);
             run.gold += gold;
-            save.meta.essence++;
-            log.Add($"Chance Space: Victory! +{gold} gold, +1 essence.");
+            int essence = ScaledEssenceReward(1, run.lap);
+            save.meta.essence += essence;
+            log.Add($"Chance Space: Victory! +{gold} gold, +{essence} essence.");
             GainXp(run, WorldRules.NightBattleXp(run, 10 * enemies.Count), rng, log);
         }
 
@@ -239,8 +241,9 @@ namespace RogueBoard
             var item = pool[rng.Next(pool.Count)];
             run.rewardItem = item.id;
             run.rewardLevel = Equipment.ClampLevel(run.lap);
-            save.meta.essence++;
-            log.Add($"Chance Space: Bounty claimed! You receive {item.Title}.");
+            int essence = ScaledEssenceReward(1, run.lap);
+            save.meta.essence += essence;
+            log.Add($"Chance Space: Bounty claimed! You receive {item.Title} (+{essence} essence).");
             GainXp(run, WorldRules.NightBattleXp(run, 20), rng, log);
         }
 
@@ -254,7 +257,8 @@ namespace RogueBoard
 
             if (equip)
             {
-                Equipment.Wear(run, item, run.rewardLevel);
+                if (Equipment.CanUse(item, run.classId))
+                    Equipment.Wear(run, item, run.rewardLevel);
                 Equipment.AddLoot(run, item.id, run.rewardLevel);
             }
             else run.gold += SellPrice(run, item);

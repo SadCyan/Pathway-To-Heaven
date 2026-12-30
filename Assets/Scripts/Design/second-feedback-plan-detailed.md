@@ -12,7 +12,8 @@ Source items and coverage:
 2. Summoner class (totems, minions, Intellect) — Stage 11.
 3. Class-specific skill choice after bosses or random Epic+ gear — Stage 9
    (approved; extracted to `stages/stage-9-boss-reward-choice.md`).
-4. Permanent checkpoint every 77 laps as a future run start point — Stage 10.
+4. Permanent checkpoint every 77 laps as a future run start point — Stage 10
+   (approved; extracted to `stages/stage-10-checkpoints.md`).
 5. Surrender/forfeit on a run + main-menu New Run overwriting without soulbound selection —
    already covered by approved Stage 1.5; skipped here (no duplicate work).
 6. Shield takes 75% of damage dealt to the player, 25% still hits health — Stage 8
@@ -21,114 +22,6 @@ Source items and coverage:
 **Default conventions:** existing locked defaults 1–26 from `feedback-plan-detailed.md` remain in
 force. UI labels use Title Case per locked default 9; mobile layouts must fit the safe area on
 16:9, 18:9, 19.5:9, 20:9 and 21:9 with notches/rounded corners.
-
----
-
-## Stage 10 — 77-lap checkpoints and start-point selection
-
-### 10.1 Thresholds, storage, unlock
-
-- Constant `CheckpointEvery = 77`; max lap/level cap is `Equipment.MaxItemLevel = 777`. Valid
-  completed-lap milestones are `77, 154, 231, 308, 385, 462, 539, 616, 693, 770` (multiples of 77
-  up to max; 777 is not a multiple).
-- `MetaData` gains `public List<int> checkpoints = new List<int>();` storing **completed-lap
-  milestones** in ascending unique order. A milestone `c` represents start point `c + 1`
-  (e.g. completing 77 unlocks start at lap 78). Helpers:
-  - `RunRules.CheckpointStartLap(int clearedLap) => clearedLap + 1`;
-  - `RunRules.UnlockedStartLaps(MetaData meta)` → `[1]` plus `checkpoints.Select(c => c + 1)`;
-  - `RunRules.StartLap(MetaData meta)` → highest unlocked start lap (`1` if none), replacing the
-    current `=> 1` placeholder.
-- **Unlock point:** when a lap is completed (boss victory for boss laps; reaching Start and
-  finishing lap reward): in `RunRules.Advance` at the point where `bestLap` is updated / lap
-  completion is credited, after boss victory and before `boostPending` is presented, if
-  `run.lap % 77 == 0 && run.lap <= 770` and not already stored:
-  - add milestone, keep sorted/unique;
-  - append log line `Checkpoint unlocked: start at Lap {run.lap + 1} ({run.lap} laps cleared).`;
-  - `SaveSystem.Save` happens on the turn result as usual (`GameController.Roll` saves after
-    `TakeTurn`); persist immediately on the boost choice path too because `FinishLap` already saves
-    in the UI handler. Checkpoint remains even if the player later abandons/New Run before claiming
-    the lap boost (lap/boss already completed). Ensure defeat before boss victory never unlocks.
-- **Normalization/migration:** on load/start (`GameController.Start` alongside
-  `Equipment.Prepare(save.meta)`), initialize null list, remove invalid/duplicate/out-of-range
-  entries, sort ascending. Backfill milestones `<= save.meta.bestLap` from existing saves (e.g. a
-  save with `bestLap >= 77` gains checkpoint 77) so progress is not lost; do not lower `bestLap`.
-  Save normalized data.
-- **Start state:** keep the existing fresh-run-at-`startLap` model (`RunRules.StartRun(save, seed,
-  startLap)` / `NewHero(meta, startLap)` / `Equipment.Apply(meta, run, startLap)`):
-  - `run.lap = startLap`, `position = 0`, fresh `RunData` (gold 50, level 1, xp 0, no learned
-    skills/boosts from the checkpoint run, full HP from meta upgrades, no old loot/pending state);
-  - **every currently equipped item is set to the chosen `startLap` number** — all usable loadout
-    slots and the carried soulbound item are stamped at `startLap`, overwriting their previous
-    item levels (so starting at lap 78 never begins with level-1 gear); `StartRun` also updates the
-    permanent worn `OwnedGear.level` for non-soulbound items as today; unequipped stash keeps its
-    stored levels; soulbound dynamic leveling continues from `startLap` each later lap;
-  - normal opening `levelsPending = 1` first skill choice with deterministic seed;
-  - day/night phase and zone derive from `run.lap` via Stage 7 world rules (e.g. lap 78 is in the
-    correct cycle/zone); next boss is the next multiple of 7 (`84` if starting at 78); board layout
-    uses the start lap's seeds. No extra phase/zone save fields.
-  - No catch-up snapshot (gold/levels/skills/stat boosts) is carried; balance at high laps is a
-    playtest tuning item, not hidden in checkpoint logic.
-- **`StartLap(meta)` integration:** `GearPulls.Pull` continues calling `RunRules.StartLap(meta)` so
-  new essence-pulled stash gear gets the highest unlocked start lap's level (default 1 before any
-  checkpoint; capped by item-level clamp). When a run chooses a lower checkpoint, `Equipment.Apply`
-  stamps worn gear to that run's start lap as usual; unequipped stash stays as stored. Validate
-  `StartRun` requested lap is `1` or in `UnlockedStartLaps(meta)` (fallback to 1 for invalid/save-
-  edited values).
-
-### 10.2 Start-point chooser UI and RunMenu flow
-
-- Main menu Main tab: unchanged primary `Continue Run` / `Start Run`; active run also shows
-  `New Run` warning button. Extend `RunMenu`/`GameController`:
-  - **Inactive `Start Run`:** if `UnlockedStartLaps(meta).Count == 1`, start directly at lap 1
-    (current behavior). Otherwise open a `StartPointPopup` (new helper/class, built from
-    `UIFactory`, no new art):
-    - title `START RUN`; body `Choose a starting lap`;
-    - scrollable list of large rows: `Lap 1` + one row per checkpoint, e.g.
-      `Lap 78` / secondary `77 laps cleared`, `Lap 155` / `154 laps cleared`, ...; selected row
-      highlighted; default selection = highest unlocked start lap (Lap 1 always one tap away);
-    - primary `Start Run` (starts selected lap); `Cancel`/outside closes unchanged.
-  - **Active `New Run`:** if no checkpoints, keep existing `AskNewRun` confirm -> abandon + start
-    lap 1. If checkpoints exist, open the same `StartPointPopup` titled `NEW RUN` with warning text
-    `Starting a new run ends your current run immediately. You will not choose a soulbound item
-    from it.` and destructive warning-colored primary `New Run`; selecting a row + confirming
-    abandons (no soulbound selection) and starts the chosen lap. Cancel/outside leaves the current
-    run and its pending popups intact. This replaces the separate confirmation step while keeping
-    the required confirmation.
-  - On confirm: close any open menu/popups, `RunRules.AbandonRun(save)` if active,
-    `RunRules.StartRun(save, Environment.TickCount, chosenStartLap)`, save, destroy menu, reset
-    dice/log/roll UI, `ShowRun()`; fresh run's opening skill popup appears via `ShowPending` as
-    usual.
-- Layout: rows sized for touch; list scrolls if up to 11 rows (Lap 1 + 10 checkpoints); panel fits
-  safe area across 16:9, 18:9, 19.5:9, 20:9, 21:9 incl. notches/rounded corners; no new assets.
-- Main menu could show unlocked start count/secondary line under `Most laps completed` but not
-  required; keep `Most laps completed` and list checkpoints only in the chooser popup.
-
-### 10.3 Files / verification
-
-Files: `GameData.cs` (`MetaData.checkpoints`), `RunRules.cs` (`CheckpointEvery`,
-normalization/unlock, `StartLap`, `UnlockedStartLaps`, `StartRun` validation/unlock path),
-`Equipment.cs` (if normalization hook lives there), `GameController.cs` (startup normalize, start
-popup triggers, `StartRun` selected lap), `RunMenu.cs` (New Run/Start Run flow), new
-`StartPointPopup` helper or methods in `RunMenu`/`EventPopups`, docs (`design.md`, `items.md`).
-
-Verification:
-
-- Completing laps 76→77→78: no unlock at 76; unlock at boss/lap completion 77, log line, remains
-  after abandoning before/within boost, persists across save/reload; next unlock at 154 (not 78–153);
-  cap at 770 / never 848.
-- Old save with `bestLap = 0/76/77/100` yields no/77/77/77 milestones respectively; invalid entries
-  cleaned; `StartLap(meta)` returns 1 then 78/155 etc.
-- Start Run inactive: no checkpoints starts directly; with checkpoints opens chooser, default
-  highest, Lap 1 selectable, cancel does nothing, start creates fresh run at selected lap (title,
-  HUD `Lap N`, board from that lap, correct day/night/zone, next boss alignment).
-- New Run active: warning confirmation; cancel keeps active run/pending state; confirm abandons old
-  run with no soulbound/keep screen and starts selected lap; permanent meta/essence/gear/
-  checkpoints/settings preserved.
-- Starting at lap 78 sets every currently equipped item (all usable loadout slots + carried
-  soulbound) to item level 78, including gear that was previously level 1 or a different level;
-  soulbound continues to 79 after completing that lap; stash unequipped items unchanged; essence
-  pull at menu uses highest unlocked start lap; invalid save-edited start falls back to lap 1.
-- Popup safe-area layout across 16:9–21:9 with scroll and large touch targets.
 
 ---
 
@@ -363,6 +256,7 @@ Approved stages live in their own files:
 
 - [Stage 8 — Shield 75/25 Rework](stages/stage-8-shield-rework.md)
 - [Stage 9 — Boss Reward Choice](stages/stage-9-boss-reward-choice.md)
+- [Stage 10 — 77-Lap Checkpoints and Start-Point Selection](stages/stage-10-checkpoints.md)
 
 ## File change index (proposed)
 
@@ -370,12 +264,12 @@ Approved stages live in their own files:
 |---|---|
 | 8 | `Combat.cs`, `BattleShield.cs`, `PaladinBattle.cs` (comments/signatures if needed), `Skills.cs`, docs |
 | 9 | `GameData.cs`, `RunRules.cs`, `Skills.cs`, `Shop.cs` (rarity helper), `EventPopups.cs`, `GameController.cs`, docs |
-| 10 | `GameData.cs`, `RunRules.cs`, `Equipment.cs` (normalization if placed there), `GearPulls.cs` (uses helper), `GameController.cs`, `RunMenu.cs`, new `StartPointPopup` helper (or methods in `EventPopups.cs`/`RunMenu.cs`), docs |
+| 10 | `GameData.cs`, `RunRules.cs`, `Equipment.cs` (normalization if placed there), `GearPulls.cs` (uses helper), `GameController.cs`, `RunMenu.cs`, docs |
 | 11 | new `SummonerBattle.cs`, new `SummonerClass.md`; `Classes.cs`, `Skills.cs`, `Combat.cs`, `TurnLog.cs`, `BattleStage.cs`, `GameController.cs`, docs |
 
 ## Suggested implementation order
 
 1. Stage 8 shield rework — approved and extracted to `stages/stage-8-shield-rework.md`.
-2. Stage 10 checkpoints (independent UI/data using already-prepared `startLap` helpers).
+2. Stage 10 checkpoints — approved and extracted to `stages/stage-10-checkpoints.md`.
 3. Stage 9 boss rewards — approved and extracted to `stages/stage-9-boss-reward-choice.md`.
 4. Stage 11 Summoner (largest; class, skills, battle entities, rendering/replay, balance).

@@ -71,12 +71,9 @@ namespace RogueBoard
                     levelTag.rectTransform.sizeDelta = new Vector2(90f, 44f);
                     levelTag.alignment = side < 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
                 }
-                else if (mode == LoadoutMode.MetaStats)
-                    ItemIcons.Tag(tile.transform, $"Smithing Lv.{level}", new Vector2(0.5f, 0f), new Vector2(0, 0), 23);
                 else
                 {
-                    ItemIcons.Tag(tile.transform, $"Smithing Lv.{level}", new Vector2(0.5f, 0f), new Vector2(0, 0), 21)
-                        .gameObject.SetActive(level > 1);
+                    // Smithing level labels are not shown in the run and meta views; the bonus still applies.
                     if (entry != null && entry.item != null)
                         ItemIcons.Tag(tile.transform, $"Lv.{Math.Max(1, entry.itemLevel)}", new Vector2(0.5f, 0f), new Vector2(0, 46), 23);
                 }

@@ -14,6 +14,8 @@ namespace RogueBoard
     {
         public string id, name, classId;
         public int[] first, second, third;   // the numbers, one entry per level
+        public int tier = 1;
+        public string[] requiresMaxed;
         public string text;                  // {0} {1} {2} are replaced with them
         public string[] requires;            // only offered once one of these is owned
         public string modifies;              // base skill name, for modifiers
@@ -303,6 +305,86 @@ namespace RogueBoard
                 first = first, second = second, third = third
             };
 
+        public static bool IsModifier(SkillDef skill) => skill != null && skill.modifies != null;
+
+        // Definition-order list of modifiers attached to a base skill.
+        public static List<SkillDef> ModifiersFor(string baseId)
+        {
+            var result = new List<SkillDef>();
+            foreach (var skill in All)
+                if (IsModifier(skill) && skill.requires != null && Array.Exists(skill.requires, id => id == baseId))
+                    result.Add(skill);
+            return result;
+        }
+
+        static bool BaseAndModifiersMaxed(RunData run, SkillDef baseSkill)
+        {
+            if (baseSkill == null || IsModifier(baseSkill) || Level(run, baseSkill.id) < baseSkill.MaxLevel) return false;
+            foreach (var modifier in ModifiersFor(baseSkill.id))
+                if (Level(run, modifier.id) < 1) return false;
+            return true;
+        }
+
+        public static bool CanLearn(RunData run, SkillDef skill)
+        {
+            if (run == null || skill == null || skill.classId != Classes.OrDefault(run.classId).id) return false;
+            if (skill.requires != null && !Array.Exists(skill.requires, id => Level(run, id) > 0)) return false;
+            if (skill.needs != null && !Array.TrueForAll(skill.needs, id => Level(run, id) > 0)) return false;
+            if (skill.requiresMaxed != null && skill.requiresMaxed.Length > 0)
+            {
+                foreach (var id in skill.requiresMaxed)
+                    if (!BaseAndModifiersMaxed(run, Find(id))) return false;
+            }
+            else if (!IsModifier(skill) && skill.tier > 1)
+            {
+                bool unlocked = false;
+                foreach (var candidate in All)
+                    if (candidate.classId == skill.classId && candidate.tier == skill.tier - 1 &&
+                        BaseAndModifiersMaxed(run, candidate)) { unlocked = true; break; }
+                if (!unlocked) return false;
+            }
+            return true;
+        }
+
+        public static string LockReason(RunData run, string id)
+        {
+            var skill = Find(id);
+            if (skill == null) return "Unknown skill";
+            if (skill.requires != null && !Array.Exists(skill.requires, required => Level(run, required) > 0))
+            {
+                if (skill.requires.Length == 0) return "Requires a prerequisite skill";
+                var required = Find(skill.requires[0]);
+                return "Requires " + (required != null ? required.name : skill.requires[0]);
+            }
+            if (skill.needs != null)
+                foreach (var requiredId in skill.needs)
+                    if (Level(run, requiredId) <= 0)
+                    {
+                        var required = Find(requiredId);
+                        return "Requires " + (required != null ? required.name : requiredId);
+                    }
+            if (skill.requiresMaxed != null)
+                foreach (var requiredId in skill.requiresMaxed)
+                    if (!BaseAndModifiersMaxed(run, Find(requiredId)))
+                    {
+                        var required = Find(requiredId);
+                        return "Requires " + (required != null ? required.name : requiredId) + " at max rank and all upgrades";
+                    }
+            if (skill.tier > 1 && (skill.requiresMaxed == null || skill.requiresMaxed.Length == 0) && !CanLearnIgnoringTier(run, skill))
+                return $"Requires a maxed Tier {skill.tier - 1} skill and all upgrades";
+            return "";
+        }
+
+        static bool CanLearnIgnoringTier(RunData run, SkillDef skill)
+        {
+            if (skill.requires != null && !Array.Exists(skill.requires, id => Level(run, id) > 0)) return false;
+            if (skill.needs != null && !Array.TrueForAll(skill.needs, id => Level(run, id) > 0)) return false;
+            foreach (var candidate in All)
+                if (candidate.classId == skill.classId && candidate.tier == skill.tier - 1 &&
+                    BaseAndModifiersMaxed(run, candidate)) return true;
+            return false;
+        }
+
         public static SkillDef Find(string id)
         {
             foreach (var skill in All)
@@ -357,11 +439,32 @@ namespace RogueBoard
             string classId = Classes.OrDefault(run.classId).id;
             foreach (var skill in All)
             {
-                bool usable = (skill.requires == null || Array.Exists(skill.requires, id => Level(run, id) > 0))
-                    && (skill.needs == null || Array.TrueForAll(skill.needs, id => Level(run, id) > 0));
-                if (skill.classId == classId && Level(run, skill.id) == 0 && usable) list.Add(skill);
+                if (skill.classId == classId && Level(run, skill.id) == 0 && CanLearn(run, skill)) list.Add(skill);
             }
             return list;
+        }
+
+        public static List<string> OrderByTier(List<string> ids)
+        {
+            var result = new List<string>(ids ?? new List<string>());
+            // Stable insertion sort: equal-tier offers retain their original order.
+            for (int i = 1; i < result.Count; i++)
+            {
+                string value = result[i];
+                var definition = Find(value);
+                int tier = definition != null ? definition.tier : int.MaxValue;
+                int j = i - 1;
+                while (j >= 0)
+                {
+                    var prior = Find(result[j]);
+                    int priorTier = prior != null ? prior.tier : int.MaxValue;
+                    if (priorTier <= tier) break;
+                    result[j + 1] = result[j];
+                    j--;
+                }
+                result[j + 1] = value;
+            }
+            return result;
         }
 
         // Boss rewards prioritize every eligible new class skill before offering upgrades.
@@ -404,9 +507,7 @@ namespace RogueBoard
             if (skill == null || skill.classId != Classes.OrDefault(run.classId).id) return false;
             int level = Level(run, id);
             if (level > 0) return level < skill.MaxLevel;
-            bool usable = (skill.requires == null || Array.Exists(skill.requires, required => Level(run, required) > 0))
-                && (skill.needs == null || Array.TrueForAll(skill.needs, required => Level(run, required) > 0));
-            return usable;
+            return CanLearn(run, skill);
         }
 
         // Up to three choices for a level up. Half the time one of them is an upgrade;

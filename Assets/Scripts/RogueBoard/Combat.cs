@@ -20,6 +20,8 @@ namespace RogueBoard
 
     class EnemyKind
     {
+        const int ScalingCutoffLap = 15;
+
         public readonly int firstLap;
         readonly string name;
         readonly int hp, attack, defense, speed, hits, pierce, regen;
@@ -43,16 +45,19 @@ namespace RogueBoard
             this.nightOnly = nightOnly; this.poisonChance = poisonChance; this.bleedChance = bleedChance;
         }
 
-        public Enemy Spawn(int lap, double healthPerLap, double attackScale)
+        public Enemy Spawn(int lap, double healthScale, double attackScale)
         {
-            int health = (int)Math.Round(hp * Math.Pow(healthPerLap, lap - 1));
+            int health = (int)Math.Round(hp * healthScale);
+            double rawDefense = lap < ScalingCutoffLap
+                ? defensePerLap * (lap - 1)
+                : defensePerLap * ((ScalingCutoffLap - 2) + 0.7 * (lap - (ScalingCutoffLap - 1)));
             return new Enemy
             {
                 name = name,
                 hp = health,
                 maxHp = health,
                 attack = (int)Math.Round(attack * attackScale),
-                defense = defense + (int)(defensePerLap * (lap - 1)),   // rounded down
+                defense = defense + (int)rawDefense,   // rounded down
                 speed = speed,
                 hits = hits,
                 pierce = pierce,
@@ -80,18 +85,24 @@ namespace RogueBoard
             new EnemyKind("Bat", 24, 7, 0, 11, 0.5f, 5, nightOnly: true, bleedChance: 35)
         };
 
-        // Difficulty knobs. All compound. Damage climbs more slowly after EarlyLaps.
-        const double HealthPerLap = 1.36, EarlyAttackPerLap = 1.31, LateAttackPerLap = 1.17;
-        const int EarlyLaps = 5;
+        // Difficulty knobs. Late growth is anchored at lap 14 to avoid any stat drop.
+        const int ScalingCutoffLap = 15;
+
+        static double HealthScale(int lap) =>
+            lap < ScalingCutoffLap
+                ? Math.Pow(1.28, lap - 1)
+                : Math.Pow(1.28, ScalingCutoffLap - 2) * Math.Pow(1.14, lap - (ScalingCutoffLap - 1));
+
+        static double AttackScale(int lap) =>
+            lap < ScalingCutoffLap
+                ? Math.Pow(1.20, lap - 1)
+                : Math.Pow(1.20, ScalingCutoffLap - 2) * Math.Pow(1.10, lap - (ScalingCutoffLap - 1));
 
         // A boss waits at Start at the end of every 7th lap.
         public const int BossEvery = 7;
         public const string BossName = "Warlord";
 
         public static bool IsBossLap(int lap) => lap % BossEvery == 0;
-
-        static double AttackScale(int lap) => Math.Pow(EarlyAttackPerLap, Math.Min(lap, EarlyLaps) - 1)
-            * Math.Pow(LateAttackPerLap, Math.Max(0, lap - EarlyLaps));
 
         // The boss is built from the Brute: 2-3x its health and 20% more attack.
         public static List<Enemy> BossFight(int lap, Random rng)
@@ -101,9 +112,9 @@ namespace RogueBoard
             int minions = roll < 55 ? 0 : roll < 90 ? 1 : 2;
             var pool = WeightedPool(lap);
             for (int i = 0; i < minions; i++)
-                list.Add(pool[rng.Next(pool.Count)].Spawn(lap, HealthPerLap, AttackScale(lap)));
+                list.Add(pool[rng.Next(pool.Count)].Spawn(lap, HealthScale(lap), AttackScale(lap)));
 
-            var boss = Kinds[1].Spawn(lap, HealthPerLap, AttackScale(lap));
+            var boss = Kinds[1].Spawn(lap, HealthScale(lap), AttackScale(lap));
             boss.name = BossName;
             boss.boss = true;
             boss.hp = boss.maxHp = (int)Math.Round(boss.maxHp * (2.0 + rng.NextDouble()));
@@ -114,6 +125,7 @@ namespace RogueBoard
 
         public static List<Enemy> RandomEnemies(int lap, Random rng)
         {
+            double health = HealthScale(lap);
             double attack = AttackScale(lap);
             // 1-2 enemies at first, sometimes 3 from lap 4, and at least 2 from lap 7.
             int count = rng.Next(1, 3);
@@ -122,7 +134,7 @@ namespace RogueBoard
 
             var pool = WeightedPool(lap);
             var list = new List<Enemy>();
-            for (int i = 0; i < count; i++) list.Add(pool[rng.Next(pool.Count)].Spawn(lap, HealthPerLap, attack));
+            for (int i = 0; i < count; i++) list.Add(pool[rng.Next(pool.Count)].Spawn(lap, health, attack));
             return list;
         }
 
@@ -132,7 +144,7 @@ namespace RogueBoard
             var pool = WorldRules.IsNight(lap)
                 ? Kinds.Skip(5).Where(k => k.firstLap <= lap && !k.nightOnly).Concat(Kinds.Where(k => k.nightOnly && k.firstLap <= lap).SelectMany(k => new[] { k, k })).ToList()
                 : Kinds.Skip(5).Where(k => k.firstLap <= lap && !k.nightOnly).ToList();
-            var elite = pool[rng.Next(pool.Count)].Spawn(lap, HealthPerLap, AttackScale(lap));
+            var elite = pool[rng.Next(pool.Count)].Spawn(lap, HealthScale(lap), AttackScale(lap));
             elite.hp = elite.maxHp = (int)Math.Round(elite.maxHp * 1.8);
             return new List<Enemy> { elite };
         }
@@ -190,6 +202,8 @@ namespace RogueBoard
             hero = run.hero;
             shield = 0;
             log.ShieldSource = () => shield;
+            log.EnemySource = SnapshotEnemies;
+            log.HeroEffectSource = SnapshotHero;
         }
 
         bool Alive => hero.hp > 0 && enemies.Any(e => e.hp > 0);

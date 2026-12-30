@@ -203,7 +203,7 @@ namespace RogueBoard
             var panel = Popup(parent, 1100, out var close);
 
             float y = -30;
-            Line(panel, ref y, 70, 46, $"{Equipment.SlotName(slot).ToUpper()} SLOT  Smithing Lv.{level}");
+            Line(panel, ref y, 70, 46, $"{Equipment.SlotName(slot).ToUpper()} SLOT");
             Line(panel, ref y, 90, 30, $"+{Smithing.BonusPercent(level)}% HP, attack and defense\n+{Smithing.ExtraPercent(level)}% other stats");
 
             if (entry != null)

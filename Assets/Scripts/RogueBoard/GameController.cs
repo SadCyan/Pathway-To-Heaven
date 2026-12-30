@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -25,6 +26,7 @@ namespace RogueBoard
         RectTransform skillList, tooltip;
         Button rollButton;
         BossWarning bossWarning;
+        BuffsPanel buffs;
         float autoRollWait;
         DieView die1, die2;
         CanvasGroup glow;
@@ -36,6 +38,8 @@ namespace RogueBoard
         bool scrolling;
         MenuTab menuTab = MenuTab.Main;
         RectTransform statsPopup;
+        RectTransform celebrationPopup;
+        bool levelCelebrationPending, celebrationRunning;
         RectTransform stashList, classList;
         float stashScroll, classScroll;
         readonly Image[] tiles = new Image[BoardGenerator.Size];
@@ -169,7 +173,7 @@ namespace RogueBoard
             token = UIFactory.Box(boardArea, "Token", TilePosition(0) + new Vector2(0, 25),
                 new Vector2(36, 36), Color.white).rectTransform;
 
-            logText = UIFactory.Label(boardArea, Middle, new Vector2(0, -120), new Vector2(640, 400), 30, "Log");
+            logText = BuildCombatLog(boardArea);
             skillList = UIFactory.Rect(boardArea, "Skills", Middle, new Vector2(0, -335), new Vector2(810, 170));
             rollTotal = UIFactory.Label(boardArea, Middle, new Vector2(0, 110), new Vector2(300, 70), 60, "RollTotal");
             die1 = new DieView(boardArea, "Die1", new Vector2(-90, 220));
@@ -180,6 +184,7 @@ namespace RogueBoard
             rollButton = UIFactory.Button(root, Bottom, new Vector2(0, 90), new Vector2(500, 140), "ROLL", Roll, "RollButton");
             UIFactory.Button(root, Bottom, new Vector2(0, 250), new Vector2(300, 90), "STATS", ShowRunStats,
                 "StatsButton");
+            buffs = new BuffsPanel(root, new Vector2(0f, 1f), new Vector2(20f, -150f));
             UIFactory.Reuse = false;
             ApplyRunLayout();
         }
@@ -189,7 +194,7 @@ namespace RogueBoard
         // Rolls only when the player could press ROLL themselves.
         void TickAutoRoll()
         {
-            bool ready = save.meta.autoRoll && menu == null && tooltip == null && !Paused && rollButton.gameObject.activeSelf
+            bool ready = save.meta.autoRoll && menu == null && tooltip == null && !Frozen && rollButton.gameObject.activeSelf
                 && rollButton.interactable;
             autoRollWait = ready ? autoRollWait + Time.deltaTime : 0f;
             if (autoRollWait < AutoRollDelay) return;
@@ -214,7 +219,8 @@ namespace RogueBoard
         {
             healthBar?.Tick(Time.deltaTime);
             xpBar?.Tick(Time.deltaTime);
-            bossWarning?.Tick(Time.unscaledDeltaTime);
+            bossWarning?.Tick(Time.timeScale > 0f ? Time.unscaledDeltaTime : 0f);   // holds still while paused
+            buffs?.Tick(Time.deltaTime);
             landscape?.Tick(Time.deltaTime, scrolling);
             stage?.Tick(scrolling);
             TickRunMenu();
@@ -240,7 +246,7 @@ namespace RogueBoard
 
         void SetBoardCenterVisible(bool visible)
         {
-            if (logText != null) logText.gameObject.SetActive(visible);
+            SetBattleLogVisible(visible);
             if (skillList != null) skillList.gameObject.SetActive(visible);
         }
 
@@ -377,7 +383,7 @@ namespace RogueBoard
 
         void Roll()
         {
-            if (!save.run.active || Paused || RunRules.Waiting(save.run)) return;
+            if (!save.run.active || Frozen || RunRules.Waiting(save.run)) return;
             rollButton.interactable = false;
 
             var result = RunRules.TakeTurn(save);
@@ -387,7 +393,7 @@ namespace RogueBoard
 
         IEnumerator PlayTurn(TurnResult result)
         {
-            logText.text = "Rolling...";
+            RenderLog("Rolling...");
             yield return RollDice(result.die1, result.die2);
             yield return PlayMove(result);
         }
@@ -412,19 +418,21 @@ namespace RogueBoard
 
         IEnumerator PlayMove(TurnResult result)
         {
-            logText.text = result.log.lines[0];
-            SetHud(result.log.huds[0], result.log.hp[0], result.log.maxHp[0], result.log.shield[0]);
-            SetXp(result.log.level[0], result.log.xp[0]);
+            var log = result.log;
+            if (log.enemyCount > 0) BeginBattleLog();   // each fight gets a fresh record
+            LogLine(log, 0);
+            SetHud(log.huds[0], log.hp[0], log.maxHp[0], log.shield[0]);
+            SetXp(log.level[0], log.xp[0]);
             yield return new WaitForSeconds(0.3f);
 
             if (result.steps > 0) ShowGlow((result.from + result.steps) % BoardGenerator.Size);
 
-            var log = result.log;
             if (log.boss) bossWarning.Show = true;
             stage.SetNightVariant(log.night);
             if (log.enemyCount > 0) stage.SpawnEnemies(log.enemyNames);
             else stage.Clear();
             ShowHeals(log, 0);
+            ShowCombatState(log, 0);
 
             scrolling = result.steps > 0;
             for (int i = 0; i < result.steps; i++)
@@ -437,16 +445,16 @@ namespace RogueBoard
             if (log.boss) bossWarning.Show = false;   // the fight is starting
 
             // Reveal one message at a time, updating the stats along with it.
-            var lines = result.log.lines;
+            var lines = log.lines;
             for (int i = 1; i < lines.Count; i++)
             {
-                int first = Mathf.Max(0, i - 7);
-                logText.text = string.Join("\n", lines.GetRange(first, i - first + 1));
+                LogLine(log, i);
                 var strike = log.strikes[i];
                 if (strike == null)
                 {
                     SetHud(log.huds[i], log.hp[i], log.maxHp[i], log.shield[i]);
                     ShowHeals(log, i);
+                    ShowCombatState(log, i);
                     SetXp(log.level[i], log.xp[i]);
                     yield return new WaitForSeconds(0.35f);
                 }
@@ -457,6 +465,7 @@ namespace RogueBoard
                     {
                         SetHud(log.huds[line], log.hp[line], log.maxHp[line], log.shield[line]);
                         ShowHeals(log, line);
+                        ShowCombatState(log, line);
                     };
                     if (strike.heroTarget)
                         yield return stage.HeroTick(strike.popup, impact);
@@ -468,10 +477,15 @@ namespace RogueBoard
                 }
             }
 
+            buffs.Show(null);   // the fight is over
             RefreshBoard();
             RefreshHud();
             RefreshRollCaption();
             bossWarning.Show = BossNear();
+
+            if (log.level.Count > 1 && log.level[log.level.Count - 1] > log.level[0]
+                && save.run.skillOffers != null && save.run.skillOffers.Count > 0)
+                levelCelebrationPending = true;
 
             if (save.run.active || Equipment.Find(save.run.rewardItem) != null || save.run.shopPending)
             {
@@ -522,7 +536,7 @@ namespace RogueBoard
             boostPopup = Popup("UpgradePopup", 390 + offers.Count * 150, "UPGRADE A SKILL\nChoose one");
 
             float y = -200;
-            foreach (var id in offers)
+            foreach (var id in Skills.OrderByTier(offers))
             {
                 string picked = id;
                 PopupButton(boostPopup, ref y, SkillCaption(picked),
@@ -542,7 +556,7 @@ namespace RogueBoard
             var skill = Skills.Find(id);
             int next = Skills.Level(save.run, id) + 1;
             string tag = next > 1 ? $"Rank {next}" : skill.modifies != null ? $"modifies {skill.modifies}" : "NEW";
-            return $"{skill.name}  [{tag}]\n{skill.Describe(next, HeroPower.SkillProc(save.run))}";
+            return $"{skill.name}  [{tag} · Tier {skill.tier}]\n{skill.Describe(next, HeroPower.SkillProc(save.run))}";
         }
 
         RectTransform Popup(string name, float height, string title)
@@ -578,8 +592,85 @@ namespace RogueBoard
 
         // ---------- Level up ----------
 
+        IEnumerator CelebrateLevelUp()
+        {
+            celebrationRunning = true;
+            celebrationPopup = UIFactory.Box(root, "LevelUpCelebration", Vector2.zero, Vector2.zero,
+                new Color(0.02f, 0.02f, 0.05f, 0.35f)).rectTransform;
+            UIFactory.Stretch(celebrationPopup);
+            var group = celebrationPopup.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            celebrationPopup.GetComponent<Image>().raycastTarget = false;
+            var title = UIFactory.Label(celebrationPopup, Middle, new Vector2(0, 95), new Vector2(760, 130), 76);
+            title.text = "Level Up!";
+            title.fontStyle = FontStyle.Bold;
+            title.raycastTarget = false;
+            title.color = new Color(1f, 0.9f, 0.35f);
+            var outline = title.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.25f, 0.12f, 0.02f);
+            outline.effectDistance = new Vector2(3, -3);
+
+            const int pieces = 34;
+            var images = new Image[pieces];
+            var velocities = new Vector2[pieces];
+            var rotations = new float[pieces];
+            for (int i = 0; i < pieces; i++)
+            {
+                var piece = UIFactory.Box(celebrationPopup, "Confetti" + i, Middle,
+                    new Vector2(Random.Range(-330f, 330f), Random.Range(60f, 360f)),
+                    new Vector2(Random.Range(10f, 19f), Random.Range(18f, 30f)),
+                    new Color(Random.Range(0.55f, 1f), Random.Range(0.55f, 1f), Random.Range(0.55f, 1f), 1f));
+                piece.raycastTarget = false;
+                images[i] = piece;
+                velocities[i] = new Vector2(Random.Range(-180f, 180f), Random.Range(-40f, -250f));
+                rotations[i] = Random.Range(-260f, 260f);
+            }
+
+            float elapsed = 0f;
+            while (elapsed < 1.05f && celebrationPopup != null)
+            {
+                if (!Frozen)
+                {
+                    float dt = Time.unscaledDeltaTime;
+                    elapsed += dt;
+                    float alpha = Mathf.Clamp01((1.05f - elapsed) / 0.35f);
+                    for (int i = 0; i < pieces; i++)
+                    {
+                        if (images[i] == null) continue;
+                        var rect = (RectTransform)images[i].transform;
+                        rect.anchoredPosition += velocities[i] * dt;
+                        velocities[i] += new Vector2(Mathf.Sin(elapsed * 5f + i) * 14f, -180f) * dt;
+                        rect.localRotation = Quaternion.Euler(0, 0, rect.localEulerAngles.z + rotations[i] * dt);
+                        var color = images[i].color;
+                        color.a = alpha;
+                        images[i].color = color;
+                    }
+                    var titleColor = title.color;
+                    titleColor.a = alpha;
+                    title.color = titleColor;
+                }
+                yield return null;
+            }
+
+            if (celebrationPopup != null) Destroy(celebrationPopup.gameObject);
+            celebrationPopup = null;
+            celebrationRunning = false;
+            if (save.run.active && save.run.skillOffers != null && save.run.skillOffers.Count > 0)
+                ShowSkillPopup();
+            else ShowPending();
+        }
+
         void ShowSkillPopup()
         {
+            rollButton.gameObject.SetActive(false);
+            if (levelCelebrationPending && !celebrationRunning)
+            {
+                levelCelebrationPending = false;
+                rollButton.gameObject.SetActive(false);
+                StartCoroutine(CelebrateLevelUp());
+                return;
+            }
             if (skillPopup != null) Destroy(skillPopup.gameObject);
             var offers = save.run.skillOffers;
             string title = save.run.skills.Count == 0
@@ -588,9 +679,9 @@ namespace RogueBoard
             skillPopup = Popup("SkillPopup", 220 + offers.Count * 150, title);
 
             float y = -200;
-            foreach (var id in offers)
+            foreach (var id in Skills.OrderByTier(offers))
             {
-                if (Skills.Find(id) == null) continue;
+                if (Skills.Find(id) == null || !Skills.IsOfferEligible(save.run, id)) continue;
                 string picked = id;
                 PopupButton(skillPopup, ref y, SkillCaption(picked), () => ChooseSkill(picked));
             }
@@ -743,18 +834,31 @@ namespace RogueBoard
                 UIFactory.Label(menu, Top, new Vector2(0, -150), new Vector2(1000, 250), 48).text =
                     $"UPGRADES\nEssence: {m.essence}";
 
-                UpgradeButton(0, "+10 HP", m.healthLevel, 180);
-                UpgradeButton(1, "+2 Attack", m.attackLevel, 0);
-                UpgradeButton(2, "+1 Defense", m.defenseLevel, -180);
+                UpgradeButton(0, $"+{RunRules.HealthUpgradeGain(m.healthLevel).ToString("0.##", CultureInfo.InvariantCulture)} HP", m.healthLevel, 180);
+                UpgradeButton(1, $"+{RunRules.AttackUpgradeGain(m.attackLevel).ToString("0.##", CultureInfo.InvariantCulture)} Attack", m.attackLevel, 0);
+                UpgradeButton(2, $"+{RunRules.DefenseUpgradeGain(m.defenseLevel).ToString("0.##", CultureInfo.InvariantCulture)} Defense", m.defenseLevel, -180);
                 return;
             }
 
             UIFactory.Label(menu, Top, new Vector2(0, -250), new Vector2(1000, 250), 56).text =
                 $"MAIN MENU\nClass: {Classes.OrDefault(m.activeClass).name}\nMost laps completed: {m.bestLap}";
 
-            UIFactory.Button(menu, Middle, new Vector2(0, -100), new Vector2(600, 200),
-                save.run.active ? "Continue Run" : "Start Run",
+            // Continue shows the class the active run was started with.
+            string continueLabel = save.run.active
+                ? $"Continue Run — {Classes.OrDefault(save.run.classId).name}" : "Start Run";
+            var mainButton = UIFactory.Button(menu, Middle, new Vector2(0, -100), new Vector2(600, 200),
+                continueLabel,
                 save.run.active ? (UnityEngine.Events.UnityAction)ContinueRun : StartRun);
+            // Long class names wrap inside the button instead of running off narrow screens.
+            var caption = mainButton.GetComponentInChildren<UnityEngine.UI.Text>();
+            if (caption != null)
+            {
+                caption.horizontalOverflow = UnityEngine.HorizontalWrapMode.Wrap;
+                caption.verticalOverflow = UnityEngine.VerticalWrapMode.Truncate;
+                caption.resizeTextForBestFit = save.run.active;
+                caption.resizeTextMinSize = 24;
+                caption.resizeTextMaxSize = 40;
+            }
             if (save.run.active)
                 UIFactory.Button(menu, Middle, new Vector2(0, -330), new Vector2(600, 150), "New Run", AskNewRun)
                     .image.color = ConfirmPopup.Warning;
@@ -810,7 +914,7 @@ namespace RogueBoard
         void ContinueRun()
         {
             Destroy(menu.gameObject);
-            logText.text = "Welcome back.";
+            RenderLog("Welcome back.");
             ShowRun();
         }
 
@@ -821,7 +925,7 @@ namespace RogueBoard
             RunRules.StartRun(save, System.Environment.TickCount);
             SaveSystem.Save(save);
             Destroy(menu.gameObject);
-            logText.text = "Roll to begin.";
+            RenderLog("Roll to begin.");
             ShowDice(false);
             ShowRun();
         }

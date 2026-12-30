@@ -27,6 +27,7 @@ namespace RogueBoard
         readonly Image hero;
         bool nightVariant;
         readonly List<Image> enemies = new List<Image>();
+        readonly List<EnemyBar> enemyBars = new List<EnemyBar>();   // parallel to enemies
         bool wasWalking;
         Image leaper;       // the character currently up next to its target
         float leaperHome;
@@ -179,9 +180,13 @@ namespace RogueBoard
 
         public void Tick(bool walking)
         {
-            TickPopups(Time.unscaledDeltaTime);
-            TickSparks(Time.unscaledDeltaTime);
-            TickHealing(Time.unscaledDeltaTime);
+            // Popups and sparks run on real time so they stay readable at high speed, but they hold
+            // still while the game is paused.
+            float real = Time.timeScale > 0f ? Time.unscaledDeltaTime : 0f;
+            TickPopups(real);
+            TickSparks(real);
+            TickHealing(real);
+            TickEnemyBars(Time.deltaTime);
             if (walking) Place(hero, HeroX, Step());
             else if (wasWalking) Place(hero, HeroX, 0f);
             wasWalking = walking;
@@ -409,12 +414,51 @@ namespace RogueBoard
         static void Place(Image actor, float x, float lift) =>
             actor.rectTransform.anchoredPosition = new Vector2(x, Ground + lift);
 
+        // Each enemy's bar stands under its feet; the boss's bar is pinned across the top right.
+        // Bars use game time, so they freeze with the rest of the fight.
+        void TickEnemyBars(float deltaTime)
+        {
+            float bossWidth = frame.rect.width * 0.5f;
+            for (int i = 0; i < enemyBars.Count; i++)
+            {
+                var bar = enemyBars[i];
+                if (bar.Gone)
+                {
+                    bar.rect.gameObject.SetActive(false);   // stays in the list so indexes still line up
+                    continue;
+                }
+                if (bar.boss)
+                {
+                    bar.SetWidth(bossWidth);
+                    bar.rect.anchoredPosition = new Vector2(-16f, -16f);
+                }
+                else if (i < enemies.Count)
+                {
+                    bar.rect.anchoredPosition = new Vector2(enemies[i].rectTransform.anchoredPosition.x, Ground - 1f);
+                }
+                bar.Tick(deltaTime);
+            }
+        }
+
+        // Shows each enemy's health and debuffs as the log reaches them.
+        public void Sync(List<CombatantSnapshot> snapshot)
+        {
+            int count = Math.Min(snapshot.Count, enemyBars.Count);
+            for (int i = 0; i < count; i++)
+            {
+                enemyBars[i].Show(snapshot[i]);
+                if (!snapshot[i].alive) enemyBars[i].Kill();
+            }
+        }
+
         // Removes enemies and stands the hero back up.
         public void Clear()
         {
             ClearHealingVfx();
             foreach (var enemy in enemies) UnityEngine.Object.Destroy(enemy.gameObject);
             enemies.Clear();
+            foreach (var bar in enemyBars) UnityEngine.Object.Destroy(bar.rect.gameObject);
+            enemyBars.Clear();
             leaper = null;
             Rotate(hero, 0f);
             hero.color = HeroColor;
@@ -429,6 +473,8 @@ namespace RogueBoard
                 var actor = Actor(name, ColorFor(name), 0f);
                 FitToFrame(actor);
                 enemies.Add(actor);
+                bool boss = name == Combat.BossName;
+                enemyBars.Add(new EnemyBar(frame, boss, boss ? frame.rect.width * 0.5f : EnemyBar.GroundWidth));
             }
             Approach(0f);
         }

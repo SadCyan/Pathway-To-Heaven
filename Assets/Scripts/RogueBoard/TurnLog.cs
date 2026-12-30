@@ -44,6 +44,11 @@ namespace RogueBoard
         public readonly List<List<HealFx>> heals = new List<List<HealFx>>();
         readonly List<HealFx> pendingHeals = new List<HealFx>();
         public Func<int> ShieldSource;
+        public Func<List<CombatantSnapshot>> EnemySource;     // what each enemy looks like right now
+        public Func<List<ActiveEffect>> HeroEffectSource;     // the hero's buffs and debuffs right now
+        // One entry per line, like hp and huds. Empty outside a fight.
+        public readonly List<List<CombatantSnapshot>> enemies = new List<List<CombatantSnapshot>>();
+        public readonly List<List<ActiveEffect>> heroEffects = new List<List<ActiveEffect>>();
         public readonly List<int> level = new List<int>();
         public readonly List<int> xp = new List<int>();
         public int turn;         // current combat round
@@ -71,6 +76,8 @@ namespace RogueBoard
             hp.Add(run.hero.hp);
             maxHp.Add(run.hero.maxHp);
             shield.Add(ShieldSource?.Invoke() ?? 0);
+            enemies.Add(EnemySource?.Invoke() ?? new List<CombatantSnapshot>());
+            heroEffects.Add(HeroEffectSource?.Invoke() ?? new List<ActiveEffect>());
             heals.Add(new List<HealFx>(pendingHeals));
             pendingHeals.Clear();
             level.Add(run.level);

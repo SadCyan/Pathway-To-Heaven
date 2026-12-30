@@ -17,7 +17,16 @@ namespace RogueBoard
     // Shop stock, prices and buying.
     public static class Shop
     {
-        public const int PotionCost = 30;
+        public const int PotionCostPercent = 8;
+        public const int PotionMinCost = 10;
+        public const int PotionMaxCost = 300;
+
+        public static int PotionCost(RunData run)
+        {
+            int gold = Math.Max(0, run?.gold ?? 0);
+            int percentCost = (int)((long)gold * PotionCostPercent / 100);
+            return Math.Min(PotionMaxCost, Math.Max(PotionMinCost, percentCost));
+        }
         const int DiscountPercent = 30;
         const int MaxDiscountedOffers = 2;
 
@@ -310,12 +319,13 @@ namespace RogueBoard
             return Math.Min(100, (int)Math.Round(PotionHeal(run) * 100.0 / run.hero.maxHp, MidpointRounding.AwayFromZero));
         }
 
-        public static bool CanBuyPotion(RunData run) => run != null && !run.potionSold && run.gold >= PotionCost;
+        public static bool CanBuyPotion(RunData run) => run != null && !run.potionSold && run.gold >= PotionCost(run);
 
         public static int BuyPotion(RunData run)
         {
-            if (!CanBuyPotion(run)) return 0;
-            run.gold -= PotionCost;
+            int cost = PotionCost(run);
+            if (run == null || run.potionSold || run.gold < cost) return 0;
+            run.gold -= cost;
             run.potionSold = true;
             return RunRules.Heal(run, run.hero.maxHp / 2);
         }

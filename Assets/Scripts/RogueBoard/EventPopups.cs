@@ -141,9 +141,9 @@ namespace RogueBoard
             eventPopup = Popup("BossSkillPopup", 330 + offers.Count * 150, "BOSS REWARD\nChoose a class skill");
 
             float y = -205;
-            foreach (var id in offers)
+            foreach (var id in Skills.OrderByTier(offers))
             {
-                if (Skills.Find(id) == null) continue;
+                if (Skills.Find(id) == null || !Skills.IsOfferEligible(save.run, id)) continue;
                 string picked = id;
                 PopupButton(eventPopup, ref y, SkillCaption(picked), () => TakeBossSkillChoice(picked));
             }
@@ -173,32 +173,14 @@ namespace RogueBoard
 
         void ShowRewardPopup()
         {
-            var run = save.run;
-            var item = Equipment.Find(run.rewardItem);
-            var worn = Equipment.Worn(run, item.slot);
-            var incoming = Equipment.Effective(item, run.rewardLevel, run.slotLevels);
-            string now = worn == null ? "nothing" : $"{worn.item.Title} Lv.{worn.level} ({worn.Bonus()})";
-            int smithing = Smithing.Level(run.slotLevels, (int)item.slot);
-            string slotName = Equipment.SlotName(item.slot) + (smithing > 1 ? $" (Smithing Lv.{smithing})" : "");
-            if (Equipment.IsSoulboundSlot(run, item.slot)) now += " - soulbound";
-
-            var panel = EventPanel($"{item.Title} Lv.{incoming.level}\n{item.rarity}",
-                $"{slotName}: {incoming.Bonus()}\nWearing: {now}", 2);
-            float y = -370;
-            PopupButton(panel, ref y, "Equip", () => Reward(true));
-            PopupButton(panel, ref y, $"Sell for {RunRules.SellPrice(run, item)} gold", () => Reward(false));
-        }
-
-        void Reward(bool equip)
-        {
-            if (string.IsNullOrEmpty(save.run.rewardItem)) return;
-            Destroy(eventPopup.gameObject);
-            eventPopup = null;
-
-            RunRules.TakeReward(save, equip);
-            SaveSystem.Save(save);
-            RefreshHud();
-            ShowPending();
+            rollButton.gameObject.SetActive(false);
+            if (eventPopup != null) Destroy(eventPopup.gameObject);
+            eventPopup = ItemComparePopup.ShowReward(root, save, () =>
+            {
+                eventPopup = null;
+                RefreshHud();
+                ShowPending();
+            });
         }
 
         // Shows whatever needs the player next, or hands back the roll button.
@@ -220,7 +202,11 @@ namespace RogueBoard
                 rollButton.gameObject.SetActive(false);
                 ShowSkillPopup();
             }
-            else RefreshButtons();
+            else
+            {
+                levelCelebrationPending = false;
+                RefreshButtons();
+            }
         }
 
         void RefreshRollCaption() =>

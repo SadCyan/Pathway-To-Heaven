@@ -63,7 +63,7 @@ namespace RogueBoard
             Row(list, ref y, "Max HP", $"{hero.maxHp}");
             Row(list, ref y, "Attack", $"{hero.attack}");
             Row(list, ref y, "Defense", $"{hero.defense}");
-            Row(list, ref y, "Speed", $"{hero.speed}");
+
 
             Head(list, ref y, "Offense");
             Row(list, ref y, "Crit Chance", Capped(HeroPower.CritChance(run), HeroPower.MaxCrit));

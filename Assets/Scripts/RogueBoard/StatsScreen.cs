@@ -90,7 +90,7 @@ namespace RogueBoard
                 DetailLine(panel, ref y, 58, 30, $"{entry.item.rarity} {Equipment.SlotName(slot)}");
                 if (entry.soulbound) DetailLine(panel, ref y, 48, 28, "Soulbound");
                 if (isRun) DetailLine(panel, ref y, 48, 30, $"Lv.{entry.itemLevel}");
-                if (entry.smithLevel > 1 || !isRun)
+                if (!isRun)
                     DetailLine(panel, ref y, 48, 30, $"Smithing Lv.{entry.smithLevel}");
                 var effective = isRun ? Equipment.Worn(run, slot) : Equipment.Effective(entry.item, 1, run.slotLevels);
                 DetailLine(panel, ref y, 230, 30, effective?.Bonus("\n") ?? "");
