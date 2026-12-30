@@ -16,6 +16,7 @@ namespace RogueBoard
 
         readonly List<string> logEntries = new List<string>();
         RectTransform logView;
+        RectTransform logHomeParent;
         ScrollRect logScroll;
         Button newEntriesButton;
         bool logFollowing = true;   // false once the player scrolls up; new lines then wait behind a prompt
@@ -23,6 +24,7 @@ namespace RogueBoard
         // Builds the scrolling view and returns the text that holds the record.
         Text BuildCombatLog(RectTransform parent)
         {
+            logHomeParent = parent;
             logView = UIFactory.Rect(parent, "BattleLog", Middle, LogPosition, new Vector2(LogWidth, LogHeight));
             var background = UIFactory.Ensure<Image>(logView);
             background.color = new Color(0f, 0f, 0f, 0.28f);
@@ -78,6 +80,34 @@ namespace RogueBoard
         void SetBattleLogVisible(bool visible)
         {
             if (logView != null) logView.gameObject.SetActive(visible);
+        }
+
+        // Pops the combat log out above the dimmed board, sitting directly below the expanded
+        // combat landscape during fights, and returns it to the middle of the board afterwards.
+        void SetCombatLogPopout(bool active)
+        {
+            if (logView == null || logHomeParent == null) return;
+            var bg = logView.GetComponent<Image>();
+            if (active)
+            {
+                logView.SetParent(root, false);
+                logView.anchorMin = new Vector2(0f, 0.5f);
+                logView.anchorMax = new Vector2(1f, 0.5f);
+                logView.pivot = new Vector2(0.5f, 1f);
+                logView.anchoredPosition = new Vector2(0f, -34f);
+                logView.sizeDelta = new Vector2(0f, 340f);
+                if (bg != null) bg.color = new Color(0.04f, 0.03f, 0.08f, 0.97f);
+                logView.SetAsLastSibling();
+            }
+            else
+            {
+                logView.SetParent(logHomeParent, false);
+                logView.anchorMin = logView.anchorMax = logView.pivot = Middle;
+                logView.anchoredPosition = LogPosition;
+                logView.sizeDelta = new Vector2(LogWidth, LogHeight);
+                if (bg != null) bg.color = new Color(0f, 0f, 0f, 0.28f);
+            }
+            if (logFollowing) FollowLatest();
         }
 
         // A fight starts a fresh record.

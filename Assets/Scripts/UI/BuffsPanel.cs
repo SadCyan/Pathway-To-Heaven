@@ -16,6 +16,9 @@ namespace RogueBoard
         static readonly Color TileFill = new Color(0.1f, 0.08f, 0.16f, 0.9f);
 
         readonly RectTransform root;
+        readonly RectTransform homeParent;
+        readonly Vector2 homeAnchor;
+        readonly Vector2 homePosition;
         readonly Tile[] tiles = new Tile[MaxSlots];
 
         sealed class Tile
@@ -30,8 +33,36 @@ namespace RogueBoard
 
         public BuffsPanel(RectTransform parent, Vector2 anchor, Vector2 position)
         {
+            homeParent = parent as RectTransform;
+            homeAnchor = anchor;
+            homePosition = position;
             root = UIFactory.Rect(parent, "BuffsPanel", anchor, position, new Vector2(Width, 0f));
             for (int i = 0; i < MaxSlots; i++) tiles[i] = BuildTile(i);
+        }
+
+        // Anchors the player's buff/debuff combo tray inside the combat landscape at 2% of the
+        // ground height below the top of the ground, or restores its default position when inactive.
+        public void SetCombatAnchor(RectTransform landscapeFrame, float groundLift, bool active)
+        {
+            if (root == null) return;
+            if (active && landscapeFrame != null)
+            {
+                if (root.parent != landscapeFrame) root.SetParent(landscapeFrame, false);
+                root.anchorMin = new Vector2(0f, 0f);
+                root.anchorMax = new Vector2(0f, 0f);
+                root.pivot = new Vector2(0f, 1f);
+                float topY = groundLift * 0.98f;
+                root.anchoredPosition = new Vector2(16f, topY);
+                root.SetAsLastSibling();
+            }
+            else if (homeParent != null)
+            {
+                if (root.parent != homeParent) root.SetParent(homeParent, false);
+                root.anchorMin = homeAnchor;
+                root.anchorMax = homeAnchor;
+                root.pivot = new Vector2(0.5f, 0.5f);
+                root.anchoredPosition = homePosition;
+            }
         }
 
         Tile BuildTile(int index)

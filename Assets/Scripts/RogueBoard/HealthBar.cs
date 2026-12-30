@@ -227,55 +227,100 @@ namespace RogueBoard
         }
     }
 
-    // One enemy's health: a thin bar standing under its feet, with up to three debuff icons below
-    // it. The boss gets a wider bar across the top right of the battle area instead.
+    // One enemy's JRPG-style stacked status slot: left-justified name, HP bar, and debuffs.
     public sealed class EnemyBar
     {
-        public const int MaxIcons = 3;
-        public const float GroundWidth = 74f;
-        const float BarHeight = 6f, IconGap = 2f, GroundIcon = 16f;
-        const float BossHeight = 22f, BossIcon = 22f;
+        public const int MaxIcons = 5;
+        public const float RowHeight = 104f;
+        const float NameHeight = 28f, BarHeight = 21f, IconGap = 6f, IconSize = 44f, RowGap = 4f;
         const float FadeIn = 0.15f, Dissolve = 0.25f;
         static readonly Vector2 Middle = new Vector2(0.5f, 0.5f);
-        static readonly Color Fill = new Color(0.85f, 0.12f, 0.15f, 0.9f);
-        static readonly Color Stroke = new Color(0.06f, 0.03f, 0.05f, 0.9f);
+        static readonly Vector2 TopLeft = new Vector2(0f, 1f);
+        static readonly Color Fill = new Color(0.85f, 0.12f, 0.15f, 0.95f);
+        static readonly Color Stroke = new Color(0.06f, 0.03f, 0.05f, 0.95f);
 
         public readonly bool boss;
         public readonly RectTransform rect;
         readonly CanvasGroup group;
+        readonly string baseName;
+        readonly Text nameLabel;
         readonly HealthBar health;
+        readonly RectTransform iconRow;
         readonly List<Image> icons = new List<Image>();
         readonly List<Text> glyphs = new List<Text>();
         float age;
         float dissolveAge = -1f;   // below zero while the enemy is alive
 
-        public EnemyBar(RectTransform battleArea, bool boss, float width)
+        public EnemyBar(RectTransform panel, string enemyName, bool boss)
         {
             this.boss = boss;
-            float barHeight = boss ? BossHeight : BarHeight;
-            float icon = boss ? BossIcon : GroundIcon;
-            rect = UIFactory.Rect(battleArea, boss ? "BossHealth" : "EnemyHealth", Vector2.zero, Vector2.zero,
-                new Vector2(width, barHeight + IconGap + icon));
-            // Ground bars hang from the top edge so the bar sits right under the feet.
-            if (boss) rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);   // top right of the battle area
-            else rect.pivot = new Vector2(0.5f, 1f);
-            group = UIFactory.Ensure<CanvasGroup>(rect);
-            group.alpha = 0f;   // fades in from nothing
+            baseName = string.IsNullOrEmpty(enemyName) ? (boss ? Combat.BossName : "Enemy") : enemyName;
 
-            string caption = boss ? Combat.BossName : "";
-            health = new HealthBar(rect, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(width, barHeight),
-                Fill, caption, boss ? 14 : 6, boss ? 3f : 1f, false, roundedBar: false, softRoundedBar: false);
+            rect = UIFactory.Rect(panel, boss ? "BossHealthSlot" : "EnemyHealthSlot", TopLeft, Vector2.zero,
+                new Vector2(0f, RowHeight));
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(1f, 1f);
+            rect.pivot = new Vector2(0.5f, 1f);
+            rect.sizeDelta = new Vector2(0f, RowHeight);
+
+            group = UIFactory.Ensure<CanvasGroup>(rect);
+            group.alpha = 0f;
+
+            // Left-justified enemy name (30% bigger text)
+            int nameFont = boss ? 26 : 22;
+            nameLabel = UIFactory.Label(rect, TopLeft, Vector2.zero, new Vector2(0f, NameHeight), nameFont);
+            nameLabel.rectTransform.anchorMin = new Vector2(0f, 1f);
+            nameLabel.rectTransform.anchorMax = new Vector2(1f, 1f);
+            nameLabel.rectTransform.pivot = TopLeft;
+            nameLabel.rectTransform.sizeDelta = new Vector2(0f, NameHeight);
+            nameLabel.alignment = TextAnchor.MiddleLeft;
+            nameLabel.fontStyle = FontStyle.Bold;
+            nameLabel.text = $"{baseName}  -  100%";
+            nameLabel.raycastTarget = false;
+            var nameOutline = UIFactory.Ensure<Outline>(nameLabel);
+            nameOutline.effectColor = Color.black;
+            nameOutline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            // Left-justified HP bar spanning the slot width (50% taller)
+            float barY = -(NameHeight + RowGap);
+            var barHolder = UIFactory.Rect(rect, "BarHolder", TopLeft, new Vector2(0f, barY), new Vector2(0f, BarHeight));
+            barHolder.anchorMin = new Vector2(0f, 1f);
+            barHolder.anchorMax = new Vector2(1f, 1f);
+            barHolder.pivot = TopLeft;
+            barHolder.sizeDelta = new Vector2(0f, BarHeight);
+
+            health = new HealthBar(barHolder, TopLeft, Vector2.zero, new Vector2(300f, BarHeight),
+                Fill, "", 12, 2f, false, roundedBar: false, softRoundedBar: false);
             health.SetFrameColor(Stroke);
             health.flashOnLoss = true;
 
+            // Stretch the HealthBar frame across the holder so it always matches the panel width.
+            var frameTf = barHolder.Find("Bar") as RectTransform;
+            if (frameTf != null)
+            {
+                frameTf.anchorMin = Vector2.zero;
+                frameTf.anchorMax = Vector2.one;
+                frameTf.pivot = Middle;
+                frameTf.offsetMin = Vector2.zero;
+                frameTf.offsetMax = Vector2.zero;
+            }
+
+            // Left-justified debuff icons with padding below the HP bar (twice as big)
+            float iconY = barY - BarHeight - IconGap;
+            iconRow = UIFactory.Rect(rect, "Debuffs", TopLeft, new Vector2(0f, iconY), new Vector2(0f, IconSize));
+            iconRow.anchorMin = new Vector2(0f, 1f);
+            iconRow.anchorMax = new Vector2(1f, 1f);
+            iconRow.pivot = TopLeft;
+            iconRow.sizeDelta = new Vector2(0f, IconSize);
+
             for (int i = 0; i < MaxIcons; i++)
             {
-                var image = UIFactory.Box(rect, "Debuff" + i, new Vector2(0.5f, 1f),
-                    new Vector2((i - (MaxIcons - 1) / 2f) * (icon + IconGap), -(barHeight + IconGap)),
-                    new Vector2(icon, icon), Color.white);
+                var image = UIFactory.Box(iconRow, "Debuff" + i, TopLeft,
+                    new Vector2(i * (IconSize + 6f), 0f),
+                    new Vector2(IconSize, IconSize), Color.white);
+                image.rectTransform.pivot = TopLeft;
                 image.raycastTarget = false;
-                glyphs.Add(UIFactory.Label(image.transform, Middle, Vector2.zero, new Vector2(icon, icon),
-                    boss ? 12 : 8));
+                glyphs.Add(UIFactory.Label(image.transform, Middle, Vector2.zero, new Vector2(IconSize, IconSize), 18));
                 glyphs[i].raycastTarget = false;
                 icons.Add(image);
                 image.gameObject.SetActive(false);
@@ -284,16 +329,15 @@ namespace RogueBoard
 
         public bool Gone => dissolveAge >= Dissolve;
 
-        public void SetWidth(float width)
-        {
-            rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
-            health.SetWidth(width);
-        }
-
-        // Shows the enemy's health and its debuffs, up to MaxIcons, with no stack numbers.
+        // Shows the enemy's health, percent label, and debuffs, up to MaxIcons.
         public void Show(CombatantSnapshot enemy)
         {
             health.Set(enemy.hp, enemy.maxHp);
+            int pct = enemy.maxHp > 0
+                ? Mathf.Clamp(Mathf.RoundToInt(enemy.hp * 100f / enemy.maxHp), 0, 100)
+                : 0;
+            nameLabel.text = $"{baseName}  -  {pct}%";
+
             int shown = 0;
             foreach (var effect in enemy.effects)
             {
@@ -308,7 +352,7 @@ namespace RogueBoard
             for (int i = shown; i < MaxIcons; i++) icons[i].gameObject.SetActive(false);
         }
 
-        // Starts the death animation: the bar shrinks and fades out.
+        // Starts the fade-out animation while keeping the dedicated slot reserved.
         public void Kill()
         {
             if (dissolveAge < 0f) dissolveAge = 0f;
@@ -322,7 +366,6 @@ namespace RogueBoard
                 dissolveAge += deltaTime;
                 float t = Mathf.Clamp01(dissolveAge / Dissolve);
                 group.alpha = 1f - t;
-                rect.localScale = new Vector3(1f - t, 1f - t, 1f);
                 return;
             }
             age += deltaTime;

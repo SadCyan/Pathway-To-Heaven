@@ -22,6 +22,13 @@ namespace RogueBoard
 
         SaveData save;
         RectTransform root, boardArea, token, menu, boostPopup, shopPopup, skillPopup;
+        RectTransform sceneryRect;
+        Image combatDim;
+        bool inCombatFocus;
+        float combatFocusBlend;
+        const float CombatFocusSpeed = 4.5f;
+        const float NormalSceneryOffsetMinY = 535f;
+        const float CombatSceneryOffsetMinY = -20f;
         Text hud, logText;
         RectTransform skillList, tooltip;
         Button rollButton;
@@ -138,14 +145,14 @@ namespace RogueBoard
             hud = UIFactory.Label(root, Top, new Vector2(0, -138), new Vector2(1040, 72), 30, "Hud");
 
             // Fills the gap between the stats and the top of the board on any screen shape.
-            var scenery = UIFactory.Rect(root, "Landscape", Middle, Vector2.zero, Vector2.zero);
-            scenery.anchorMin = new Vector2(0f, 0.5f);
-            scenery.anchorMax = new Vector2(1f, 1f);
-            scenery.offsetMin = new Vector2(20, 535);
-            scenery.offsetMax = new Vector2(-20, -214);
-            landscape = new LandscapeView(scenery);
-            stage = new BattleStage(scenery);   // after the scenery so it draws in front
-            bossWarning = new BossWarning(scenery);
+            sceneryRect = UIFactory.Rect(root, "Landscape", Middle, Vector2.zero, Vector2.zero);
+            sceneryRect.anchorMin = new Vector2(0f, 0.5f);
+            sceneryRect.anchorMax = new Vector2(1f, 1f);
+            sceneryRect.offsetMin = new Vector2(20, NormalSceneryOffsetMinY);
+            sceneryRect.offsetMax = new Vector2(-20, -214);
+            landscape = new LandscapeView(sceneryRect);
+            stage = new BattleStage(sceneryRect);   // after the scenery so it draws in front
+            bossWarning = new BossWarning(sceneryRect);
 
             boardArea = UIFactory.Rect(root, "Board", Middle, Vector2.zero, new Vector2(1040, 1040));
             for (int i = 0; i < BoardGenerator.Size; i++)
@@ -173,6 +180,12 @@ namespace RogueBoard
             token = UIFactory.Box(boardArea, "Token", TilePosition(0) + new Vector2(0, 25),
                 new Vector2(36, 36), Color.white).rectTransform;
 
+            // Darkens the game board and background during combat focus while keeping HUD/buttons bright.
+            combatDim = UIFactory.Box(root, "CombatDim", Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0f));
+            UIFactory.Stretch(combatDim.rectTransform);
+            combatDim.raycastTarget = false;
+            combatDim.gameObject.SetActive(false);
+
             logText = BuildCombatLog(boardArea);
             skillList = UIFactory.Rect(boardArea, "Skills", Middle, new Vector2(0, -335), new Vector2(810, 170));
             rollTotal = UIFactory.Label(boardArea, Middle, new Vector2(0, 110), new Vector2(300, 70), 60, "RollTotal");
@@ -184,7 +197,15 @@ namespace RogueBoard
             rollButton = UIFactory.Button(root, Bottom, new Vector2(0, 90), new Vector2(460, 140), "ROLL", Roll, "RollButton");
             UIFactory.Button(root, Bottom, new Vector2(365, 90), new Vector2(200, 140), "GEAR", ShowRunStats,
                 "StatsButton");
-            buffs = new BuffsPanel(root, new Vector2(0f, 1f), new Vector2(20f, -150f));
+            buffs = new BuffsPanel(root, new Vector2(0f, 0.5f), new Vector2(36f, 200f));
+            if (combatDim != null) combatDim.transform.SetSiblingIndex(boardArea.GetSiblingIndex() + 1);
+            if (sceneryRect != null) sceneryRect.SetAsLastSibling();
+            if (rollButton != null) rollButton.transform.SetAsLastSibling();
+            var statsBtnOrder = root.Find("StatsButton");
+            if (statsBtnOrder != null) statsBtnOrder.SetAsLastSibling();
+            buffs.GetHashCode(); // keep buffs above scenery
+            var buffsRoot = root.Find("BuffsPanel");
+            if (buffsRoot != null) buffsRoot.SetAsLastSibling();
             UIFactory.Reuse = false;
             ApplyRunLayout();
         }
@@ -223,6 +244,7 @@ namespace RogueBoard
             buffs?.Tick(Time.deltaTime);
             landscape?.Tick(Time.deltaTime, scrolling);
             stage?.Tick(scrolling);
+            TickCombatFocus(Time.timeScale > 0f ? Time.unscaledDeltaTime : 0f);
             TickRunMenu();
             if (rollButton != null) TickAutoRoll();
 
@@ -232,6 +254,57 @@ namespace RogueBoard
             for (int i = 0; i < destinationGlows.Length; i++)
                 if (destinationGlows[i] != null && destinationGlows[i].gameObject.activeSelf)
                     destinationGlows[i].alpha = 0.75f + 0.25f * Mathf.Sin(Time.time * 6f);
+        }
+
+        void SetCombatFocus(bool active)
+        {
+            inCombatFocus = active;
+            if (!active)
+            {
+                stage?.SetEnemyBarsVisible(false);
+                buffs?.SetCombatAnchor(sceneryRect, 0f, false);
+            }
+            SetCombatLogPopout(active);
+            if (active && sceneryRect != null)
+            {
+                sceneryRect.SetAsLastSibling();
+                var buffsRoot = root.Find("BuffsPanel");
+                if (buffsRoot != null) buffsRoot.SetAsLastSibling();
+                if (logView != null) logView.SetAsLastSibling();
+                if (rollButton != null) rollButton.transform.SetAsLastSibling();
+                var statsBtnOrder = root.Find("StatsButton");
+                if (statsBtnOrder != null) statsBtnOrder.SetAsLastSibling();
+                if (pauseButton != null) pauseButton.transform.SetAsLastSibling();
+            }
+            stage?.SetCombatZoom(active);
+        }
+
+        void TickCombatFocus(float deltaTime)
+        {
+            float target = inCombatFocus ? 1f : 0f;
+            if (Mathf.Approximately(combatFocusBlend, target)) return;
+            combatFocusBlend = Mathf.MoveTowards(combatFocusBlend, target, deltaTime * CombatFocusSpeed);
+
+            if (sceneryRect != null)
+            {
+                float totalExpand = NormalSceneryOffsetMinY - CombatSceneryOffsetMinY;
+                float currentExpand = totalExpand * combatFocusBlend;
+                float minY = NormalSceneryOffsetMinY - currentExpand;
+                sceneryRect.offsetMin = new Vector2(20f, minY);
+                // 70% of the new vertical space goes to the ground, 30% to the sky.
+                float groundExtra = currentExpand * 0.7f;
+                landscape?.SetGroundExtension(groundExtra);
+                stage?.SetGroundLift(groundExtra);
+                buffs?.SetCombatAnchor(sceneryRect, groundExtra, inCombatFocus);
+            }
+            if (combatDim != null)
+            {
+                bool show = combatFocusBlend > 0.005f;
+                if (combatDim.gameObject.activeSelf != show) combatDim.gameObject.SetActive(show);
+                combatDim.color = new Color(0f, 0f, 0f, 0.72f * combatFocusBlend);
+            }
+            if (inCombatFocus && combatFocusBlend >= 0.999f)
+                stage?.SetEnemyBarsVisible(true);
         }
 
         // True when a boss lap's Start is within reach of one roll (two dice, at most 12).
@@ -442,6 +515,7 @@ namespace RogueBoard
             glow.gameObject.SetActive(false);   // arrived
             scrolling = false;
             stage.Approach(1f);
+            if (log.enemyCount > 0) SetCombatFocus(true);
             if (log.boss) bossWarning.Show = false;   // the fight is starting
 
             // Reveal one message at a time, updating the stats along with it.
@@ -478,6 +552,7 @@ namespace RogueBoard
             }
 
             buffs.Show(null);   // the fight is over
+            SetCombatFocus(false);
             RefreshBoard();
             RefreshHud();
             RefreshRollCaption();

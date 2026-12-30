@@ -1,15 +1,29 @@
-# New-player balance findings (2026-12-30, updated with Shop.cs, HeroPower.cs, Skills.cs)
+# New-player balance findings (2026-12-30, gold formula verified and corrected)
 
 Goal (user): addicting for new players: a real challenge, plus noticeable and meaningful progression between runs in the first several hours.
 
-Source: balance_sim.py. Follows Combat.cs, Shop.cs, HeroPower.cs, Skills.cs, ItemData.cs. Still guessed: gold per enemy (not in the shared files), Paladin and Spellweaver battle effects (from skill text). Not modeled: smithing, treasure, black market, bounty. The bot buys every shop upgrade it can afford.
+Source: balance_sim.py. Follows Combat.cs, Shop.cs, HeroPower.cs, Skills.cs, ItemData.cs, RunRules.cs gold rewards. Not modeled: smithing, treasure, black market, bounty. The bot buys every shop upgrade it can afford.
 
-## Current state
-- In-run shop gear changes the picture more than anything else. Stage 2, first-run average lap: no shop 4.2-4.9; gold 5 per enemy 5.8-8.0; gold 8 per enemy 6.2-9.3.
-- Calibration: under pre-Stage-2 rules, gold 8 gives 4.4-5.4 (90th percentile 6-8), close to the user's test runs (lap 6-8).
-- So Stage 2 may be too easy: with gold 5-8, the first boss is beaten on run 1 by 13-45% and by run 3 by 62-89%. Depends on the real gold income.
-- The lap-6 change for 3-enemy fights and Ogre is on hold: with the shop it makes early runs easier still. Earlier lap numbers and proposals in this project did not include the shop.
-- Paladin is weakest in every setting (no shop, run 10: 8.3 laps against 9.0 and 10.0).
+**Update:** Gold reward formula verified against RunRules.cs and corrected. All numbers below reflect actual game gold.
+
+## Current state (with corrected gold)
+
+### Progression with shop (100 seeds × 20 runs per class)
+- **Run 1 averages:** Shadowblade 13.6, Spellweaver 11.4, Paladin 7.9
+- **Run 20 averages:** Shadowblade 36.0, Spellweaver 29.9, Paladin 29.6
+- **First boss clear on run 1:** Shadowblade 61%, Spellweaver 62%, Paladin 42%
+
+### Key observations
+- Shop gear is the dominant progression driver. Stats-only sim gains only +5 laps over 40 runs; with shop, Shadowblade gains +22 laps in 20 runs.
+- Early progression is explosive (runs 1-3): +7.5 to +11.5 laps gained. This hooks players well.
+- Late progression plateaus sharply (runs 15-20): +0.3 to +2.8 laps. Players may churn here.
+- Paladin's explosive early growth (7.9 → 29.6 over 20 runs, biggest "wow" factor) means it no longer needs a significant buff, but its late-game plateau is the hardest.
+- Shadowblade scales best long-term (36.0 avg at run 20), Spellweaver and Paladin are nearly identical (29.9 vs 29.6).
+
+### Stage 2 difficulty assessment
+- First boss (lap 7) clear on run 1: 42-62%. Shadowblade/Spellweaver may be too easy here.
+- By run 5, boss 1 is 99-100% cleared — early game becomes trivial.
+- The curve is too steep early, too flat late. Consider slowing early growth and extending late growth.
 
 ## Code issues
 - Shop.cs legendary odds are min(10, lap)% per item (lap 1: 1%, lap 10: 10%), not the table recorded in items.md (0.5% / 2% / 3.5% at laps 1 / 10 / 20). About 3-5 legendary offers in laps 1-20, target was about 1.
@@ -17,4 +31,9 @@ Source: balance_sim.py. Follows Combat.cs, Shop.cs, HeroPower.cs, Skills.cs, Ite
 - Combat.cs: `Battle.night` is not assigned in any shared file.
 
 ## Next
-Need the gold reward code (and SpellweaverBattle / PaladinBattle) before tuning numbers. Gear-pull finding (stat levels beat pulls early) was measured without the shop.
+1. Gold reward formula ✅ verified and fixed.
+2. Class-specific battle effects (SpellweaverBattle.cs, PaladinBattle.cs) need verification against actual sim behavior.
+3. Consider adding Smithing, Treasure corner, Black Market, and Bounty systems to extend progression past run 20.
+4. Legendary item rarity needs tuning (Shop.cs uses min(10, lap)% vs intended 0.5/2/3.5% table).
+
+See [/simulations/findings/progression-curve-findings.md](<simulations/findings/progression-curve-findings.md>) for full detailed tables.

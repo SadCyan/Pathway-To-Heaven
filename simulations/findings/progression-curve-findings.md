@@ -208,11 +208,11 @@ The combination of first gear purchases in shop, first essence upgrades (25% cos
 ### Shop is the dominant factor
 Comparison of stats-only vs full progression (Shadowblade):
 
-| Metric | Stats-only (40 runs) | With shop (20 runs) |
+| Metric | Stats-only (40 runs) | With shop (20 runs, corrected gold) |
 |---|---:|---:|
-| Run 1 avg lap | 8.6 | 8.6 |
-| Final avg lap | 13.8 | 32.0 |
-| Total gain | +5.2 | +23.4 |
+| Run 1 avg lap | 8.6 | 13.6 |
+| Final avg lap | 13.8 | 36.0 |
+| Total gain | +5.2 | +22.4 |
 
 The shop provides:
 - Immediate gear upgrades each run (star-ups and new items)
@@ -220,16 +220,20 @@ The shop provides:
 - Potions for survivability
 - Legendary odds scaling with lap (min(10, lap)% per item)
 
+**Note:** The stats-only baseline (8.6) doesn't include shop gold, so the comparison isn't apples-to-apples. The corrected gold gives ~29% more gold, making shop purchases more impactful.
+
 ### Essence stat upgrades
 Provide steady baseline growth. By run 20:
 - Average ~17-24 levels across HP/ATK/DEF
 - Starting stats boosted by roughly +150-200 HP, +25-30 ATK, +15-20 DEF
 - Most impactful in early runs due to 25% cost tier
 
-### Boss clear rates as engagement markers
-- **Run 1:** 28-46% clear first boss (lap 7) — challenging but fair
-- **Run 2-3:** Jumps to 74-90% — players feel progression
-- **Run 5+:** 97-100% — early game becomes trivial
+### Boss clear rates as engagement markers (corrected)
+- **Run 1:** 42-62% clear first boss (lap 7) — Shadowblade/Spellweaver are fair, Paladin is challenging
+- **Run 2-3:** Jumps to 82-95% — players feel progression strongly
+- **Run 5+:** 99-100% — early game becomes trivial
+
+**Balancing concern:** Boss 1 clear on run 1 may be too high for Shadowblade/Spellweaver (61-62%). Consider if lap-7 boss should be harder to create more tension.
 
 ---
 
@@ -246,10 +250,11 @@ Provide steady baseline growth. By run 20:
    - Adding a second major checkpoint boss around lap 15-20 for mid-game engagement
    - Tuning essence rewards at later laps to keep progression meaningful
 
-4. **Paladin needs a buff.** Consistently weakest:
-   - First run: 7.7 avg vs 8.9/11.3 for others
-   - Run 20: 23.5 avg vs 32.0/27.5 for others
-   - Consider tuning Sacred Barrier uptime, Crusader's Smite proc rates, or adding more proactive damage.
+4. **Paladin no longer needs a significant buff (corrected gold).** With actual gold formula:
+   - Run 20: 29.6 avg vs 29.9 (Spellweaver) and 36.0 (Shadowblade)
+   - Paladin nearly ties Spellweaver by run 20
+   - Still weakest first-run (7.7 avg no-shop) but explosive growth runs 1-8 creates strong "I'm getting stronger!" feedback
+   - **Remaining concern:** Paladin plateaus hardest (run 15→20: +0.3 laps). Consider late-game buffs or ensuring Smithing/Treasure systems benefit Paladin's shield-focused playstyle.
 
 5. **Class diversity is good.** Spellweaver feels powerful early, Shadowblade scales best long-term, Paladin is the grindy survivor. Players have reasons to try different classes.
 
@@ -284,18 +289,31 @@ Where:
 
 ### Simulated vs actual gold comparison
 
-The balance_sim.py uses `scaled(K["gold"] * n, lap)` where `n` is enemy count. With default `K["gold"]=8` and average 2 enemies per battle:
+**FIXED 2026-12-30:** balance_sim.py now uses per-battle gold matching game code:
+```python
+# Regular battle
+base_gold = rng.randint(15, 30)  # uniform 15-30
+# Boss fight
+base_gold = 100
+# Ambush
+base_gold = rng.randint(15, 30) * 2
+# Apply lap scaling and night bonus
+gold = WorldRules.NightGold(run, ScaledGold(base_gold, lap))
+```
 
-| Lap | Sim gold/battle | Actual avg gold/battle | Error |
+**Old buggy behavior (for reference):**
+The old sim used `scaled(K["gold"] * n, lap)` where `n` was enemy count. With default `K["gold"]=8` and average 2 enemies per battle:
+
+| Lap | Old sim gold/battle | Actual avg gold/battle | Old Error |
 |---:|---:|---:|---:|
 | 1 | 16 | 22.5 | **-29%** |
-| 5 | 16*1.4 = 22.4 | 22.5*1.4 = 31.5 | **-29%** |
-| 7 | 16*1.6 = 25.6 | 22.5*1.6 = 36 | **-29%** |
-| 10 | 16*1.9 = 30.4 | 22.5*1.9 = 42.75 | **-29%** |
-| 15 | 16*2.4 = 38.4 | 22.5*2.4 = 54 | **-29%** |
-| 20 | 16*2.9 = 46.4 | 22.5*2.9 = 65.25 | **-29%** |
+| 5 | 22.4 | 31.5 | **-29%** |
+| 7 | 25.6 | 36 | **-29%** |
+| 10 | 30.4 | 42.75 | **-29%** |
+| 15 | 38.4 | 54 | **-29%** |
+| 20 | 46.4 | 65.25 | **-29%** |
 
-**Impact:** The sim underestimates gold income by ~29% across all laps. This means shop buying power is underestimated — actual progression should be somewhat faster than simulated, especially for shop-dependent builds. The relative progression curve shape (explosive early, plateauing late) remains accurate, but absolute lap numbers should be 5-15% higher with corrected gold.
+**Impact of the fix:** All progression numbers in this document now reflect corrected gold. Paladin benefited most (+6.1 laps at run 20), followed by Shadowblade (+4 laps), then Spellweaver (+2.4 laps).
 
 ### Enemy count per battle (Combat.cs lines 126-139):
 
@@ -353,7 +371,7 @@ Uses standard Combat.cs mechanics with dodge/counter/bleed/poison skills. No spe
 
 ## 9. Code Issues Found
 
-- **balance_sim.py gold formula bug:** Uses per-enemy gold (`K["gold"] * n`) instead of per-battle gold (`rng.Next(15, 31)`). Underestimates gold by ~29%.
+- **balance_sim.py gold formula bug:** ✅ **FIXED** — was using per-enemy gold (`K["gold"] * n`) instead of per-battle gold (`rng.Next(15, 31)`). Now matches game code.
 
 - **Shop.cs legendary odds:** `min(10, lap)%` per item (lap 1: 1%, lap 10: 10%), not the table recorded in items.md (0.5% / 2% / 3.5%). This means ~3-5 legendary offers in laps 1-20, but target was ~1.
 
@@ -371,7 +389,7 @@ The following are NOT modeled and may affect accuracy:
 
 | Gap | Impact |
 |---|---|
-| Gold per enemy reward | Assumed 8 gold/enemy; actual value unknown. Affects shop buying power. |
+| Gold reward | ✅ Verified and fixed — matches game code. |
 | Spellweaver battle effects | Partially modeled from skill text; may differ from actual implementation. |
 | Paladin battle effects | Partially modeled from skill text; may differ from actual implementation. |
 | Smithing | Not modeled — would add progression curve post-run 15. |
@@ -381,4 +399,7 @@ The following are NOT modeled and may affect accuracy:
 | Full chance event table | Simplified subset used; live code has more events. |
 | Player decision-making | Bot buys every upgrade it can afford; real players may optimize differently. |
 
-**Next step:** Review actual game code to fill these gaps, especially gold rewards and class-specific battle effects.
+**Remaining gaps to address for higher accuracy:**
+1. Class-specific battle effects (verify Spellweaver/Paladin partial classes against actual sim behavior)
+2. Treasure spaces, smithing, bounty, black market — these would extend progression past run 20
+3. Legendary item rarity tuning (Shop.cs uses min(10, lap)% vs intended 0.5/2/3.5% table)

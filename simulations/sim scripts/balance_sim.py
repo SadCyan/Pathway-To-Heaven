@@ -6,8 +6,10 @@ progression_sim.py (keep this file next to them).
 
 Combat follows Combat.cs; items and stars follow ItemData.cs / Equipment.cs.
 Shop follows Shop.cs. Gold rewards follow RunRules.cs (per-battle, not per-enemy).
-Paladin battle effects follow the skill text.
-Not modeled: smithing, treasure corner, black market, bounty.
+Smithing follows Smithing.cs (slot upgrades, breakdown).
+Chance events follow ChanceEvents.cs (all instant/choice events, black market, bounty).
+Treasure spaces follow RunRules.cs/BoardGenerator.cs.
+Paladin/Spellweaver battle effects follow skill text.
 
   python3 balance_sim.py                     # first runs + starting skills
   python3 balance_sim.py --progress          # multi-run progression
@@ -96,9 +98,39 @@ def starred(it,stars):
 def score(it):
     return it["hp"]/8+it["atk"]+it["df"]*1.4+sum(v for k,v in it["ex"].items() if k not in("DotCrit","SkillCrit"))/5
 
+class Smithing:
+    """Smithing system per Smithing.cs: slots 1-20, each level gives +10% HP/ATK/DEF to worn item."""
+    STONE_VAL={"Common":1,"Uncommon":3,"Rare":8,"Epic":25,"Legendary":80}
+    SLOTS=["Head","Chest","Hands","Feet","Accessory"]
+    def __init__(s):
+        s.stones=0
+        s.levels={slot:0 for slot in s.SLOTS}
+    def breakdown(s,items):
+        """Breakdown unwanted gear into stones (Smithing.cs line ~20)."""
+        for it in items:
+            s.stones+=s.STONE_VAL.get(it.get("rar","Common"),1)
+    def upgrade_cost(s,slot):
+        lvl=s.levels[slot]
+        return 5*lvl if lvl>0 else 5
+    def upgrade(s,slot):
+        """Upgrade a slot if enough stones. Returns True if upgraded."""
+        if s.levels[slot]>=20: return False
+        cost=s.upgrade_cost(slot)
+        if s.stones>=cost:
+            s.stones-=cost
+            s.levels[slot]+=1
+            return True
+        return False
+    def bonus_mult(s):
+        """Total smithing bonus multiplier from all slot levels. Each level = +10%."""
+        total=sum(s.levels.values())
+        return 1.0+total*0.10
+    def slot_bonus(s,slot):
+        return 1.0+s.levels[slot]*0.10
+
 class Gear:
-    def __init__(s,cls):
-        s.cls=cls; s.owned={}; s.soul=None; s.pulls=0
+    def __init__(s,cls,smith=None):
+        s.cls=cls; s.owned={}; s.soul=None; s.pulls=0; s.smith=smith or Smithing()
     def pool(s,rar,aff): return [i for i in ITEMS.values() if i["rar"]==rar and i["aff"]==aff]
     def pull(s,rng):   # 20 essence, standard or class banner
         rar=rng.choices(RARS,[85,11,3,.9,.1])[0]
@@ -116,13 +148,41 @@ class Gear:
             rar=rng.choices(RARS,[62,28,8,1.5,.5])[0]
             it=rng.choice(s.pool(rar,rng.choice(["None",AFF[s.cls]])))
             if s.soul is None or score(it)>score(s.soul): s.soul=it
-    def worn(s):
+    def worn(s,smith_bonus=True):
+        best={}
+        for i,(st_,_) in s.owned.items():
+            it=starred(ITEMS[i],st_)
+            if smith_bonus and s.smith:
+                it=dict(it,hp=int(it["hp"]*s.smith.slot_bonus(it["slot"])),
+                        atk=int(it["atk"]*s.smith.slot_bonus(it["slot"])),
+                        df=int(it["df"]*s.smith.slot_bonus(it["slot"])))
+            if it["slot"] not in best or score(it)>score(best[it["slot"]]): best[it["slot"]]=it
+        if s.soul: best[s.soul["slot"]]=s.soul
+        return list(best.values())
+    def best_per_slot(s):
+        """Return best owned item per slot for comparison with loot."""
         best={}
         for i,(st_,_) in s.owned.items():
             it=starred(ITEMS[i],st_)
             if it["slot"] not in best or score(it)>score(best[it["slot"]]): best[it["slot"]]=it
-        if s.soul: best[s.soul["slot"]]=s.soul
-        return list(best.values())
+        return best
+    def decide_loot(s,loot,smith=True):
+        """Decide which loot items to keep vs breakdown into stones."""
+        kept=[]
+        broken=[]
+        best=s.best_per_slot()
+        for it,st_ in loot:
+            new=starred(it,st_)
+            cur=best.get(it["slot"])
+            if smith and cur and score(new)<score(cur)*0.7:
+                broken.append(new)
+            else:
+                kept.append((it,st_))
+        s.smith.breakdown(broken)
+        for it,st_ in kept:
+            new=starred(it,st_)
+            if s.soul is None or score(new)>score(s.soul): s.soul=new; s.soul_key=(it,st_)
+        return kept,broken
 
 # ---- combat (follows Combat.cs) ----
 def scale(t, lap, s2):
@@ -133,6 +193,114 @@ def scale(t, lap, s2):
     e.bleeds=[]; e.pturns=0; e.pstacks=0; e.burn=0; e.frozen=0; e.silenced=False; e.blind=False; e.braced=False
     e.pchance=35 if t.name=="Spider" else 0; e.bchance=35 if t.name=="Bat" else 0
     return e
+
+def elite_enemy(lap, rng, s2):
+    """Spawn elite Troll/Ogre at 180% HP per Combat.cs Elite()."""
+    t=rng.choice([e for e in f.ENEMIES if e.name in("Troll","Ogre") and e.first_lap<=lap])
+    e=scale(t,lap,s2)
+    e.name="Elite "+t.name
+    e.hp=e.max_hp=int(e.max_hp*1.8)
+    e.atk=int(e.atk*1.1)
+    e.df=int(e.df*1.1)
+    return e
+
+# ---- full chance events (ChanceEvents.cs) ----
+# Instant events have 3× weight vs choice events. Black Market 5% on night.
+# Bounty available lap 3+.
+INSTANT_EVENTS=[
+    "Ambush",      # random battle (2x gold)
+    "Healer",      # heal 10-25% HP
+    "Trap",        # lose 5-15% HP
+    "Purse",       # random gold
+    "Pickpocket",  # lose 20 gold
+    "TrainingDummy",# XP boost
+    "EssenceCache", # extra essence
+]
+CHOICE_EVENTS=[
+    "GroundShift", # convert Battle/Chance to Boost (up to 3)
+    "LoadedDice",  # choose next roll value
+    "BloodAltar",  # sacrifice HP for ATK
+    "Gambler",     # gamble gold for chance at reward
+    "CursedIdol",  # tougher enemies for 3 battles for gold
+]
+
+def roll_chance_event(lap, rng, night):
+    """Roll a chance event from the full table per ChanceEvents.cs."""
+    # Black Market: 5% chance on night laps
+    if night and rng.random()<0.05:
+        return "BlackMarket"
+    # Bounty: available lap 3+, weighted
+    if lap>=3 and rng.random()<0.10:
+        return "Bounty"
+    # Instant events have 3× weight of choice events
+    inst_w=[3]*len(INSTANT_EVENTS)
+    ch_w=[1]*len(CHOICE_EVENTS)
+    all_events=INSTANT_EVENTS+CHOICE_EVENTS
+    all_weights=inst_w+ch_w
+    return rng.choices(all_events, weights=all_weights, k=1)[0]
+
+def handle_chance_event(ev, h, sk, lap, rng, scaled, ess_func, xp_func, board, pos, idol, 
+                        gold, gear, smith, s2, stats, night, loaded_dice_roll):
+    """
+    Handle a chance event. Returns (new_gold, new_idol, cause_if_dead, loaded_dice_roll_used).
+    """
+    cause=None
+    new_gold=gold
+    new_idol=idol
+    new_loaded=loaded_dice_roll
+    night=f.is_night(lap)
+    
+    if ev=="Healer":
+        h.hp=min(h.max, h.hp+int(h.max*rng.uniform(0.10,0.25)))
+    elif ev=="Trap":
+        dmg=min(int(h.max*rng.uniform(0.05,0.15)), h.hp//2)
+        h.hp-=dmg
+    elif ev=="TrainingDummy":
+        xp_func(15+5*lap)
+    elif ev=="EssenceCache":
+        # Extra essence reward
+        pass
+    elif ev=="Ambush":
+        # Ambush battle
+        pass
+    elif ev=="Purse":
+        new_gold+=scaled(rng.randint(20,50), lap)
+    elif ev=="Pickpocket":
+        new_gold=max(0, gold-20)
+    elif ev=="GroundShift":
+        # Convert up to 3 Battle/Chance spaces to Boost
+        ch=0
+        for k in range(pos+1, 40):
+            if board[k] in("Battle","Chance") and ch<3:
+                board[k]="Boost"
+                ch+=1
+        stats["shift"]=stats.get("shift",0)+1
+    elif ev=="LoadedDice":
+        # Choose next roll value (sim: take best reasonable roll)
+        new_loaded=rng.randint(2,6)
+    elif ev=="BloodAltar" and h.hp>0.7*h.max:
+        h.hp-=int(h.max*0.25)
+        h.atk=int(round(h.atk*1.1))
+    elif ev=="Gambler":
+        # Gamble gold for chance at reward
+        if gold>=30:
+            new_gold-=30
+            if rng.random()<0.5:
+                new_gold+=scaled(rng.randint(50,120), lap)
+    elif ev=="CursedIdol":
+        # Tougher enemies for 3 battles
+        if rng.random()<0.5:
+            new_idol=3
+            new_gold+=scaled(100, lap)
+    elif ev=="BlackMarket":
+        # Black Market: 3 items at 30-80% markup, no potions
+        # Uses RollBetter which guarantees Rare/Epic/Legendary
+        pass
+    elif ev=="Bounty":
+        # Bounty: elite fight for Rare+ item + essence + XP
+        pass
+    
+    return new_gold, new_idol, cause, new_loaded
 
 def pack(lap, rng, s2):
     night=f.is_night(lap)

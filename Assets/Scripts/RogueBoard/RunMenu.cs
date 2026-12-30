@@ -254,6 +254,7 @@ namespace RogueBoard
         {
             CloseTooltip();
             SetPaused(false);
+            SetCombatFocus(false);
             buffs?.Show(null);
             foreach (var open in new[] { shopPopup, boostPopup, skillPopup, eventPopup, statsPopup, dropdown,
                 settings, confirmPopup })

@@ -12,7 +12,8 @@ namespace RogueBoard
         const int Height = 256;
 
         readonly RawImage[] layers = new RawImage[3];
-        readonly Image sky, orb;
+        readonly Image sky, orb, groundFill;
+        float groundExtension = 0f;
         readonly RectTransform orbRect;
         readonly Texture2D[] forest = new Texture2D[3], rocky = new Texture2D[3];
         int visualZone = -1;
@@ -28,6 +29,13 @@ namespace RogueBoard
             orbRect = UIFactory.Rect(frame, "Sun", new Vector2(0.85f, 1f), new Vector2(0, -20), new Vector2(70, 70));
             orb = UIFactory.Ensure<Image>(orbRect);
             UIFactory.RoundedImage(orbRect, new Color(1f, 0.9f, 0.4f));
+            var groundRect = UIFactory.Rect(frame, "GroundFill", Vector2.zero, Vector2.zero, Vector2.zero);
+            groundRect.anchorMin = Vector2.zero;
+            groundRect.anchorMax = new Vector2(1f, 0f);
+            groundRect.pivot = new Vector2(0.5f, 0f);
+            groundRect.sizeDelta = new Vector2(0f, 0f);
+            groundFill = UIFactory.Ensure<Image>(groundRect);
+            groundFill.raycastTarget = false;
             for (int i = 0; i < layers.Length; i++) layers[i] = Layer(frame, i);
             SetWorld(0, false);
         }
@@ -121,6 +129,25 @@ namespace RogueBoard
                     layers[i].texture = rocky[i];
                     layers[i].color = isNight ? new Color(0.42f, 0.48f, 0.68f) : Color.white;
                 }
+            }
+            if (groundFill != null)
+            {
+                Color baseGround = visual == 0 ? new Color(0.18f, 0.4f, 0.22f) : new Color(0.22f, 0.24f, 0.25f);
+                groundFill.color = isNight
+                    ? (visual == 0 ? baseGround * new Color(0.42f, 0.48f, 0.7f, 1f) : baseGround * new Color(0.42f, 0.48f, 0.68f, 1f))
+                    : baseGround;
+            }
+        }
+
+        public void SetGroundExtension(float pixels)
+        {
+            groundExtension = Mathf.Max(0f, pixels);
+            if (groundFill != null)
+                groundFill.rectTransform.sizeDelta = new Vector2(0f, groundExtension);
+            for (int i = 0; i < layers.Length; i++)
+            {
+                if (layers[i] != null)
+                    layers[i].rectTransform.anchoredPosition = new Vector2(0f, groundExtension);
             }
         }
 

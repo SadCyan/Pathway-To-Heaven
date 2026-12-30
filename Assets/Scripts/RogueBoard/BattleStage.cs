@@ -24,7 +24,19 @@ namespace RogueBoard
         static readonly Color EnemyColor = new Color(0.85f, 0.12f, 0.15f);
 
         readonly RectTransform frame;
+        readonly RectTransform stageRoot;
+        readonly RectTransform enemyBarPanel;
+        readonly CanvasGroup enemyBarPanelGroup;
         readonly Image hero;
+        float combatZoom = 1f;
+        float combatZoomTarget = 1f;
+        float combatFocusOffsetX = 0f;
+        float combatFocusOffsetXTarget = 0f;
+        float groundLift = 0f;
+        float combatZoomSpeed = 4.5f;
+        const float ZoomPadLeft = 40f;
+        const float ZoomPadRight = 48f;
+        const float MaxZoom = 1.6f;
         bool nightVariant;
         readonly List<Image> enemies = new List<Image>();
         readonly List<EnemyBar> enemyBars = new List<EnemyBar>();   // parallel to enemies
@@ -60,12 +72,40 @@ namespace RogueBoard
         public BattleStage(RectTransform frame)
         {
             this.frame = frame;
+            // Remove any stale "Hero" left directly under the baked Landscape frame
+            // so only the zoomed Hero inside StageRoot is ever rendered.
+            var staleHero = frame.Find("Hero");
+            if (staleHero != null)
+            {
+                if (Application.isPlaying) UnityEngine.Object.Destroy(staleHero.gameObject);
+                else UnityEngine.Object.DestroyImmediate(staleHero.gameObject);
+            }
+
+            stageRoot = UIFactory.Rect(frame, "StageRoot", Vector2.zero, Vector2.zero, Vector2.zero);
+            stageRoot.anchorMin = Vector2.zero;
+            stageRoot.anchorMax = Vector2.zero;
+            stageRoot.pivot = Vector2.zero;
+            stageRoot.anchoredPosition = Vector2.zero;
+
+            // Dedicated JRPG-style enemy status panel: right-justified, max 60% width
+            // (leaves at least 40% open space on the left near the player character).
+            enemyBarPanel = UIFactory.Rect(frame, "EnemyBarPanel", new Vector2(1f, 0f), Vector2.zero, Vector2.zero);
+            enemyBarPanel.anchorMin = new Vector2(0.4f, 0f);
+            enemyBarPanel.anchorMax = new Vector2(1f, 1f);
+            enemyBarPanel.pivot = new Vector2(1f, 0f);
+            enemyBarPanel.offsetMin = new Vector2(16f, 16f);
+            enemyBarPanel.offsetMax = new Vector2(-16f, 0f);
+            enemyBarPanelGroup = UIFactory.Ensure<CanvasGroup>(enemyBarPanel);
+            enemyBarPanelGroup.alpha = 0f;
+            enemyBarPanelGroup.interactable = false;
+            enemyBarPanelGroup.blocksRaycasts = false;
+
             hero = Actor("Hero", HeroColor, HeroX);
         }
 
         Image Actor(string name, Color color, float x)
         {
-            var rect = UIFactory.Rect(frame, name, Vector2.zero, Vector2.zero, new Vector2(Size, Size));
+            var rect = UIFactory.Rect(stageRoot, name, Vector2.zero, Vector2.zero, new Vector2(Size, Size));
             rect.pivot = new Vector2(0.5f, 0f);
             rect.anchoredPosition = new Vector2(x, Ground);
             var image = UIFactory.Ensure<Image>(rect);
@@ -164,6 +204,81 @@ namespace RogueBoard
             return x;
         }
 
+        // Computes a camera zoom and horizontal pan so the hero on the left and the last enemy
+        // on the right fill the frame width with comfortable padding.
+        public void SetCombatZoom(bool active)
+        {
+            if (!active || enemies.Count == 0 || frame.rect.width <= 1f)
+            {
+                combatZoomTarget = 1f;
+                combatFocusOffsetXTarget = 0f;
+                return;
+            }
+
+            float leftEdge = HeroX - Width(hero) * 0.5f - ZoomPadLeft;
+            int lastIdx = enemies.Count - 1;
+            float rightEdge = EnemyX(lastIdx) + Width(enemies[lastIdx]) * 0.5f + ZoomPadRight;
+            float span = Mathf.Max(1f, rightEdge - leftEdge);
+            float viewWidth = frame.rect.width;
+
+            // Scale so [leftEdge, rightEdge] fits inside viewWidth with padding, without exceeding MaxZoom.
+            float zoom = Mathf.Clamp(viewWidth / span, 1f, MaxZoom);
+
+            // Always anchor the hero's left edge comfortably on the left side of the screen
+            // instead of centering a narrow 1-enemy span.
+            combatZoomTarget = zoom;
+            float leftMargin = Mathf.Min(ZoomPadLeft, (viewWidth - span * zoom) * 0.15f);
+            if (viewWidth - span * zoom <= 0f) leftMargin = 0f;
+            combatFocusOffsetXTarget = leftMargin - leftEdge * zoom;
+        }
+
+        // Lifts the actors upward so 40% of the newly expanded landscape height is ground below them
+        // and 60% is sky above them.
+        public void SetGroundLift(float pixels)
+        {
+            groundLift = Mathf.Max(0f, pixels);
+            UpdateEnemyBarPanelAnchor();
+        }
+
+        public void SetEnemyBarsVisible(bool visible)
+        {
+            if (enemyBarPanelGroup == null) return;
+            enemyBarPanelGroup.alpha = visible ? 1f : 0f;
+            enemyBarPanelGroup.interactable = visible;
+            enemyBarPanelGroup.blocksRaycasts = visible;
+        }
+
+        void UpdateEnemyBarPanelAnchor()
+        {
+            if (enemyBarPanel == null || frame.rect.height <= 1f) return;
+            // Top of the ground sits at y = groundLift inside frame; place the panel top 2% below that.
+            float panelTopY = groundLift * 0.98f;
+            float topInset = Mathf.Max(0f, frame.rect.height - panelTopY);
+            enemyBarPanel.offsetMin = new Vector2(16f, 16f);
+            enemyBarPanel.offsetMax = new Vector2(-16f, -topInset);
+        }
+
+        public void ResetZoomImmediate()
+        {
+            combatZoom = combatZoomTarget = 1f;
+            combatFocusOffsetX = combatFocusOffsetXTarget = 0f;
+            groundLift = 0f;
+            SetEnemyBarsVisible(false);
+            stageRoot.localScale = Vector3.one;
+            stageRoot.anchoredPosition = Vector2.zero;
+        }
+
+        void TickZoom(float deltaTime)
+        {
+            float step = Mathf.Clamp01(deltaTime * combatZoomSpeed);
+            combatZoom = Mathf.Lerp(combatZoom, combatZoomTarget, step);
+            combatFocusOffsetX = Mathf.Lerp(combatFocusOffsetX, combatFocusOffsetXTarget, step);
+            if (Mathf.Abs(combatZoom - combatZoomTarget) < 0.002f) combatZoom = combatZoomTarget;
+            if (Mathf.Abs(combatFocusOffsetX - combatFocusOffsetXTarget) < 0.2f) combatFocusOffsetX = combatFocusOffsetXTarget;
+            stageRoot.localScale = new Vector3(combatZoom, combatZoom, 1f);
+            stageRoot.anchoredPosition = new Vector2(combatFocusOffsetX, groundLift);
+        }
+
         // Shrinks a character that would poke out of the top on a short screen.
         void FitToFrame(Image actor)
         {
@@ -187,6 +302,7 @@ namespace RogueBoard
             TickSparks(real);
             TickHealing(real);
             TickEnemyBars(Time.deltaTime);
+            TickZoom(real);
             if (walking) Place(hero, HeroX, Step());
             else if (wasWalking) Place(hero, HeroX, 0f);
             wasWalking = walking;
@@ -209,7 +325,7 @@ namespace RogueBoard
             }
             float y = Mathf.Min(Ground + height + 4f, frame.rect.height - PopupBox);
             bool healing = word.StartsWith("+");
-            var text = UIFactory.Label(frame, Vector2.zero, new Vector2(x, y), new Vector2(260, PopupBox),
+            var text = UIFactory.Label(stageRoot, Vector2.zero, new Vector2(x, y), new Vector2(260, PopupBox),
                 damage ? (crit ? 46 : 32) : healing ? 32 : 28);
             text.rectTransform.pivot = new Vector2(0.5f, 0f);
             text.fontStyle = FontStyle.Bold;
@@ -245,7 +361,7 @@ namespace RogueBoard
             healGlowAge = 0f;
             if (healGroundGlow == null)
             {
-                var rect = UIFactory.Rect(frame, "Basic Healing Ground Glow", Vector2.zero,
+                var rect = UIFactory.Rect(stageRoot, "Basic Healing Ground Glow", Vector2.zero,
                     new Vector2(hero.rectTransform.anchoredPosition.x, Ground + 1f), new Vector2(66f, 18f));
                 rect.pivot = new Vector2(0.5f, 0.5f);
                 healGroundGlow = rect.gameObject.AddComponent<Image>();
@@ -266,7 +382,7 @@ namespace RogueBoard
                 float side = UnityEngine.Random.Range(-1f, 1f);
                 float x = hero.rectTransform.anchoredPosition.x + side * UnityEngine.Random.Range(12f, 30f);
                 float y = Ground + UnityEngine.Random.Range(12f, Mathf.Max(18f, Height(hero) * 0.72f));
-                var rect = UIFactory.Rect(frame, "Basic Healing Orb", Vector2.zero,
+                var rect = UIFactory.Rect(stageRoot, "Basic Healing Orb", Vector2.zero,
                     new Vector2(x, y), new Vector2(size, size));
                 rect.pivot = new Vector2(0.5f, 0.5f);
                 var image = rect.gameObject.AddComponent<Image>();
@@ -381,7 +497,7 @@ namespace RogueBoard
             {
                 float angle = i * 360f / Rays + 12f;
                 var direction = (Vector2)(Quaternion.Euler(0, 0, angle) * Vector3.right);
-                var rect = UIFactory.Rect(frame, "Spark", Vector2.zero,
+                var rect = UIFactory.Rect(stageRoot, "Spark", Vector2.zero,
                     new Vector2(x, Ground + height / 2f) + direction * 18f, new Vector2(22, 6));
                 rect.pivot = new Vector2(0.5f, 0.5f);
                 rect.localRotation = Quaternion.Euler(0, 0, angle);
@@ -418,24 +534,19 @@ namespace RogueBoard
         // Bars use game time, so they freeze with the rest of the fight.
         void TickEnemyBars(float deltaTime)
         {
-            float bossWidth = frame.rect.width * 0.5f;
+            const float SlotGap = 8f;
             for (int i = 0; i < enemyBars.Count; i++)
             {
                 var bar = enemyBars[i];
                 if (bar.Gone)
                 {
-                    bar.rect.gameObject.SetActive(false);   // stays in the list so indexes still line up
+                    bar.rect.gameObject.SetActive(false);   // stays in the list so dedicated slots don't shift
                     continue;
                 }
-                if (bar.boss)
-                {
-                    bar.SetWidth(bossWidth);
-                    bar.rect.anchoredPosition = new Vector2(-16f, -16f);
-                }
-                else if (i < enemies.Count)
-                {
-                    bar.rect.anchoredPosition = new Vector2(enemies[i].rectTransform.anchoredPosition.x, Ground - 1f);
-                }
+                bar.rect.anchorMin = new Vector2(0f, 1f);
+                bar.rect.anchorMax = new Vector2(1f, 1f);
+                bar.rect.pivot = new Vector2(0.5f, 1f);
+                bar.rect.anchoredPosition = new Vector2(0f, -i * (EnemyBar.RowHeight + SlotGap));
                 bar.Tick(deltaTime);
             }
         }
@@ -463,6 +574,7 @@ namespace RogueBoard
             Rotate(hero, 0f);
             hero.color = HeroColor;
             Place(hero, HeroX, 0f);
+            SetCombatZoom(false);
         }
 
         public void SpawnEnemies(List<string> names)
@@ -474,8 +586,9 @@ namespace RogueBoard
                 FitToFrame(actor);
                 enemies.Add(actor);
                 bool boss = name == Combat.BossName;
-                enemyBars.Add(new EnemyBar(frame, boss, boss ? frame.rect.width * 0.5f : EnemyBar.GroundWidth));
+                enemyBars.Add(new EnemyBar(enemyBarPanel, name, boss));
             }
+            if (enemyBarPanel != null) enemyBarPanel.SetAsLastSibling();
             Approach(0f);
         }
 
