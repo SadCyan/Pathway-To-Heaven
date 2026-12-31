@@ -1,0 +1,527 @@
+# Unity Tier 2–3 Skills Implementation — Session Handoff
+
+## 1. Project objective
+
+Implement the complete Tier 2 and Tier 3 skill sets for the three classes:
+
+- Shadowblade
+- Spellweaver
+- Paladin
+
+The implementation must follow the three class design documents exactly. Those documents are the source of truth for skill names, descriptions, values, triggers, prerequisites, interactions, and behavior.
+
+The original implementation prompt is `implement-tier-2-3-skills-prompt.md`.
+
+### Required scope
+
+| Class | Tier 2 | Tier 3 | Total |
+|---|---:|---:|---:|
+| Shadowblade | 20 | 10 | 30 |
+| Spellweaver | 20 | 11 | 31 |
+| Paladin | 20 | 11 | 31 |
+| **Total** | **60** | **32** | **92** |
+
+Each skill should have two ranks (R1/R2), unless its design document explicitly specifies otherwise.
+
+For each class, Tier 2 consists of:
+- 10 skills forming five mutually exclusive choice pairs.
+- 10 additional non-choice skills.
+
+Do not add modifiers or upgrades to Tier 2 or Tier 3 skills.
+
+Preserve existing Tier 1 skills, modifiers, offers, and saved runs. No save-schema migration should be necessary.
+
+---
+
+## 2. Required source files
+
+### Design documents — read completely
+
+These are authoritative. Do not modify them.
+
+- `Assets/Scripts/Design/third-wave-stages/shadowblade-tier-2-3.md`
+- `Assets/Scripts/Design/third-wave-stages/spellweaver-tier-2-3.md`
+- `Assets/Scripts/Design/third-wave-stages/paladin-tier-2-3.md`
+
+Also read the existing class behavior documents:
+
+- `Assets/Scripts/Design/classes.md`
+- `Assets/Scripts/Design/PaladinClass.md`
+
+### Implementation files — inspect before editing
+
+- `Assets/Scripts/RogueBoard/Skills.cs` — definitions, prerequisites, offers, modifiers.
+- `Assets/Scripts/RogueBoard/Combat.cs` — combat flow, attacks, DoT, dodge/counter, shields, shared hooks.
+- `Assets/Scripts/RogueBoard/SpellweaverBattle.cs` — Arcane stacks, shields, spells, Telekinesis.
+- `Assets/Scripts/RogueBoard/PaladinBattle.cs` — barriers, healing, Consecration, Retribution.
+- `Assets/Scripts/RogueBoard/HeroPower.cs` — combat stats, caps, SkillProc.
+- `Assets/Scripts/RogueBoard/EffectsRegistry.cs` — status icons and combat snapshots.
+- `Assets/Scripts/RogueBoard/SkillTreeScreen.cs` — skill tier and prerequisite display.
+
+If additional partial `Battle` classes or relevant files exist, inspect them too. Follow the existing architecture rather than duplicating systems.
+
+---
+
+## 3. Current known implementation state
+
+The previous session began modifying `Skills.cs`, but did not finish the feature or deliver a verified set of changed files.
+
+The following changes were reported as applied in the temporary working copy:
+
+1. Added `public string[] excludes;` to `SkillDef`.
+2. Added exclusion checking to `CanLearn` through `IsExcludedByOwnedSkill(run, skill)`.
+3. Added an exclusion explanation to `LockReason`, in the form `Excluded by [skill name]`.
+4. Added helper methods:
+   - `IsExcludedByOwnedSkill(RunData, SkillDef)`
+   - `ExcludedByName(RunData, SkillDef)`
+   - `CleanOffers(RunData, List<string>)`
+5. Added offer cleanup calls around offer refill/roll operations.
+
+**Important:** These edits were made in a temporary working directory. Their persistence and presence in the files available to the current session have not been verified. Do not assume they are present. Inspect `Skills.cs` first and reapply or correct the changes as necessary.
+
+No complete implementation of the 92 skills was confirmed. No final package of changed files was produced. No successful Unity compile was confirmed.
+
+### Known Spellweaver choice pairs
+
+The earlier session identified these pairs in the Spellweaver design:
+
+1. Conflagration ↔ Icicle
+2. Flashpoint ↔ Hypothermia
+3. Arcane Ritual ↔ Simulacrum
+4. Mana Burn ↔ Focused Casting
+5. Event Horizon ↔ Spellbreak
+
+Some identified Tier 3 prerequisites and exclusions:
+
+- Cinderstorm requires Conflagration and is blocked by Icicle.
+- Meteor Fall requires Flashpoint and is blocked by Hypothermia.
+- Elemental Harmony requires Prismatic Infusion.
+- Mimicry requires Simulacrum and is blocked by Arcane Ritual.
+
+These are useful orientation notes, not a substitute for reading the full Spellweaver design document. Verify every prerequisite and exclusion against that document.
+
+---
+
+## 4. First task: inspect and establish the real starting state
+
+Before writing code:
+
+1. Locate the project files available in the current session.
+2. Read all three Tier 2–3 design documents completely.
+3. Read the original implementation prompt completely.
+4. Inspect the implementation files listed above.
+5. Check whether the partial `Skills.cs` changes already exist.
+6. Check whether any Tier 2 or Tier 3 definitions have already been added.
+7. Check whether any new partial classes or status entries have already been created.
+8. Identify the actual current implementation state and record it before proceeding.
+
+Do not overwrite existing work blindly. Avoid duplicate IDs, duplicate definitions, duplicate hooks, or duplicate state fields.
+
+If the source project is not available in the new session, ask for the project archive or the necessary files. Do not fabricate implementation details from the design-document filenames.
+
+---
+
+## 5. Implementation plan
+
+### Phase A — Skill data model and unlock logic
+
+Primary file: `Skills.cs`
+
+Implement all 92 skill definitions.
+
+For every skill:
+
+- Add a stable snake_case ID constant.
+- Add its `SkillDef` to `Skills.All`.
+- Set the correct `name`, `classId`, and `tier`.
+- Set the exact R1 and R2 values from the corresponding design document.
+- Set the correct description and ensure its format placeholders match the supplied numbers.
+- Set `trigger` only when the skill has an actual trigger-chance value.
+- Leave deterministic and round-based triggers at `-1`.
+- Keep `modifies == null`.
+- Set the correct prerequisites.
+
+#### Tier 2 prerequisites
+
+Each Tier 2 skill must require its named Tier 1 anchor to be maxed.
+
+The prerequisite must also honor the existing requirement that all modifiers/upgrades associated with that anchor are owned at rank 1 or higher.
+
+#### Tier 3 prerequisites
+
+There are two types:
+
+**Anchored Tier 3 skills**
+
+Use the exact Tier 2 prerequisite specified in the class document's Tier 3 gating summary:
+
+- Shadowblade: 6 anchored Tier 3 skills.
+- Spellweaver: 4 anchored Tier 3 skills.
+- Paladin: 5 anchored Tier 3 skills.
+
+Use `requiresMaxed = new[] { namedTier2Id }` for these skills.
+
+Also ensure the chosen branch is respected: if the player owns a mutually exclusive partner that excludes the required anchor, the Tier 3 skill must remain locked.
+
+**Generic Tier 3 skills**
+
+Leave `requiresMaxed` null or empty. The existing generic Tier 3 fallback should require any maxed Tier 2 skill with all its upgrades owned.
+
+Do not invent additional prerequisite anchors.
+
+#### Choice-node mutual exclusion
+
+Extend `SkillDef` with an exclusion field such as `excludes`.
+
+Required behavior:
+
+- Owning one choice skill prevents learning its partner.
+- `CanLearn` must reject the excluded partner.
+- `LockReason` must identify the owned skill responsible for the exclusion.
+- `IsOfferEligible` must reject excluded skills.
+- `RollOffers`, `RollBossOffers`, and `RefillOffers` must all honor the exclusion.
+- If a player learns one choice skill while its partner is already in pending offers, remove the now-ineligible partner and refill the slot using the existing offer rules.
+- An excluded skill must not reappear in a later offer.
+
+Test exclusions against both pending and newly generated offers.
+
+#### Skill tree display
+
+Update `SkillTreeScreen` as needed so it displays:
+
+- Skill tier.
+- Prerequisite/lock reason.
+- Choice exclusion information.
+
+Make sure the display does not throw null-reference exceptions when a skill is locked, excluded, or missing optional information.
+
+---
+
+### Phase B — Shadowblade combat implementation
+
+Primary location: `Combat.cs` or a new `ShadowbladeBattle.cs` partial.
+
+Implement all 20 Tier 2 and 10 Tier 3 Shadowblade skills.
+
+Before implementing, extract a checklist from the Shadowblade design document containing every:
+
+- Trigger.
+- State variable.
+- Duration.
+- Stack limit.
+- Refresh or stacking rule.
+- Damage or healing effect.
+- Targeting rule.
+- Prerequisite interaction.
+- Once-per-round or once-per-battle condition.
+- Combo interaction.
+
+Use the existing combat paths wherever possible:
+
+- `Damage`
+- `OverTime`
+- `Heal`
+- `AddShield`
+- `AddShieldAmount`
+- `GainStacks` / `SpendStacks`
+- `Proc` / `SkillRoll`
+- `CanStop`
+- `Area`
+- Existing crit and defense calculations.
+
+Add per-enemy state to `Enemy` where needed for marks, defense reduction, stacks, or other enemy-specific effects.
+
+Avoid static mutable combat state. All battle state should belong to the relevant `Battle` instance.
+
+Make sure attack counters, repeats, shadows, splash damage, and other extra attacks do not recursively trigger the same effects unless the design explicitly permits it.
+
+---
+
+### Phase C — Spellweaver combat implementation
+
+Primary location: `SpellweaverBattle.cs` or a new `SpellweaverTier23.cs` partial.
+
+Implement all 20 Tier 2 and 11 Tier 3 Spellweaver skills.
+
+Extract the complete mechanic checklist from the Spellweaver design document before coding.
+
+Pay particular attention to:
+
+- Arcane stack generation and spending.
+- Stack retention rules.
+- Mana Font and Arcane Singularity.
+- `GainStacks` and `SpendStacks`.
+- Fireball, Chain Lightning, and Frost Nova spell hooks.
+- Shield gain, absorption, and break behavior.
+- Chilled and Shocked states.
+- Mana Burn.
+- Burning and elemental marks.
+- Harmony and Mimicry.
+- Free casts, echoes, and spell repeats.
+- Choice-pair interactions and Tier 3 branch prerequisites.
+
+The design document defines what counts as a spell. Follow its definition rather than treating every attack or effect as a spell.
+
+Do not allow echoes, repeats, or free casts to recursively trigger the same effects unless explicitly specified.
+
+Reset battle-specific Spellweaver state at the correct battle lifecycle points.
+
+---
+
+### Phase D — Paladin combat implementation
+
+Primary location: `PaladinBattle.cs` or a new `PaladinTier23.cs` partial.
+
+Implement all 20 Tier 2 and 11 Tier 3 Paladin skills.
+
+Extract the complete mechanic checklist from the Paladin design document before coding.
+
+Pay particular attention to:
+
+- Barrier and shield interactions.
+- Healing and overhealing.
+- Consecration and Retribution interactions.
+- Dawnburn.
+- Guilty.
+- Vengeful.
+- Zeal.
+- Penance.
+- Radiance.
+- Charge.
+- Trance.
+- Crusade.
+- Momentum.
+- Echoes.
+- Contract.
+- Any per-round, per-battle, or per-enemy state specified by the document.
+
+Use `Battle.Heal` for healing and overheal effects so the existing healing system and any relevant hooks remain consistent.
+
+Reset new Paladin battle state at the appropriate lifecycle points, including `PaladinReset` where applicable.
+
+Do not bypass existing boss control immunity or execution rules unless a skill explicitly requires it.
+
+---
+
+### Phase E — Shared hooks and status display
+
+Relevant files:
+
+- `Combat.cs`
+- `SpellweaverBattle.cs`
+- `PaladinBattle.cs`
+- `EffectsRegistry.cs`
+- `HeroPower.cs`
+
+Add hooks at the correct point in the combat lifecycle.
+
+The implementation prompt specifically calls out:
+
+- Battle start.
+- Round start.
+- Hero attack/swing.
+- Landed hit.
+- Miss, dodge, and counter.
+- Critical hit.
+- Spell cast and spell trigger.
+- Shield gain, absorption, and break.
+- Heal and overheal.
+- Health damage.
+- Control application and expiration.
+- DoT tick.
+- Enemy death.
+- Lethal damage.
+- End of round.
+
+Use the wording in each design document to determine exactly which event should trigger a skill.
+
+#### Skill Proc rules
+
+- Preserve the existing SkillProc cap of +50%.
+- Only use `Proc` / `SkillRoll` for effects with an explicit chance-based trigger.
+- Deterministic effects such as “every Nth attack” must not use SkillProc.
+- Repeated attacks and secondary effects must not accidentally trigger a skill multiple times.
+
+#### Shield rules
+
+Preserve the existing shared shield behavior:
+
+- A barrier absorbs at most 75% of each landed incoming hit.
+- At least 25% of the hit must reach health.
+- Respect Shield Power.
+- Respect the existing shield cap of 2× maximum HP.
+
+Do not implement individual skill-specific shield paths that bypass the shared rules.
+
+#### Boss rules
+
+- Bosses ignore execution and instant-kill effects.
+- Respect existing stun, freeze, and push immunity through `CanStop` / `LostTurn`.
+- Do not bypass immunity unless the design explicitly specifies an exception.
+
+#### Status registry
+
+Extend `EffectsRegistry` with all newly visible statuses and tokens.
+
+The implementation prompt specifically mentions examples including:
+
+- Chilled
+- Shocked
+- Mana Burn
+- Burning
+- Elemental Marks
+- Harmony
+- Mimicry
+- Guilty
+- Dawnburn
+- Vengeful
+- Zeal
+- Penance
+- Radiance
+- Charge
+- Trance
+- Crusade
+- Momentum
+- Echoes
+- Contract
+
+Some existing statuses, such as Bleed and Poison, may already be represented. Reuse existing entries when appropriate rather than duplicating them.
+
+Update:
+
+- `ForEnemy`
+- `SnapshotHero`
+
+Follow the existing glyph and placeholder-color conventions.
+
+Do not add icon information to saved data. Active effects should be reflected through the existing snapshot/display system.
+
+---
+
+## 6. Shared implementation constraints
+
+These rules apply across all three classes.
+
+1. **No static mutable battle state.** Store state on the existing `Battle` partial classes or the appropriate enemy instance.
+2. **Use shared combat methods.** Do not duplicate damage, healing, shield, stack, or mitigation logic.
+3. **Avoid recursive triggers.** Extra attacks, echoes, explosions, splash, shadows, and free casts must not create unintended trigger loops.
+4. **Respect timing.** Round-start, end-of-round, attack, and battle-start effects must execute in the correct phase.
+5. **Respect durations.** Follow exact duration, refresh, and stacking rules from the design documents.
+6. **Respect persistence.** Effects described as lasting for the fight must not expire at the end of a round.
+7. **Reset state correctly.** New state must be cleared at battle start/end and through class-specific reset methods.
+8. **Preserve Tier 1 behavior.** New hooks must not silently change existing Tier 1 mechanics.
+9. **Avoid null-reference assumptions.** Tier 2/Tier 3 skills must work even when the player does not own every thematic base skill. Follow any fallback behavior specified in the design documents.
+10. **Add concise combat logs and popup/Strike data** where the existing systems expect them.
+
+---
+
+## 7. Recommended verification sequence
+
+Run these checks after implementation.
+
+### Skill definitions
+
+- [ ] Exactly 92 new skills.
+- [ ] Exactly 60 Tier 2 skills.
+- [ ] Exactly 32 Tier 3 skills.
+- [ ] Shadowblade has 20 Tier 2 and 10 Tier 3.
+- [ ] Spellweaver has 20 Tier 2 and 11 Tier 3.
+- [ ] Paladin has 20 Tier 2 and 11 Tier 3.
+- [ ] All IDs are unique.
+- [ ] All definitions have the correct class and tier.
+- [ ] Every skill has the correct two rank values.
+- [ ] Description placeholders match their numeric arguments.
+- [ ] Trigger chance is only set for real chance-based triggers.
+- [ ] No new Tier 2/Tier 3 skill has modifiers.
+
+### Unlocking and offers
+
+- [ ] Tier 2 requires the correct maxed Tier 1 anchor.
+- [ ] Tier 2 also respects the anchor's modifier ownership requirements.
+- [ ] Generic Tier 3 requires any eligible maxed Tier 2 skill and its upgrades.
+- [ ] Anchored Tier 3 requires its exact named Tier 2 skill.
+- [ ] Anchored Tier 3 is blocked when its anchor is excluded by an owned choice partner.
+- [ ] All five choice pairs per class are mutually exclusive.
+- [ ] Owning one choice removes the other from pending offers.
+- [ ] RollOffers, RollBossOffers, and RefillOffers all filter excluded skills.
+- [ ] Excluded skills cannot reappear in later offers.
+- [ ] Lock reasons correctly identify the skill causing the exclusion.
+
+### Combat behavior
+
+- [ ] Every skill's R1 and R2 behavior matches its design document.
+- [ ] Trigger timing is correct.
+- [ ] Durations and stack caps are correct.
+- [ ] Refresh-versus-stack behavior is correct.
+- [ ] Per-round and per-battle flags reset correctly.
+- [ ] Healing and overhealing use the shared healing path.
+- [ ] Shield absorption respects the 75/25 rule and 2× max-HP cap.
+- [ ] SkillProc cap remains unchanged.
+- [ ] Deterministic triggers do not use SkillProc.
+- [ ] Repeats and secondary effects do not cause unintended recursion.
+- [ ] Boss control immunity and execution protection remain intact.
+- [ ] No null references occur when a new skill is used without its thematic base skills.
+
+### UI and logs
+
+- [ ] All new visible effects appear in the appropriate status displays.
+- [ ] Enemy effects are represented in `ForEnemy`.
+- [ ] Hero effects are represented in `SnapshotHero`.
+- [ ] Combat logs describe important triggers and effects.
+- [ ] Skill tree lock and exclusion information displays correctly.
+- [ ] No UI null-reference errors occur when viewing locked or excluded skills.
+
+### Build and regression checks
+
+- [ ] Unity compiles without new errors.
+- [ ] No new warnings are introduced unnecessarily.
+- [ ] Existing Tier 1 behavior still works.
+- [ ] Existing saved runs still load.
+- [ ] New battle state does not leak into subsequent battles.
+- [ ] No duplicate skill IDs or duplicate status registrations exist.
+
+---
+
+## 8. Suggested work order
+
+Follow this order to keep the implementation manageable:
+
+1. Inspect the current project and verify the partial `Skills.cs` changes.
+2. Read the three class design documents and make detailed per-class mechanic checklists.
+3. Finish the data model, all 92 definitions, choice exclusions, prerequisites, and offer cleanup.
+4. Implement Shadowblade.
+5. Implement Spellweaver.
+6. Implement Paladin.
+7. Add shared hooks and status registry integration.
+8. Update the skill tree display.
+9. Run static checks for IDs, counts, prerequisites, and missing references.
+10. Compile and test in Unity.
+11. Fix regressions and verify existing Tier 1 behavior.
+12. Package only the individual changed or newly created files under `Assets/`.
+
+Do not package the entire Assets folder.
+
+---
+
+## 9. Final delivery requirements
+
+When implementation is complete:
+
+- Provide only the individual changed or newly created `Assets` files.
+- Do not include unchanged project files.
+- Do not include a full Assets-folder archive.
+- List every changed and newly created file.
+- Report whether Unity compilation was actually performed.
+- Distinguish static checks from tests performed in the Unity Editor.
+- Report any design ambiguity and how it was resolved.
+- Do not claim successful compilation or gameplay verification unless it was actually performed.
+
+## 10. Important context for the next session
+
+The previous session was interrupted by a temporary data-analysis tool usage limit. The estimate given at the time was approximately 22 hours before availability might return; that estimate was not a guarantee.
+
+The previous session did not finish implementation and did not produce a deliverable archive.
+
+The next session should therefore begin with source inspection and verification, not with a claim that the feature is nearly complete. If the project files are available, continue from the actual code state. If they are not, request the source archive or relevant files.
+
+**Primary objective:** complete all 92 skills according to the three design documents, preserve the existing game systems, and deliver only the changed/new Assets files.

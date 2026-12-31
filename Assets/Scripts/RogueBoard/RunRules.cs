@@ -403,18 +403,13 @@ namespace RogueBoard
             run.bossRewardPending = false;
             run.bossSkillOffers.Clear();
 
-            // A boss XP level-up may have offered this same skill. Remove it only if
-            // the boss pick has now mastered it; refill only when no valid choices remain.
-            if (run.skillOffers != null && Skills.Level(run, skillId) >= skill.MaxLevel)
+            // A boss reward can invalidate a pending choice partner even when the
+            // newly learned skill is not yet mastered. Remove every stale offer and refill.
+            if (run.skillOffers != null && run.levelsPending > 0)
             {
-                run.skillOffers.RemoveAll(id => id == skillId || Skills.Find(id) == null
-                    || Skills.Level(run, id) >= Skills.Find(id).MaxLevel);
-                if (run.levelsPending > 0)
-                {
-                    var refill = new Random(unchecked(run.seed * 53 + run.turn * 7 + run.levelsPending + 901));
-                    Skills.RefillOffers(run, run.skillOffers, refill);
-                    if (run.skillOffers.Count == 0) OfferSkills(run, refill);
-                }
+                var refill = new Random(unchecked(run.seed * 53 + run.turn * 7 + run.levelsPending + 901));
+                Skills.CleanOffers(run, run.skillOffers, refill);
+                if (run.skillOffers.Count == 0) OfferSkills(run, refill);
             }
         }
 

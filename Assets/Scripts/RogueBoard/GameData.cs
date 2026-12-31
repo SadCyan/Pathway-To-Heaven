@@ -11,6 +11,35 @@ namespace RogueBoard
         public int hp, maxHp, attack, defense, speed;
     }
 
+    [Serializable]
+    public class ResearchRecord
+    {
+        public string id = "";
+        public int level;
+        public int progressBaseSeconds;
+        public bool freeResume;
+    }
+
+    [Serializable]
+    public class ResearchSlot
+    {
+        public string id = "";
+        public long startUtcTicks;
+        public long endUtcTicks;
+        public int baseRemainingAtStart;
+    }
+
+    [Serializable]
+    public class RunResearchState
+    {
+        public int vitalityLevel;
+        public int mightLevel;
+        public int fortitudeLevel;
+        public int ascendanceLevel;
+        public int bossStudyLevel;
+        public int bossSlayerLevel;
+    }
+
     // Permanent progress, kept between runs.
     [Serializable]
     public class OwnedGear
@@ -37,6 +66,12 @@ namespace RogueBoard
         public float gameSpeed = 1f;                         // 1.0 to 4.0
         public bool autoRoll;
         public string activeClass;                           // used by the next run
+        public List<ResearchRecord> research = new List<ResearchRecord>();
+        public ResearchSlot[] researchSlots = new ResearchSlot[0];
+        public int essenceCarry;
+        public int smithingStoneCarry;
+        public long lastSeenUtcTicks;
+        public bool researchCoachShown;
     }
 
     // The current run. Enough to resume exactly where the player left off.
@@ -83,6 +118,7 @@ namespace RogueBoard
         public int[] bonusStats = new int[Equipment.StatCount]; // tenths of a percentage point, indexed by Stat
         public int idolBattles;                          // battles left under the idol's curse
         public List<int> boosted = new List<int>();      // spaces an event turned into boosts
+        public RunResearchState research = new RunResearchState();
     }
 
     [Serializable]

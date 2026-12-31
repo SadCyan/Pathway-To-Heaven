@@ -12,7 +12,7 @@ namespace RogueBoard
     {
         const float TileStep = 94f;
 
-        enum MenuTab { Classes, Upgrades, Main, Equipment }
+        enum MenuTab { Classes, Upgrades, Main, Research, Equipment }
         const float MaxSpeed = 4f;
         const float AutoRollDelay = 0.8f;   // pause between turns, in game time
 
@@ -45,10 +45,13 @@ namespace RogueBoard
         bool scrolling;
         MenuTab menuTab = MenuTab.Main;
         RectTransform statsPopup;
+        RectTransform skillTreePopup;
         RectTransform celebrationPopup;
         bool levelCelebrationPending, celebrationRunning;
-        RectTransform stashList, classList;
-        float stashScroll, classScroll;
+        RectTransform stashList, classList, researchList;
+        float stashScroll, classScroll, researchScroll;
+        ResearchScreen researchScreen;
+        float researchTickAccum;
         readonly Image[] tiles = new Image[BoardGenerator.Size];
         readonly Text[] tileLabels = new Text[BoardGenerator.Size];
 
@@ -69,6 +72,9 @@ namespace RogueBoard
             save.run.classId = string.IsNullOrEmpty(save.run.classId) ? save.run.classId : Classes.NormalizeId(save.run.classId);
             save.meta.gameSpeed = Mathf.Clamp(save.meta.gameSpeed, 1f, MaxSpeed);
             Equipment.Normalize(save.run);   // item levels for older saves
+            ResearchRules.Normalize(save.meta, save.run);
+            ResearchRules.SyncRunResearch(save.meta, save.run);
+            ResearchRules.Resolve(save.meta, System.DateTime.UtcNow.Ticks);
             SaveSystem.Save(save);
             Application.targetFrameRate = 60;   // keeps movement visible at high speeds
             BuildScreen();
@@ -197,12 +203,17 @@ namespace RogueBoard
             rollButton = UIFactory.Button(root, Bottom, new Vector2(0, 90), new Vector2(460, 140), "ROLL", Roll, "RollButton");
             UIFactory.Button(root, Bottom, new Vector2(365, 90), new Vector2(200, 140), "GEAR", ShowRunStats,
                 "StatsButton");
+            UIFactory.Button(root, Bottom, new Vector2(-365, 90), new Vector2(200, 140), "SKILLS", ShowRunSkillTree,
+                "SkillsButton");
             buffs = new BuffsPanel(root, new Vector2(0f, 0.5f), new Vector2(36f, 200f));
             if (combatDim != null) combatDim.transform.SetSiblingIndex(boardArea.GetSiblingIndex() + 1);
             if (sceneryRect != null) sceneryRect.SetAsLastSibling();
             if (rollButton != null) rollButton.transform.SetAsLastSibling();
             var statsBtnOrder = root.Find("StatsButton");
             if (statsBtnOrder != null) statsBtnOrder.SetAsLastSibling();
+            var skillsBtnOrder = root.Find("SkillsButton");
+            if (skillsBtnOrder != null) skillsBtnOrder.SetAsLastSibling();
+            RaiseHud();
             buffs.GetHashCode(); // keep buffs above scenery
             var buffsRoot = root.Find("BuffsPanel");
             if (buffsRoot != null) buffsRoot.SetAsLastSibling();
@@ -254,6 +265,27 @@ namespace RogueBoard
             for (int i = 0; i < destinationGlows.Length; i++)
                 if (destinationGlows[i] != null && destinationGlows[i].gameObject.activeSelf)
                     destinationGlows[i].alpha = 0.75f + 0.25f * Mathf.Sin(Time.time * 6f);
+
+            if (save != null && save.meta != null)
+            {
+                researchTickAccum += Time.unscaledDeltaTime;
+                if (researchTickAccum >= 1f)
+                {
+                    researchTickAccum = 0f;
+                    long now = System.DateTime.UtcNow.Ticks;
+                    var done = ResearchRules.Resolve(save.meta, now);
+                    if (done.Count > 0)
+                    {
+                        ResearchRules.SyncRunResearch(save.meta, save.run);
+                        SaveSystem.Save(save);
+                        if (menu != null && menuTab == MenuTab.Research) ShowMenu();
+                    }
+                    else if (menu != null && menuTab == MenuTab.Research)
+                    {
+                        researchScreen?.Tick(now);
+                    }
+                }
+            }
         }
 
         void SetCombatFocus(bool active)
@@ -276,7 +308,18 @@ namespace RogueBoard
                 if (statsBtnOrder != null) statsBtnOrder.SetAsLastSibling();
                 if (pauseButton != null) pauseButton.transform.SetAsLastSibling();
             }
+            RaiseHud();
             stage?.SetCombatZoom(active);
+        }
+
+        // HP and XP bars (and the barrier drawn inside HP) stay bright above the combat dim and scenery.
+        void RaiseHud()
+        {
+            if (root == null) return;
+            var hp = root.Find("HPBar");
+            if (hp != null) hp.SetAsLastSibling();
+            var xp = root.Find("XPBar");
+            if (xp != null) xp.SetAsLastSibling();
         }
 
         void TickCombatFocus(float deltaTime)
@@ -416,6 +459,19 @@ namespace RogueBoard
             statsPopup = StatsScreen.ShowRun(overlay, save.run, () =>
             {
                 statsPopup = null;
+                ApplySettings();
+            });
+            ApplySettings();
+        }
+
+        // Read-only skill tree, opened mid-run. The game holds still while it is open.
+        void ShowRunSkillTree()
+        {
+            if (Paused || skillTreePopup != null || statsPopup != null) return;
+            CloseTooltip();
+            skillTreePopup = SkillTreeScreen.Show(overlay, save.run, () =>
+            {
+                skillTreePopup = null;
                 ApplySettings();
             });
             ApplySettings();
@@ -858,6 +914,9 @@ namespace RogueBoard
             stashList = null;
             if (classList != null) classScroll = classList.anchoredPosition.y;
             classList = null;
+            if (researchList != null) researchScroll = researchList.anchoredPosition.y;
+            researchList = null;
+            researchScreen = null;
 
             var panel = UIFactory.Box(root, "Menu", Vector2.zero, Vector2.zero, new Color(0.09f, 0.07f, 0.15f));
             menu = panel.rectTransform;
@@ -900,6 +959,19 @@ namespace RogueBoard
                     ShowMenu();
                 });
                 classList.anchoredPosition = new Vector2(0, classScroll);
+                return;
+            }
+
+            if (menuTab == MenuTab.Research)
+            {
+                researchScreen = new ResearchScreen(menu, save.meta, () =>
+                {
+                    ResearchRules.SyncRunResearch(save.meta, save.run);
+                    SaveSystem.Save(save);
+                    ShowMenu();
+                });
+                researchList = researchScreen.CatalogContent;
+                if (researchList != null) researchList.anchoredPosition = new Vector2(0, researchScroll);
                 return;
             }
 
@@ -953,23 +1025,24 @@ namespace RogueBoard
             ShowMenu();
         }
 
-        // Left to right: classes, upgrades, main menu, equipment.
+        // Left to right: classes, upgrades, main menu, research, equipment.
         void BuildTabs()
         {
-            TabButton("CLASSES", MenuTab.Classes, -399);
-            TabButton("UPGRADES", MenuTab.Upgrades, -133);
-            TabButton("MAIN", MenuTab.Main, 133);
-            TabButton("EQUIPMENT", MenuTab.Equipment, 399);
+            TabButton("CLASSES", MenuTab.Classes, -420);
+            TabButton("UPGRADES", MenuTab.Upgrades, -210);
+            TabButton("MAIN", MenuTab.Main, 0);
+            TabButton("RESEARCH", MenuTab.Research, 210);
+            TabButton("EQUIPMENT", MenuTab.Equipment, 420);
         }
 
         void TabButton(string caption, MenuTab tab, float x)
         {
-            var button = UIFactory.Button(menu, Bottom, new Vector2(x, 20), new Vector2(256, 130), caption, () =>
+            var button = UIFactory.Button(menu, Bottom, new Vector2(x, 20), new Vector2(200, 130), caption, () =>
             {
                 menuTab = tab;
                 ShowMenu();
             });
-            button.GetComponentInChildren<Text>().fontSize = 34;
+            button.GetComponentInChildren<Text>().fontSize = 26;
             if (tab != menuTab) button.image.color = new Color(0.25f, 0.23f, 0.35f);
         }
 

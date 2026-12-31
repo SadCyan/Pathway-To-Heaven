@@ -11,12 +11,21 @@ namespace RogueBoard
         bool shieldUsed;
 
         // A proc roll. Elemental Mastery helps every one, and Mana Siphon heals on success.
-        bool Proc(int percent)
+        bool Proc(int percent, bool spellEcho = true)
         {
             if (percent <= 0) return false;
             if (rng.Next(100) >= percent + HeroPower.SkillProc(run)) return false;
             if (Has(Skills.ManaSiphon)) Restore(Skill(Skills.ManaSiphon));
+            if (spellEcho) SpellweaverOnSkillTrigger();
             return true;
+        }
+
+        void SpellweaverOnSkillTrigger()
+        {
+            if (!IsSpellweaver || !Has(Skills.SpellEcho) || swSkillTriggers >= 3) return;
+            swSkillTriggers++;
+            swEchoBonus += Skill(Skills.SpellEcho, 1);
+            GainStacks(1);
         }
 
         void Restore(int percentOfMax)
@@ -28,11 +37,13 @@ namespace RogueBoard
         void GainStacks(int amount)
         {
             if (!Has(Skills.Buildup)) return;
-            int now = Math.Min(Skill(Skills.Buildup, 1), stacks + amount);
+            int cap = Skill(Skills.Buildup, 1) + (Has(Skills.ManaFont) ? Skill(Skills.ManaFont) : 0);
+            int now = Math.Min(cap, stacks + amount);
             if (now == stacks) return;
             stacks = now;
 
             UpdateResonance();
+            SpellweaverOnStacksChanged();
             log.Add($"Arcane stacks: {stacks}.");
 
             if (!shieldUsed && Has(Skills.ArcaneShield) && stacks >= Skill(Skills.ArcaneShield))
@@ -72,7 +83,8 @@ namespace RogueBoard
 
         void SpendStacks()
         {
-            stacks = 0;
+            int retained = Has(Skills.ManaFont) ? Skill(Skills.ManaFont, 1) : 0;
+            stacks = Math.Min(Skill(Skills.Buildup, 1) + (Has(Skills.ManaFont) ? Skill(Skills.ManaFont) : 0), retained);
             UpdateResonance();
             log.Add("Arcane stacks are spent.");
         }
@@ -103,8 +115,10 @@ namespace RogueBoard
             (HeroPower.SpellsCritWithoutGear || HeroPower.SkillCrit(run)) && Chance(CritChance(target));
 
         // A spell can miss, and can crit with the right gear. True if it landed.
-        bool SpellHit(Enemy target, float power, Func<int, string> line)
+        bool SpellHit(Enemy target, float power, Func<int, string> line, out int hitAmount, bool frost = false)
         {
+            hitAmount = 0;
+            power *= SpellweaverSpellMultiplier(target, frost);
             if (Chance(BaseMiss))
             {
                 Missed(target);
@@ -113,51 +127,29 @@ namespace RogueBoard
 
             bool crit = SpellCrit(target);
             if (crit) power *= CritPower(target);
-            SpellDamage(target, SpellAmount(target, power), crit, line);
+            hitAmount = SpellDamage(target, SpellAmount(target, power), crit, line);
             return true;
         }
 
-        int SpellAmount(Enemy target, float power) =>
-            Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - target.defense) * power));
+        int SpellAmount(Enemy target, float power)
+        {
+            int defense = target.defense;
+            if (IsSpellweaver && swMimicTrait == "pierce")
+                defense = defense * (100 - Skill(Skills.Mimicry, 4)) / 100;
+            return Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - defense) * power));
+        }
 
-        void SpellDamage(Enemy target, int amount, bool crit, Func<int, string> line) =>
+        int SpellDamage(Enemy target, int amount, bool crit, Func<int, string> line) =>
             Damage(target, amount, n => line(n) + (crit ? " (Crit)" : ""), StrikeKind.Hit, crit: crit);
 
         void Fireball(Enemy target)
         {
-            int percent = Has(Skills.FlameMastery) ? Skill(Skills.FlameMastery) : Skill(Skills.Fireball, 1);
-            bool landed = SpellHit(target, percent / 100f, n => $"Fireball burns {target.name} for {n}.");
-            if (landed && target.hp > 0 && Has(Skills.Inferno)) target.burnTurns = 2;
+            SwCastFireball(target, 1f, "Fireball", true);
         }
 
         void ChainLightning()
         {
-            bool surge = Has(Skills.ElementalSurge) && stacks >= Skill(Skills.ElementalSurge);
-            float power = Skill(Skills.ChainLightning, 1) / 100f;
-            if (surge) power *= 1f + Skill(Skills.ElementalSurge, 1) / 100f;
-            float bounce = power * (1f + Skill(Skills.Prismatic) / 100f);
-
-            var first = FirstAlive();
-            bool struck = LightningHitsAll(power);
-            if (struck && first.hp > 0 && CanStop(first) && Proc(Skill(Skills.Electrocute)))
-            {
-                first.silenced = true;
-                log.Add($"{first.name} is stunned.");
-            }
-
-            if (surge) LightningHitsAll(bounce);   // the second pass
-            if (Has(Skills.LightningStorm) && Alive)
-            {
-                var living = enemies.Where(e => e.hp > 0).ToList();
-                var lead = living[0];
-                bool crit = SpellCrit(lead);
-                float boosted = bounce * Area * (crit ? CritPower(lead) : 1f);
-                Lightning(living[rng.Next(living.Count)], boosted, crit, SpellAmount(lead, boosted));
-            }
-
-            if (!surge) return;
-            if (Skills.Level(run, Skills.ManaSurge) < 2) SpendStacks();
-            else if (consumeTimer == 0) consumeTimer = 2;
+            SwCastChainLightning(1f, "Chain Lightning", true);
         }
 
         // One bolt through every enemy. The first is the primary target: the whole bolt crits or
@@ -171,7 +163,7 @@ namespace RogueBoard
             var primary = living[0];
             bool crit = SpellCrit(primary);
             power *= Area * (crit ? CritPower(primary) : 1f);
-            int most = SpellAmount(primary, power);
+            int most = SpellAmount(primary, power * SpellweaverSpellMultiplier(primary));
 
             bool struck = false;
             foreach (var e in living)
@@ -191,8 +183,11 @@ namespace RogueBoard
                 return false;
             }
 
+            power *= SpellweaverSpellMultiplier(target);
             SpellDamage(target, Math.Min(most, SpellAmount(target, power)), crit,
                 n => $"Lightning hits {target.name} for {n}.");
+            swLightningTargets.Add(target);
+            if (swAttuneLightning) ApplyShock(target, 2);
             return true;
         }
 
@@ -203,6 +198,7 @@ namespace RogueBoard
 
             target.silenced = true;   // skips its next attack
             target.braced = true;
+            SpellweaverRegisterPush(target);
             log.Add($"{target.name} is stunned.");
             if (Has(Skills.ForceField)) AddShield(Skill(Skills.ForceField));
 
@@ -219,7 +215,9 @@ namespace RogueBoard
         void FrostNova()
         {
             if (!Alive || !Has(Skills.FrostNova) || !Proc(Skill(Skills.FrostNova))) return;
-            foreach (var e in enemies.Where(e => e.hp > 0 && CanStop(e))) e.frozen = Skill(Skills.FrostNova, 1);
+            SwOnFrostNovaCast();
+            foreach (var e in enemies.Where(e => e.hp > 0 && CanStop(e))) ApplyControl(e, Skill(Skills.FrostNova, 1), "Frost Nova");
+            SwAfterFrostNova();
             log.Add("Frost Nova! Enemies are frozen.");
         }
     }

@@ -55,7 +55,10 @@ namespace RogueBoard
         // Enemy and hero effects share IDs where the meaning is the same (poison, bleed).
         public const string ArcaneStacks = "arcane_stacks", Shield = "shield", Immune = "immune",
             Poison = "poison", Bleed = "bleed", Burn = "burn", Freeze = "freeze", Blind = "blind",
-            Silence = "silence";
+            Silence = "silence", Momentum = "momentum", Echoes = "umbral_echoes",
+            Shadows = "court_shadows", Contract = "assassins_contract", Marked = "marked_for_death",
+            DefenseShred = "defense_shred", ContractTarget = "contract_target",
+            Chilled = "chilled", Shocked = "shocked", ManaBurn = "mana_burn", ExplosiveRune = "explosive_rune", Harmony = "harmony", Hypothermia = "hypothermia";
 
         static readonly EffectDef[] All =
         {
@@ -70,6 +73,19 @@ namespace RogueBoard
             new EffectDef(Freeze, "Frozen", "FR", EffectKind.Debuff, 1, new Color(0.5f, 0.9f, 1f)),
             new EffectDef(Blind, "Blind", "BD", EffectKind.Debuff, 1, new Color(0.45f, 0.45f, 0.5f)),
             new EffectDef(Silence, "Silence", "SI", EffectKind.Debuff, 1, new Color(0.6f, 0.3f, 0.75f)),
+            new EffectDef(Momentum, "Momentum", "MO", EffectKind.Buff, 8, new Color(0.25f, 0.7f, 0.85f)),
+            new EffectDef(Echoes, "Echoes", "EC", EffectKind.Buff, 4, new Color(0.55f, 0.45f, 0.9f)),
+            new EffectDef(Shadows, "Shadows", "SH", EffectKind.Buff, 3, new Color(0.35f, 0.35f, 0.45f)),
+            new EffectDef(Contract, "Contract", "CT", EffectKind.Buff, 1, new Color(0.8f, 0.25f, 0.3f)),
+            new EffectDef(Marked, "Marked", "MK", EffectKind.Debuff, 1, new Color(0.85f, 0.2f, 0.25f)),
+            new EffectDef(DefenseShred, "Defense Shred", "DS", EffectKind.Debuff, 45, new Color(0.85f, 0.55f, 0.2f)),
+            new EffectDef(ContractTarget, "Contract", "CT", EffectKind.Debuff, 1, new Color(0.8f, 0.25f, 0.3f)),
+            new EffectDef(Chilled, "Chilled", "CH", EffectKind.Debuff, 1, new Color(0.45f, 0.8f, 1f)),
+            new EffectDef(Shocked, "Shocked", "EL", EffectKind.Debuff, 1, new Color(0.95f, 0.85f, 0.25f)),
+            new EffectDef(ManaBurn, "Mana Burn", "MB", EffectKind.Debuff, 1, new Color(0.7f, 0.35f, 0.95f)),
+            new EffectDef(ExplosiveRune, "Rune", "RU", EffectKind.Debuff, 1, new Color(1f, 0.3f, 0.15f)),
+            new EffectDef(Harmony, "Harmony", "HA", EffectKind.Buff, 4, new Color(0.4f, 0.85f, 0.75f)),
+            new EffectDef(Hypothermia, "Hypothermia", "HY", EffectKind.Debuff, 1, new Color(0.55f, 0.75f, 0.9f)),
         };
 
         public static EffectDef Find(string id)
@@ -92,8 +108,15 @@ namespace RogueBoard
             }
             if (e.burnTurns > 0) list.Add(ActiveEffect.Of(Burn, 0, e.burnTurns));
             if (e.frozen > 0) list.Add(ActiveEffect.Of(Freeze, 0, e.frozen));
+            if (e.chilledTurns > 0) list.Add(ActiveEffect.Of(Chilled, 0, e.chilledTurns));
+            if (e.shockedTurns > 0) list.Add(ActiveEffect.Of(Shocked, 0, e.shockedTurns));
+            if (e.manaBurnTurns > 0) list.Add(ActiveEffect.Of(ManaBurn, 0, e.manaBurnTurns));
+            if (e.hypothermiaTurns > 0) list.Add(ActiveEffect.Of(Hypothermia, 0, e.hypothermiaTurns));
+            if (e.explosiveRuneTurns > 0) list.Add(ActiveEffect.Of(ExplosiveRune, 0, e.explosiveRuneTurns));
             if (e.blinded) list.Add(ActiveEffect.Of(Blind, 0, 0));
             if (e.silenced) list.Add(ActiveEffect.Of(Silence, 0, 0));
+            if (e.shadowMarked) list.Add(ActiveEffect.Of(Marked, 0, 0));
+            if (e.contractMarked) list.Add(ActiveEffect.Of(ContractTarget, 0, 0));
             return list;
         }
     }
@@ -106,7 +129,8 @@ namespace RogueBoard
         {
             var list = new List<CombatantSnapshot>(enemies.Count);
             foreach (var e in enemies)
-                list.Add(new CombatantSnapshot
+            {
+                var snapshot = new CombatantSnapshot
                 {
                     name = e.name,
                     boss = e.boss,
@@ -114,7 +138,11 @@ namespace RogueBoard
                     hp = Math.Max(0, e.hp),
                     maxHp = e.maxHp,
                     effects = EffectsRegistry.ForEnemy(e),
-                });
+                };
+                if (IsShadowblade && sbDefenseShred.TryGetValue(e, out int shred) && shred > 0)
+                    snapshot.effects.Add(ActiveEffect.Of(EffectsRegistry.DefenseShred, shred, 0));
+                list.Add(snapshot);
+            }
             return list;
         }
 
@@ -123,8 +151,13 @@ namespace RogueBoard
             var list = new List<ActiveEffect>();
             if (shield > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Shield, shield, 0));
             if (stacks > 0) list.Add(ActiveEffect.Of(EffectsRegistry.ArcaneStacks, stacks, 0));
+            if (IsSpellweaver && swHarmony > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Harmony, swHarmony, 0));
             if (poisoned) list.Add(ActiveEffect.Of(EffectsRegistry.Poison, 0, 0));
             if (bleeding) list.Add(ActiveEffect.Of(EffectsRegistry.Bleed, 0, 0));
+            if (IsShadowblade && Has("momentum") && sbMomentum > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Momentum, sbMomentum, SB("perfect_form") > 0 ? 0 : sbMomentumTurns));
+            if (IsShadowblade && Has("umbral_echo") && sbEchoes > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Echoes, sbEchoes, 0));
+            if (IsShadowblade && Has("court_of_shadows") && sbShadows > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Shadows, sbShadows, 0));
+            if (IsShadowblade && Has("assassins_contract") && !sbContractCompleted) list.Add(ActiveEffect.Of(EffectsRegistry.Contract, 0, 0));
             return list;
         }
     }

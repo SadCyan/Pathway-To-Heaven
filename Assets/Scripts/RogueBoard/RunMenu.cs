@@ -12,8 +12,8 @@ namespace RogueBoard
         static readonly Vector2 TopRight = new Vector2(1f, 1f);
         const float Edge = 20f;
         const float HpWidth = 720f, HpHeight = 76f, MenuWidth = 88f, PauseSize = 48f;
-        // Room kept clear on the right for the menu and pause buttons, so the HP bar never runs under them.
-        const float RightReserve = 160f;
+        // The HP bar is centred, so keep clear on both sides for the pause and menu buttons (top right).
+        const float RightReserve = 2f * (Edge + 2f * MenuWidth + 24f);
 
         RectTransform overlay, dropdown, settings, confirmPopup, hpFrame, pauseLayer;
         Button menuButton, pauseButton, slowerButton, fasterButton, autoButton;
@@ -81,10 +81,10 @@ namespace RogueBoard
                 UIFactory.Box(menuButton.transform, "Line" + i, new Vector2(0, 18 - i * 18), new Vector2(50, 8),
                     Color.white);
 
-            // Grouped at the bottom left, alongside Roll (center) and Gear (right).
-            pauseButton = UIFactory.Button(root, Bottom,
-                new Vector2(-335f, 90f),
-                new Vector2(140f, 140f), "", TogglePause, "PauseButton");
+            // Top right, beside the menu button. Parented to the overlay so it stays above the combat dim.
+            pauseButton = UIFactory.Button(overlay, TopRight,
+                new Vector2(-(Edge + MenuWidth + 12f), -Edge),
+                new Vector2(MenuWidth, HpHeight), "", TogglePause, "PauseButton");
             UIFactory.Rounded(pauseButton.image, new Color(0.25f, 0.23f, 0.35f));
             UIFactory.Box(pauseButton.transform, "BarLeft", new Vector2(-12f, 0f), new Vector2(12f, 44f), Color.white);
             UIFactory.Box(pauseButton.transform, "BarRight", new Vector2(12f, 0f), new Vector2(12f, 44f), Color.white);

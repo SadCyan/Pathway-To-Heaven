@@ -13,7 +13,10 @@ namespace RogueBoard
         public int hits, pierce, regen;
         public int poisonChance, bleedChance;   // attacks per turn, % defense ignored, % healed per round
         public int poisonTurns, poisonStacks, burnTurns, frozen;
-        public bool blinded, silenced;
+        public int chilledTurns, shockedTurns, manaBurnTurns, hypothermiaTurns, explosiveRuneTurns;
+        public bool runeDetonating, swSkipAction;
+        public int swControlSilenceTurns;
+        public bool blinded, silenced, shadowMarked, contractMarked;
         public bool braced;   // was pushed; can't be pushed again until it has attacked
         public readonly List<int> bleeds = new List<int>();   // turns left on each stack
     }
@@ -228,6 +231,7 @@ namespace RogueBoard
                 log.QueueHeal(true, -1, restored);
                 PaladinOnHealed(restored);
             }
+            if (adjusted > 0) SpellweaverOnHeal(adjusted, restored);
             return restored;
         }
 
@@ -250,7 +254,7 @@ namespace RogueBoard
         // the chance of another. canSecondHit is off for attacks that came from a second hit.
         void ExtraAttacks(bool canSecondHit)
         {
-            int chance = HeroPower.ExtraAttack(run);
+            int chance = HeroPower.ExtraAttack(run) + (IsShadowblade && Has("blood_oath") ? Skill("blood_oath", 1) : 0);
             int count = chance > 100 ? (Chance(chance - 100) ? 2 : 1) : (Chance(chance) ? 1 : 0);
             for (int i = 0; i < count && Alive; i++)
             {
@@ -267,7 +271,7 @@ namespace RogueBoard
         const int BaseMiss = HeroPower.BaseMiss;
 
         // Crit chance from the fight itself, on top of gear.
-        int FightCrit(Enemy target) => WeakCrit(target) + stacks * Skill(Skills.ManaSurge);
+        int FightCrit(Enemy target) => WeakCrit(target) + stacks * Skill(Skills.ManaSurge) + SpellweaverMimicCritBonus();
         int WeakCrit(Enemy target) =>
             target.hp * 100 < target.maxHp * Skill(Skills.Instinct) ? Skill(Skills.TargetWeakness) : 0;
         int CritChance(Enemy target) => HeroPower.CritChance(run, FightCrit(target));
@@ -303,12 +307,14 @@ namespace RogueBoard
             {
                 int damage = Math.Max(1, (int)Math.Round(hero.maxHp * 0.03));
                 hero.hp = Math.Max(0, hero.hp - damage);
+                if (hero.hp <= 0) SpellweaverPhoenixRebirth();
                 log.Add($"Poison deals {damage} to you.", new Strike { heroTarget = true, kind = StrikeKind.Tick, popup = $"-{damage} [poison]" });
             }
             if (hero.hp > 0 && bleeding)
             {
                 int damage = Math.Max(1, (int)Math.Round(hero.maxHp * 0.05));
                 hero.hp = Math.Max(0, hero.hp - damage);
+                if (hero.hp <= 0) SpellweaverPhoenixRebirth();
                 log.Add($"You bleed for {damage}.", new Strike { heroTarget = true, kind = StrikeKind.Tick, popup = $"-{damage} [bleed]" });
             }
         }
@@ -317,7 +323,9 @@ namespace RogueBoard
         {
             if (night && !ambush) log.Add("Night: enemies act first.");
             CheckVanish();   // the hero may arrive already hurt
+            SpellweaverStartBattle();
             PaladinStartBattle();
+            ShadowStartBattle();
             while (Alive)
             {
                 // One round: faster enemies, then the hero, then the rest, then bleed and poison.
@@ -325,7 +333,9 @@ namespace RogueBoard
                 log.turn = round;
                 if (round == EnrageRound) log.Add("The enemies are enraged!");
                 TurnStart();
+                SpellweaverRoundStart();
                 PaladinRoundStart();
+                ShadowRoundStart();
                 if (!Alive) break;
                 var living = enemies.Where(e => e.hp > 0).ToList();
                 bool surprised = (ambush || night) && round == 1;
@@ -333,22 +343,36 @@ namespace RogueBoard
                 if (!Alive) break;
 
                 float power = mirrorReady ? Skill(Skills.Afterimage, 1) / 100f : 1f;
+                ShadowReleaseEchoes();
+                if (!Alive) break;
                 mirrorReady = false;
                 Attack(FirstAlive(), power, true, true, "You hit");
                 FollowUps();
+                SpellweaverExtraAttack();
 
                 foreach (var e in living.Where(e => !surprised && e.speed <= hero.speed)) EnemyTurn(e);
                 if (hero.hp > 0) DamageOverTime();
                 if (hero.hp > 0) Regenerate();
+                if (hero.hp > 0) ShadowEndRound();
+                SpellweaverRoundEnd();
             }
             log.FlushHeals();
+            SpellweaverEndBattle();
             EndBattle();
         }
 
         void Counter(Enemy enemy, float power)
         {
             log.countering = true;
+            int before = enemy.hp;
             Attack(enemy, power, false, false, "You counter");
+            int dealt = Math.Max(0, before - enemy.hp);
+            if (dealt > 0 && IsShadowblade && Has("acrobatic_assault"))
+            {
+                foreach (var other in enemies.Where(e => e != enemy && e.hp > 0).ToList())
+                    Damage(other, Math.Max(1, dealt * Skill("acrobatic_assault") / 100),
+                        n => $"Acrobatic Assault hits {other.name} for {n}.", StrikeKind.Hit, true);
+            }
             log.countering = false;
         }
 
@@ -366,8 +390,10 @@ namespace RogueBoard
             }
             if (vanishDodges > 0) bonus += Skill(Skills.EvasionBurst) / 100f;
 
+            bool canMiss = true;
+            ShadowBeforeAttack(target, ref power, ref canMiss, firstAttack, swing);
             // A miss does nothing else, though the attack still builds arcane stacks.
-            if (Chance(BaseMiss))
+            if (canMiss && Chance(BaseMiss))
             {
                 Missed(target);
                 if (swing) GainStacks(Has(Skills.ArcaneMastery) ? 2 : 1);
@@ -392,9 +418,12 @@ namespace RogueBoard
             bool weakened = target.hp * 100 < target.maxHp * Skill(Skills.Instinct);
             if (weakened) bonus += Skill(Skills.Instinct, 1) / 100f;
 
-            int defense = target.defense;
+            int defense = ShadowDefense(target);
             string note = "";
-            bool backstab = firstAttack && Has(Skills.Backstab) && Chance(Skill(Skills.Backstab) + WeakCrit(target));
+            bool canBackstab = firstAttack || (Has("twin_fang") && !firstAttack && !log.countering);
+            int backstabChance = Skill(Skills.Backstab) + WeakCrit(target) -
+                (Has("twin_fang") && !firstAttack && !log.countering ? Skill("twin_fang") : 0);
+            bool backstab = Has(Skills.Backstab) && canBackstab && Chance(backstabChance);
             if (backstab)
             {
                 int crit = Has(Skills.ShadowPiercer) ? Skill(Skills.ShadowPiercer) : Skill(Skills.Backstab, 1);
@@ -402,13 +431,25 @@ namespace RogueBoard
                 if (Has(Skills.Precision)) defense = 0;
                 note = " (Backstab crit)";
             }
-            else if (Chance(CritChance(target)))
+            else if ((Has("blindspot") && target.blinded) ||
+                Chance(Math.Min(100, CritChance(target) +
+                    (Has("graceful_lethality") ? Math.Min(Skill("graceful_lethality", 1),
+                        Math.Max(0, HeroPower.Dodge(run, evasionBonus + ghostBonus +
+                            (hero.hp * 2 < hero.maxHp ? Skill(Skills.PhantomForm) : 0)) - Skill("graceful_lethality"))) : 0) +
+                    (sbContractCritTurns > 0 ? 20 : 0) +
+                    (sbVanishingCrit ? 100 : 0) +
+                    (Has("vanishing_act") && vanishDodges > 0 ? Skill("vanishing_act") : 0) +
+                    sbDeathIncarnateStacks * Skill("death_incarnate") + sbMomentum * Skill("momentum", 2))))
             {
-                power *= CritPower(target);
+                power *= CritPower(target) * (Has("blindspot") && target.blinded ? (1f + Skill("blindspot") / 100f) : 1f);
                 note = " (Crit)";
             }
 
-            bool overcharged = swing && Proc(OverchargeChance());
+            if (Has("deaths_encore") && (note.Contains("Crit") || note.Contains("crit")) && target.boss &&
+                target.hp * 100 < target.maxHp * 15)
+                power *= 1f + Skill("deaths_encore") / 100f;
+
+            bool overcharged = swing && Proc(OverchargeChance(), false);
             if (overcharged)
             {
                 power *= 2f + Skill(Skills.CriticalOverload) / 100f;
@@ -417,9 +458,18 @@ namespace RogueBoard
 
             if (smite) note += " (Smite)";
             if (judgment) note += " (Judgment)";
+            power *= SpellweaverAttackMultiplier();
             int raw = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - defense) * power * bonus));
+            int targetHpBefore = target.hp;
             int hit = Damage(target, raw, n => $"{verb} {target.name} for {n}{note}.", StrikeKind.Hit,
                 crit: note.Contains("Crit") || note.Contains("crit"));
+            if (IsShadowblade && Has("death_incarnate") && !target.boss && target.hp <= 0 &&
+                targetHpBefore * 100 <= target.maxHp * 25)
+                ShadowExecutionReward();
+            // Vanishing Act guarantees this strike's crit only; follow-up attacks do not inherit it.
+            sbVanishingCrit = false;
+            ShadowAfterLandedAttack(target, note.Contains("Crit") || note.Contains("crit"), backstab, log.countering, hit);
+            SpellweaverAfterLandedAttack(target, hit, overcharged);
             if (swing && Alive && Chance(HeroPower.Cleave(run))) Cleave(target, power * bonus);
             if (overcharged && Has(Skills.PowerSurge)) GainStacks(1);
             if (smite) AddShield(Math.Max(1, Skill(Skills.CrusaderSmite, 2)));
@@ -460,6 +510,7 @@ namespace RogueBoard
             {
                 foreach (var e in enemies) e.blinded = e.hp > 0;
                 log.Add("Smoke Bomb! Enemies are blinded.");
+                ShadowSmokeEffects();
             }
 
             if (swing) CastSpells(target, hit, raw);
@@ -470,7 +521,7 @@ namespace RogueBoard
             float share = power * HeroPower.CleaveDamage / 100f * Area;
             foreach (var other in enemies.Where(e => e != target && e.hp > 0).ToList())
             {
-                int amount = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - other.defense) * share));
+                int amount = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - ShadowDefense(other)) * share));
                 Damage(other, amount, n => $"Cleave hits {other.name} for {n}.", StrikeKind.Hit, true);
             }
         }
@@ -489,7 +540,26 @@ namespace RogueBoard
         void Bleed(Enemy target)
         {
             int limit = Math.Max(2, Skills.Level(run, Skills.Opportunity) + 1);
-            if (target.bleeds.Count >= limit) target.bleeds.RemoveAt(0);
+            if (target.bleeds.Count >= limit)
+            {
+                if (Has("exsanguinate") && !sbResolvingRupture)
+                {
+                    float rupturePower = hero.attack * Skill("exsanguinate") / 100f;
+                    bool ruptureCrit = HeroPower.SkillCrit(run) && Chance(CritChance(target));
+                    if (ruptureCrit) rupturePower *= CritPower(target);
+                    int rupture = Math.Max(1, (int)Math.Round(rupturePower));
+                    sbResolvingRupture = true;
+                    Damage(target, rupture, n => $"Exsanguinate ruptures {target.name} for {n}." + (ruptureCrit ? " (Crit)" : ""),
+                        StrikeKind.Hit, true, crit: ruptureCrit, tag: "rupture");
+                    if (Has("crimson_tide"))
+                    {
+                        Enemy nearest = enemies.Where(e => e != target && e.hp > 0).OrderBy(e => Math.Abs(enemies.IndexOf(e) - enemies.IndexOf(target))).FirstOrDefault();
+                        if (nearest != null) Bleed(nearest);
+                    }
+                    sbResolvingRupture = false;
+                }
+                target.bleeds.RemoveAt(0);
+            }
             target.bleeds.Add(3);
             log.Add($"{target.name} bleeds (x{target.bleeds.Count}).");
         }
@@ -501,26 +571,20 @@ namespace RogueBoard
                 if (e.hp > 0 && e.bleeds.Count > 0)
                 {
                     // Chain Assassination can cause bleed without Opportunity Strike: use its rank 1.
-                    int percent = Has(Skills.Opportunity)
-                        ? Skill(Skills.Opportunity, 1) : Skills.Find(Skills.Opportunity).second[0];
-                    float amount = hero.attack * percent / 100f * e.bleeds.Count;
-                    if (e.poisonTurns > 0) amount *= 1f + Skill(Skills.Hemorrhage) / 100f;
-
                     for (int i = 0; i < e.bleeds.Count; i++) e.bleeds[i]--;
                     e.bleeds.RemoveAll(turns => turns <= 0);
-                    OverTime(e, amount, n => $"{e.name} bleeds for {n}.", "bleed");
+                    ShadowDotTick(e, true);
                 }
                 if (e.hp > 0 && e.burnTurns > 0)
                 {
                     int burn = Math.Max(1, e.maxHp * Skills.Find(Skills.Inferno).first[0] / 100);
-                    e.burnTurns--;
+                    burn = (int)Math.Round(burn * SpellweaverBurnMultiplier());
                     OverTime(e, burn, n => $"{e.name} burns for {n}.", "burn");
+                    if (e.hp > 0) e.burnTurns--;
                 }
                 if (e.hp > 0 && e.poisonTurns > 0)
                 {
-                    float amount = e.maxHp * Skill(Skills.Poison, 1) / 100f * e.poisonStacks;
-                    OverTime(e, amount, n => $"Poison deals {n} to {e.name}.", "poison");
-                    e.poisonTurns--;
+                    ShadowPoisonTick(e);
                 }
             }
         }
@@ -530,11 +594,19 @@ namespace RogueBoard
         int Damage(Enemy target, int amount, Func<int, string> line, StrikeKind kind, bool splash = false,
             bool crit = false, string tag = null)
         {
-            float taken = 1f;
+            // Capture the target's afflictions before applying damage; death-triggered
+            // Shadowblade effects need the state that existed at the moment of death.
+            bool wasPoisoned = target.poisonTurns > 0;
+            int oldBleeds = target.bleeds.Count;
+            float taken = SpellweaverIncomingDamageMultiplier(target, kind);
             if (target.poisonTurns > 0) taken += Skill(Skills.CorrosiveVenom) / 100f;
+            if (IsShadowblade && Has("marked_for_death") && enemies.IndexOf(target) == sbMarkedEnemy) taken += Skill("marked_for_death") / 100f;
             if (target.blinded) taken += Skill(Skills.SmokeMastery) / 100f;
             if (target.frozen > 0) taken += Skill(Skills.Permafrost) / 100f;
             taken *= 1f + stacks * Skill(Skills.Buildup) / 100f;
+            if (IsShadowblade && Has("perfect_form") && kind != StrikeKind.Tick &&
+                sbMomentum >= Skill("perfect_form") && target.hp * 2 < target.maxHp)
+                taken *= 1f + Skill("perfect_form", 1) / 100f;
             int before = amount;   // without the target's weaknesses
             amount = (int)Math.Round(amount * taken);
             if (Has(Skills.VampiricTouch)) Restore(Skill(Skills.VampiricTouch));
@@ -542,7 +614,7 @@ namespace RogueBoard
             int dealt = Math.Min(amount, target.hp);
             target.hp = Math.Max(0, target.hp - amount);
             if (kind == StrikeKind.Hit)   // not bleed, poison or burn
-                Heal(dealt * HeroPower.Lifesteal(run) / 100);
+                Heal(dealt * Math.Min(HeroPower.MaxLifesteal, HeroPower.Lifesteal(run) + (IsShadowblade && Has("blood_oath") ? Skill("blood_oath", 2) : 0)) / 100);
             log.Add(line(amount), new Strike
             {
                 heroAttacks = true,
@@ -553,6 +625,36 @@ namespace RogueBoard
                 popup = tag == null ? $"-{amount}" : $"-{amount} [{tag}]"   // icons later
             });
 
+            if (IsShadowblade && Has("assassins_contract") && !sbContractCompleted &&
+                target.boss && enemies.IndexOf(target) == sbContractEnemy &&
+                target.hp * 100 < target.maxHp * Skill("assassins_contract"))
+            {
+                sbContractBossTriggered = true;
+                ShadowCompleteContract();
+            }
+            if (IsShadowblade && Has("perfect_form") && crit && kind != StrikeKind.Tick && target.hp > 0)
+            {
+                for (int i = 0; i < target.bleeds.Count; i++) target.bleeds[i] += Skill("perfect_form", 2);
+                if (target.poisonTurns > 0) target.poisonTurns += Skill("perfect_form", 2);
+            }
+            if (kind == StrikeKind.Tick && (tag == "bleed" || tag == "poison")) ShadowOnDotDamage(target, dealt, true);
+            if (IsShadowblade && Has("reapers_due") && !sbReaperArmed && !sbReaperConsumed &&
+                target.hp > 0 && target.hp * 100 < target.maxHp * Skill("reapers_due"))
+            {
+                sbReaperArmed = true;
+                sbReaperEnemy = enemies.IndexOf(target);
+                target.shadowMarked = true;
+                log.Add($"{target.name} is marked by Reaper's Due.");
+            }
+            if (target.hp <= 0 && IsShadowblade && kind == StrikeKind.Hit &&
+                sbReaperArmed && !sbReaperConsumed && enemies.IndexOf(target) == sbReaperEnemy)
+            {
+                sbReaperArmed = false;
+                sbReaperConsumed = true;
+                target.shadowMarked = false;
+            }
+            if (target.hp <= 0) ShadowOnEnemyDeath(target, wasPoisoned, oldBleeds);
+            if (target.hp <= 0) SpellweaverOnEnemyDeath(target);
             if (target.hp <= 0) FrostNova();
             if (!splash && target.hp <= 0 && Has(Skills.DeathMark))
                 DeathMark(kind == StrikeKind.Hit ? before : hero.attack);
@@ -590,19 +692,22 @@ namespace RogueBoard
 
         void EnemyTurn(Enemy enemy)
         {
+            ShadowEnemyTurnStart(enemy);
             if (enemy.hp <= 0 || hero.hp <= 0) return;
+            if (SpellweaverEnemySkip(enemy)) return;
 
             if (enemy.frozen > 0)
             {
                 enemy.frozen--;
                 log.Add($"{enemy.name} is frozen.");
-                if (enemy.frozen == 0) LostTurn(enemy);
+                if (enemy.frozen == 0) { LostTurn(enemy); SpellweaverOnControlEnd(enemy); }
                 return;
             }
 
             if (enemy.silenced)
             {
-                enemy.silenced = false;
+                if (enemy.swControlSilenceTurns > 0) enemy.swControlSilenceTurns--;
+                else { enemy.silenced = false; SpellweaverOnControlEnd(enemy); }
                 enemy.blinded = false;
                 log.Add($"{enemy.name} can't respond.");
                 LostTurn(enemy);
@@ -627,6 +732,7 @@ namespace RogueBoard
             {
                 miss.popup = "miss";
                 log.Add(blind ? $"{enemy.name} is blinded and misses." : $"{enemy.name} misses you.", miss);
+                ShadowEnemyMiss(enemy, blind);
                 return;
             }
 
@@ -652,10 +758,14 @@ namespace RogueBoard
                 return;
             }
 
-            double power = enemy.attack;
+            double power = enemy.attack * (enemy.manaBurnTurns > 0 ? (100 - Skill(Skills.ManaBurn, 2)) / 100d : 1d);
+            if (enemy.chilledTurns > 0) power *= 1d - SpellweaverChilledDamageReduction() / 100d;
+            if (enemy.hypothermiaTurns > 0) power *= 1d - Skill(Skills.Hypothermia) / 100d;
             if (round >= EnrageRound) power *= 1 + 0.15 * (round - EnrageRound + 1);
             int defense = hero.defense * (100 - enemy.pierce) / 100;
             if (poisoned) defense = defense * 90 / 100;
+            if (Has("withering_miasma") && enemy.poisonTurns > 0)
+                power *= 1d - Math.Min(Skill("withering_miasma") * enemy.poisonStacks, Skill("withering_miasma", 1)) / 100d;
             int floor = Math.Max(1, (int)(power * MinimumDamage / 100));
             int taken = Math.Max(floor, (int)power - defense);
             bool crit = Chance(HeroPower.BaseCrit);
@@ -685,6 +795,9 @@ namespace RogueBoard
             shield -= absorbed;
             int healthDamage = healthShare + (shieldShare - absorbed);
             hero.hp = Math.Max(0, hero.hp - healthDamage);
+            if (healthDamage > 0) swNoHealthDamage = false;
+            if (absorbed > 0) SpellweaverOnShieldAbsorbed(enemy, absorbed);
+            bool phoenixReborn = hero.hp <= 0 && SpellweaverPhoenixRebirth();
             string absorbedText = absorbed > 0 ? $" (shield absorbed {absorbed})" : "";
             string verb = crit ? "crits" : "hits";
             log.Add($"{enemy.name} {verb} you for {healthDamage}{deflected}{absorbedText}.",
@@ -696,9 +809,9 @@ namespace RogueBoard
                     popup = healthDamage > 0 ? $"-{healthDamage}" : "blocked"
                 });
             if (hero.hp > 0) PaladinAfterEnemyHit(enemy, absorbed, shieldBefore);
-            if (hero.hp > 0 && enemy.poisonChance > 0 && !poisoned && Chance(enemy.poisonChance))
+            if (hero.hp > 0 && !phoenixReborn && enemy.poisonChance > 0 && !poisoned && Chance(enemy.poisonChance))
             { poisoned = true; log.Add($"{enemy.name} poisons you. Defense reduced by 10%."); }
-            if (hero.hp > 0 && enemy.bleedChance > 0 && !bleeding && Chance(enemy.bleedChance))
+            if (hero.hp > 0 && !phoenixReborn && enemy.bleedChance > 0 && !bleeding && Chance(enemy.bleedChance))
             { bleeding = true; log.Add($"{enemy.name} makes you bleed. Healing reduced by 25%."); }
             CheckVanish();
 
@@ -714,6 +827,7 @@ namespace RogueBoard
         void Dodged(Enemy enemy, bool perfect, bool vanishing)
         {
             dodged = true;
+            ShadowOnDodge(enemy);
 
             int cap = Skill(Skills.Evasion, 1);
             evasionBonus = Math.Min(cap, evasionBonus + Skill(Skills.Evasion));
@@ -724,9 +838,9 @@ namespace RogueBoard
             }
             if (vanishing) ghostBonus += Skill(Skills.GhostStep);
 
-            if (perfect)
+            if (enemy.hp > 0 && perfect)
                 Counter(enemy, Skill(Skills.PerfectDodge) / 100f);
-            else if (Has(Skills.Afterimage))
+            else if (enemy.hp > 0 && Has(Skills.Afterimage))
             {
                 Counter(enemy, Skill(Skills.Afterimage, 1) / 100f);
                 mirrorReady = Has(Skills.MirrorStrike);
@@ -744,6 +858,7 @@ namespace RogueBoard
             vanishUsed = true;
             vanishDodges = Skill(Skills.Vanish, 1);
             log.Add("You Vanish!");
+            ShadowOnVanish();
         }
     }
 }
