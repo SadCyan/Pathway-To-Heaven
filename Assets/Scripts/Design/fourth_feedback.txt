@@ -7,3 +7,19 @@ Other UI changes that are needed include: Change the "Stats" button to say "Gear
 in the new expanded combat view, have the enemies health bars as a stacked list with dedicated slots, similar to a JRPG. Align these new health bars vertically, left justified text healthbars and debuffs, with this component having a max width of 60% and the whole component right justified on the screen (leave at least 40% width open space near the player character)
 
 create a skill tree screen for viewing mid-run, shows skills max rank as a text on the bottom right corner of the icon (e.g. "2/4"), shows a line to the Upgrade(s) that require the T1 skill to be learned first, shows the T2 skills (including choice nodes with a visual to show when one skill is locked after choosing the other), shows T3 skills with a line if a T1 or T2 skill is a required pre-req.
+
+create an "overheat" system. After 5 rounds of combat, apply a scaling game-speed multiplier to the combat so player builds designed to slowly chip away at enemies while managing the damage they take dont take several minutes to conclude combat. At round 6 of combat, multiply the currently set game speed by 1.5, and every 2 rounds (8,10,12,14,...) increase this multiplier by another 0.5. This is only for combat and resets after combat ends. This multiplier is not visible on the game speed display in the settings menu either, it is a hidden multiplier on top of that.
+
+We need to reduce the number of player effects that completely remove enemy turns.
+ *Rework spellweaver's telekinesis to instead be "When your attack lands, there is a 20% chance to throw a rock at the enemy, dealing 150% attack as damage and weakening the enemy by 35% for 2 rounds."
+ *Rework spellweaver's frost nova to apply a DoT effect that deals 40% of the player's attack as damage and lower enemies accuracy (increase the chance to miss) by 20%.
+ *Rework shadowblade's silent strike to instead reduce the enemies accuracy by 35% on their next attack.
+ *Rework Paladin's Judgment to instead of stunning, make the enemy take 20% more damage from the player for 1 turn.
+ *Rework shadowblade's poison debuff from 12/14/16/18% of the enemies max hp per turn to instead be 2/2/2/3% of enemy max hp per turn but also adds 5/10/15/20% of the player's attack damage to the total damage per turn per poison stack.
+ *Rework shadowblade's bleed debuff from 10/12/14/16% of the enemies max hp per turn to instead be 4/5/6/7/8% of enemy max hp per turn (change to max of 5 ranks) and also make it so when an enemy is bleeding they have 10% reduced defence per bleed stack.
+ *Rework spellweaver's chain lightning from "35/40/45/55% per attack to hit all enemies for 80/90/100/110%" to "15/20/25/30% per attack to chain 80/90/100/110% of the damage to the next nearest enemy (prefering a different target than previous, if available) 1/2/2/3 times"
+ *Rework spellweaver's Mana Siphon to reduce the healing from 5/7/10/14% to 2/4/6/8%.
+
+Pause menu rework: have tabs on the left to select different pause screens. One pause screen is a "status" screen that shows the player every buff and debuff they have applied to them at that moment (if they are in combat). This will give the player full understanding of the current combat situation. Have a pause menu screen to fully scroll the combat log while combat is paused
+
+Add a shop reroll button to the shop that get exponentially more expensive for every consequetive reroll. If the player buys any item or training from the shop, the store reroll button is disabled. If the player buys the potion, then rerolls, the potion does not refill. Rerolling does reroll the rarity of the slot, not just the item.

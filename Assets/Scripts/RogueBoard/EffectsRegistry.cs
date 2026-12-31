@@ -59,6 +59,9 @@ namespace RogueBoard
             Shadows = "court_shadows", Contract = "assassins_contract", Marked = "marked_for_death",
             DefenseShred = "defense_shred", ContractTarget = "contract_target",
             Chilled = "chilled", Shocked = "shocked", ManaBurn = "mana_burn", ExplosiveRune = "explosive_rune", Harmony = "harmony", Hypothermia = "hypothermia";
+        public const string Zeal = "zeal", Penance = "penance", Radiance = "radiance", Charge = "charge",
+            Trance = "trance", Crusade = "crusade", Dawnburn = "dawnburn", Guilty = "guilty", Vengeful = "vengeful",
+            Wrathful = "wrathful", Banner = "banner", Sanctum = "sanctum", Spirit = "spirit", Stalwart = "stalwart", Blessing = "blessing";
 
         static readonly EffectDef[] All =
         {
@@ -86,6 +89,22 @@ namespace RogueBoard
             new EffectDef(ExplosiveRune, "Rune", "RU", EffectKind.Debuff, 1, new Color(1f, 0.3f, 0.15f)),
             new EffectDef(Harmony, "Harmony", "HA", EffectKind.Buff, 4, new Color(0.4f, 0.85f, 0.75f)),
             new EffectDef(Hypothermia, "Hypothermia", "HY", EffectKind.Debuff, 1, new Color(0.55f, 0.75f, 0.9f)),
+            // Paladin
+            new EffectDef(Zeal, "Zeal", "ZE", EffectKind.Buff, 0, new Color(1f, 0.85f, 0.35f)),
+            new EffectDef(Penance, "Penance", "PN", EffectKind.Buff, 7, new Color(0.75f, 0.6f, 0.9f)),
+            new EffectDef(Radiance, "Radiance", "RD", EffectKind.Buff, 6, new Color(1f, 0.95f, 0.6f)),
+            new EffectDef(Charge, "Charge", "CG", EffectKind.Buff, 3, new Color(0.6f, 0.9f, 1f)),
+            new EffectDef(Trance, "Trance", "TR", EffectKind.Buff, 6, new Color(0.9f, 0.5f, 0.6f)),
+            new EffectDef(Crusade, "Crusade", "CR", EffectKind.Buff, 6, new Color(0.9f, 0.4f, 0.2f)),
+            new EffectDef(Dawnburn, "Dawnburn", "DB", EffectKind.Debuff, 0, new Color(1f, 0.6f, 0.2f)),
+            new EffectDef(Guilty, "Guilty", "GU", EffectKind.Debuff, 0, new Color(0.9f, 0.7f, 0.3f)),
+            new EffectDef(Vengeful, "Vengeful", "VG", EffectKind.Debuff, 0, new Color(0.7f, 0.2f, 0.2f)),
+            new EffectDef(Wrathful, "Wrathful", "WR", EffectKind.Buff, 3, new Color(0.95f, 0.3f, 0.3f)),
+            new EffectDef(Banner, "Banner", "BN", EffectKind.Buff, 0, new Color(0.95f, 0.9f, 0.7f)),
+            new EffectDef(Sanctum, "Sanctum", "SC", EffectKind.Buff, 3, new Color(0.8f, 0.8f, 1f)),
+            new EffectDef(Spirit, "Spirit", "SP", EffectKind.Buff, 0, new Color(0.7f, 1f, 1f)),
+            new EffectDef(Stalwart, "Stalwart", "SW", EffectKind.Buff, 0, new Color(0.5f, 0.7f, 0.5f)),
+            new EffectDef(Blessing, "Blessing", "BS", EffectKind.Buff, 0, new Color(1f, 0.9f, 0.5f)),
         };
 
         public static EffectDef Find(string id)
@@ -113,6 +132,9 @@ namespace RogueBoard
             if (e.manaBurnTurns > 0) list.Add(ActiveEffect.Of(ManaBurn, 0, e.manaBurnTurns));
             if (e.hypothermiaTurns > 0) list.Add(ActiveEffect.Of(Hypothermia, 0, e.hypothermiaTurns));
             if (e.explosiveRuneTurns > 0) list.Add(ActiveEffect.Of(ExplosiveRune, 0, e.explosiveRuneTurns));
+            if (e.dawnburnTurns > 0) list.Add(ActiveEffect.Of(Dawnburn, 0, e.dawnburnTurns));
+            if (e.guiltyTurns > 0) list.Add(ActiveEffect.Of(Guilty, 0, e.guiltyTurns));
+            if (e.vengefulTurns > 0) list.Add(ActiveEffect.Of(Vengeful, 0, e.vengefulTurns));
             if (e.blinded) list.Add(ActiveEffect.Of(Blind, 0, 0));
             if (e.silenced) list.Add(ActiveEffect.Of(Silence, 0, 0));
             if (e.shadowMarked) list.Add(ActiveEffect.Of(Marked, 0, 0));
@@ -158,6 +180,7 @@ namespace RogueBoard
             if (IsShadowblade && Has("umbral_echo") && sbEchoes > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Echoes, sbEchoes, 0));
             if (IsShadowblade && Has("court_of_shadows") && sbShadows > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Shadows, sbShadows, 0));
             if (IsShadowblade && Has("assassins_contract") && !sbContractCompleted) list.Add(ActiveEffect.Of(EffectsRegistry.Contract, 0, 0));
+            if (IsPaladin) PalAddHeroEffects(list);
             return list;
         }
     }

@@ -18,6 +18,7 @@ namespace RogueBoard
         public int swControlSilenceTurns;
         public bool blinded, silenced, shadowMarked, contractMarked;
         public bool braced;   // was pushed; can't be pushed again until it has attacked
+        public int guiltyTurns, dawnburnTurns, vengefulTurns;   // Paladin marks, in turns
         public readonly List<int> bleeds = new List<int>();   // turns left on each stack
     }
 
@@ -223,15 +224,19 @@ namespace RogueBoard
             if (hero.hp <= 0 || amount <= 0) return 0;
             int before = hero.hp;
             int adjusted = Equipment.Healing(run, amount);
+            adjusted = adjusted * (100 + PaladinHealingBonus()) / 100;
             if (bleeding) adjusted = Math.Max(1, adjusted * 75 / 100);
             hero.hp = Math.Min(hero.maxHp, hero.hp + Math.Max(1, adjusted));
             int restored = hero.hp - before;
             if (restored > 0)
             {
                 log.QueueHeal(true, -1, restored);
-                PaladinOnHealed(restored);
             }
-            if (adjusted > 0) SpellweaverOnHeal(adjusted, restored);
+            if (adjusted > 0)
+            {
+                PaladinOnHealed(Math.Max(1, adjusted), restored);
+                SpellweaverOnHeal(adjusted, restored);
+            }
             return restored;
         }
 
@@ -271,7 +276,7 @@ namespace RogueBoard
         const int BaseMiss = HeroPower.BaseMiss;
 
         // Crit chance from the fight itself, on top of gear.
-        int FightCrit(Enemy target) => WeakCrit(target) + stacks * Skill(Skills.ManaSurge) + SpellweaverMimicCritBonus();
+        int FightCrit(Enemy target) => WeakCrit(target) + stacks * Skill(Skills.ManaSurge) + SpellweaverMimicCritBonus() + PalCritBonus();
         int WeakCrit(Enemy target) =>
             target.hp * 100 < target.maxHp * Skill(Skills.Instinct) ? Skill(Skills.TargetWeakness) : 0;
         int CritChance(Enemy target) => HeroPower.CritChance(run, FightCrit(target));
@@ -289,7 +294,7 @@ namespace RogueBoard
         void Regenerate()
         {
             if (round > LastRegenRound) return;
-            foreach (var e in enemies.Where(e => e.hp > 0 && e.regen > 0 && e.hp < e.maxHp))
+            foreach (var e in enemies.Where(e => e.hp > 0 && e.regen > 0 && e.hp < e.maxHp && e.guiltyTurns == 0))
             {
                 int heal = Math.Max(1, e.maxHp * e.regen / 100);
                 if (e.bleeds.Count > 0) heal = heal * (100 - Skill(Skills.VenomousEdge)) / 100;
@@ -317,6 +322,7 @@ namespace RogueBoard
                 if (hero.hp <= 0) SpellweaverPhoenixRebirth();
                 log.Add($"You bleed for {damage}.", new Strike { heroTarget = true, kind = StrikeKind.Tick, popup = $"-{damage} [bleed]" });
             }
+            PalUnbrokenOath();
         }
 
         public void Run()
@@ -349,12 +355,14 @@ namespace RogueBoard
                 Attack(FirstAlive(), power, true, true, "You hit");
                 FollowUps();
                 SpellweaverExtraAttack();
+                PaladinAfterHeroSwing();
 
                 foreach (var e in living.Where(e => !surprised && e.speed <= hero.speed)) EnemyTurn(e);
                 if (hero.hp > 0) DamageOverTime();
                 if (hero.hp > 0) Regenerate();
                 if (hero.hp > 0) ShadowEndRound();
                 SpellweaverRoundEnd();
+                PaladinRoundEnd();
             }
             log.FlushHeals();
             SpellweaverEndBattle();
@@ -392,6 +400,8 @@ namespace RogueBoard
 
             bool canMiss = true;
             ShadowBeforeAttack(target, ref power, ref canMiss, firstAttack, swing);
+            PalSwing pal = IsPaladin ? new PalSwing() : null;
+            if (pal != null) PalBeforeAttack(target, swing, pal, ref canMiss, ref bonus);
             // A miss does nothing else, though the attack still builds arcane stacks.
             if (canMiss && Chance(BaseMiss))
             {
@@ -400,25 +410,20 @@ namespace RogueBoard
                 return;
             }
 
-            bool paladin = IsPaladin;
+            bool paladin = pal != null;
             bool smite = false, judgment = false;
-            if (paladin && swing)
+            if (pal != null)
             {
-                paladinAttackCount++;
-                smite = Has(Skills.CrusaderSmite)
-                    && SkillRoll(Skill(Skills.CrusaderSmite) + Skill(Skills.Zealotry));
-                int judgmentEvery = Math.Max(1, Skill(Skills.Judgment) - Skill(Skills.FinalVerdict));
-                judgment = Has(Skills.Judgment) && paladinAttackCount % judgmentEvery == 0;
-                if (smite) power *= 1f + (Skill(Skills.CrusaderSmite, 1) + Skill(Skills.RadiantEdge)) / 100f;
-                if (judgment) power *= 1f + (Skill(Skills.Judgment, 1) + Skill(Skills.WeightOfLaw)) / 100f;
+                PalResolveSwing(target, swing, pal, ref power);
+                smite = pal.smite;
+                judgment = pal.judgment;
             }
-            if (paladin && Has(Skills.AvatarLight) && shield > 0)
-                power *= 1f + (Skill(Skills.AvatarLight) + Skill(Skills.Dawnbringer)) / 100f;
 
             bool weakened = target.hp * 100 < target.maxHp * Skill(Skills.Instinct);
             if (weakened) bonus += Skill(Skills.Instinct, 1) / 100f;
 
             int defense = ShadowDefense(target);
+            if (pal != null && pal.defenseIgnore > 0) defense = defense * (100 - pal.defenseIgnore) / 100;
             string note = "";
             bool canBackstab = firstAttack || (Has("twin_fang") && !firstAttack && !log.countering);
             int backstabChance = Skill(Skills.Backstab) + WeakCrit(target) -
@@ -431,7 +436,7 @@ namespace RogueBoard
                 if (Has(Skills.Precision)) defense = 0;
                 note = " (Backstab crit)";
             }
-            else if ((Has("blindspot") && target.blinded) ||
+            else if ((pal != null && pal.forcedCrit) || (Has("blindspot") && target.blinded) ||
                 Chance(Math.Min(100, CritChance(target) +
                     (Has("graceful_lethality") ? Math.Min(Skill("graceful_lethality", 1),
                         Math.Max(0, HeroPower.Dodge(run, evasionBonus + ghostBonus +
@@ -459,7 +464,8 @@ namespace RogueBoard
             if (smite) note += " (Smite)";
             if (judgment) note += " (Judgment)";
             power *= SpellweaverAttackMultiplier();
-            int raw = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - defense) * power * bonus));
+            int raw = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack + (pal != null ? pal.preDefense : 0) - defense) * power * bonus))
+                + (pal != null ? pal.postDamage : 0);
             int targetHpBefore = target.hp;
             int hit = Damage(target, raw, n => $"{verb} {target.name} for {n}{note}.", StrikeKind.Hit,
                 crit: note.Contains("Crit") || note.Contains("crit"));
@@ -473,11 +479,7 @@ namespace RogueBoard
             if (swing && Alive && Chance(HeroPower.Cleave(run))) Cleave(target, power * bonus);
             if (overcharged && Has(Skills.PowerSurge)) GainStacks(1);
             if (smite) AddShield(Math.Max(1, Skill(Skills.CrusaderSmite, 2)));
-            if (judgment && target.hp > 0 && CanStop(target))
-            {
-                target.silenced = true;
-                log.Add($"{target.name} is stunned.");
-            }
+            if (pal != null) PalAfterLanded(target, pal, swing, note.Contains("Crit") || note.Contains("crit"));
             if (paladin && swing && Has(Skills.DevoutStrike))
             {
                 int required = Math.Max(1, Skill(Skills.DevoutStrike) - Skill(Skills.Fervor));
@@ -582,6 +584,7 @@ namespace RogueBoard
                     OverTime(e, burn, n => $"{e.name} burns for {n}.", "burn");
                     if (e.hp > 0) e.burnTurns--;
                 }
+                if (e.hp > 0 && e.dawnburnTurns > 0) PalDawnburnTick(e);
                 if (e.hp > 0 && e.poisonTurns > 0)
                 {
                     ShadowPoisonTick(e);
@@ -602,6 +605,8 @@ namespace RogueBoard
             if (target.poisonTurns > 0) taken += Skill(Skills.CorrosiveVenom) / 100f;
             if (IsShadowblade && Has("marked_for_death") && enemies.IndexOf(target) == sbMarkedEnemy) taken += Skill("marked_for_death") / 100f;
             if (target.blinded) taken += Skill(Skills.SmokeMastery) / 100f;
+            if (target.guiltyTurns > 0) taken += Skill(Skills.GuiltyVerdict, 1) / 100f;
+            if (target.silenced && Has(Skills.VerdictOfTheJust)) taken += Skill(Skills.VerdictOfTheJust, 2) / 100f;
             if (target.frozen > 0) taken += Skill(Skills.Permafrost) / 100f;
             taken *= 1f + stacks * Skill(Skills.Buildup) / 100f;
             if (IsShadowblade && Has("perfect_form") && kind != StrikeKind.Tick &&
@@ -655,6 +660,7 @@ namespace RogueBoard
             }
             if (target.hp <= 0) ShadowOnEnemyDeath(target, wasPoisoned, oldBleeds);
             if (target.hp <= 0) SpellweaverOnEnemyDeath(target);
+            if (target.hp <= 0) PalOnEnemyDeath(target);
             if (target.hp <= 0) FrostNova();
             if (!splash && target.hp <= 0 && Has(Skills.DeathMark))
                 DeathMark(kind == StrikeKind.Hit ? before : hero.attack);
@@ -762,7 +768,7 @@ namespace RogueBoard
             if (enemy.chilledTurns > 0) power *= 1d - SpellweaverChilledDamageReduction() / 100d;
             if (enemy.hypothermiaTurns > 0) power *= 1d - Skill(Skills.Hypothermia) / 100d;
             if (round >= EnrageRound) power *= 1 + 0.15 * (round - EnrageRound + 1);
-            int defense = hero.defense * (100 - enemy.pierce) / 100;
+            int defense = HeroDefense() * (100 - enemy.pierce) / 100;
             if (poisoned) defense = defense * 90 / 100;
             if (Has("withering_miasma") && enemy.poisonTurns > 0)
                 power *= 1d - Math.Min(Skill("withering_miasma") * enemy.poisonStacks, Skill("withering_miasma", 1)) / 100d;
@@ -787,6 +793,7 @@ namespace RogueBoard
                 ? Skill(Skills.AegisFaith) + Skill(Skills.Steadfast) + Skill(Skills.FaithfulAegis) : 0;
             if (paladinReduction > 0)
                 taken = Math.Max(1, taken * (100 - Math.Min(27, paladinReduction)) / 100);
+            taken = PaladinIncomingDamage(taken);
             // Every landed hit is split after all mitigation: 75% is offered to the
             // shield, while at least the remaining 25% (including rounding) reaches HP.
             int shieldShare = taken * 75 / 100;
@@ -798,6 +805,7 @@ namespace RogueBoard
             if (healthDamage > 0) swNoHealthDamage = false;
             if (absorbed > 0) SpellweaverOnShieldAbsorbed(enemy, absorbed);
             bool phoenixReborn = hero.hp <= 0 && SpellweaverPhoenixRebirth();
+            PalUnbrokenOath();
             string absorbedText = absorbed > 0 ? $" (shield absorbed {absorbed})" : "";
             string verb = crit ? "crits" : "hits";
             log.Add($"{enemy.name} {verb} you for {healthDamage}{deflected}{absorbedText}.",
@@ -808,7 +816,7 @@ namespace RogueBoard
                     crit = crit,
                     popup = healthDamage > 0 ? $"-{healthDamage}" : "blocked"
                 });
-            if (hero.hp > 0) PaladinAfterEnemyHit(enemy, absorbed, shieldBefore);
+            if (hero.hp > 0) PaladinAfterEnemyHit(enemy, absorbed, shieldBefore, healthDamage);
             if (hero.hp > 0 && !phoenixReborn && enemy.poisonChance > 0 && !poisoned && Chance(enemy.poisonChance))
             { poisoned = true; log.Add($"{enemy.name} poisons you. Defense reduced by 10%."); }
             if (hero.hp > 0 && !phoenixReborn && enemy.bleedChance > 0 && !bleeding && Chance(enemy.bleedChance))

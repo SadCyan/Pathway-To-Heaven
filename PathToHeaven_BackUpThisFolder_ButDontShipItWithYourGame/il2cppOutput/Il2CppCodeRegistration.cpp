@@ -178,10 +178,10 @@ const Il2CppCodeRegistration g_CodeRegistration =
 {
 	184,
 	g_ReversePInvokeWrapperPointers,
-	108381,
+	108410,
 	g_Il2CppGenericMethodPointers,
 	g_Il2CppGenericAdjustorThunks,
-	18696,
+	18707,
 	g_Il2CppInvokerPointers,
 	3467,
 	g_UnresolvedVirtualMethodPointers,

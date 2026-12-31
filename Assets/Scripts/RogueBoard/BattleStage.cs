@@ -607,9 +607,11 @@ namespace RogueBoard
         // While someone is already in, counters and follow-ups happen without another jump.
         public IEnumerator HeroTick(string popup, Action onImpact)
         {
-            if (onImpact != null) onImpact();
             Popup(popup, HeroX, Size, false);
-            yield return new WaitForSeconds(0.18f);
+            // Delay health bar update until the damage number is visible.
+            yield return new WaitForSeconds(0.08f);
+            if (onImpact != null) onImpact();
+            yield return new WaitForSeconds(0.1f);
         }
 
         public IEnumerator Attack(bool heroAttacks, int enemyIndex, bool defeated, StrikeKind kind,
@@ -633,7 +635,9 @@ namespace RogueBoard
             float away = heroAttacks ? 1f : -1f;
 
             const float SwingTime = 0.16f, FlinchTime = 0.18f, Tilt = 13f;
-            float impactAt = swings ? SwingTime / 2f : 0f;
+            // Impact near the peak of the forward swing (3/4 through), not at the midpoint.
+            // This keeps health bars from dropping before the blow visually lands.
+            float impactAt = swings ? 3f * SwingTime / 4f : 0f;
             bool landed = false;
             for (float time = 0; time < impactAt + FlinchTime; time += Time.deltaTime)
             {

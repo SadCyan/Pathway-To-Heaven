@@ -22,9 +22,12 @@ namespace RogueBoard
         void AddShieldCore(int rawAmount)
         {
             if (rawAmount <= 0) return;
-            int added = Math.Max(1, rawAmount * (100 + HeroPower.ShieldPower(run)) / 100);
+            int added = Math.Max(1, rawAmount * (100 + HeroPower.ShieldPower(run)) / 100 * (100 + PaladinWardBonus()) / 100);
+            if (PaladinConvertBarrierToHeal(added)) return;   // Unburdened Faith: this barrier becomes healing
+            int before = shield;
             shield = Math.Min(hero.maxHp * HeroPower.MaxShieldTimesHp, shield + added);
             log.Add($"A shield forms ({shield}).");
+            if (shield > before) PaladinOnBarrierGained();
         }
     }
 }

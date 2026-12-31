@@ -116,15 +116,11 @@ namespace RogueBoard
             var columnOf = new Dictionary<string, int>();
             for (int i = 0; i < bases.Count; i++) columnOf[bases[i].id] = i;
             int cols = Math.Max(5, bases.Count);
-            int ColumnFor(SkillDef s)
-            {
-                if (s.requiresMaxed == null || s.requiresMaxed.Length == 0) return int.MaxValue;
-                return columnOf.TryGetValue(s.requiresMaxed[0], out int c) ? c : int.MaxValue;
-            }
 
-            var grid2 = tier2.OrderBy(ColumnFor).ToList();
-            foreach (var s in grid2) columnOf[s.id] = ColumnFor(s);
-            var grid3 = tier3.OrderBy(ColumnFor).ToList();
+            // Tier 2 and 3 skills take the column of their anchor, so prerequisite lines run mostly
+            // vertically. Choice partners share a column; anything without an anchor takes the emptiest.
+            AssignColumns(tier2, columnOf, cols);
+            AssignColumns(tier3, columnOf, cols);
 
             float width = Math.Max(ViewportWidth, cols * Pitch);
             float offsetX = (width - cols * Pitch) / 2f;
@@ -162,8 +158,8 @@ namespace RogueBoard
                 y = baseTop + BaseCell + ModGap + ModCell + BandGap;
             }
 
-            y = PlaceGrid(grid2, 2, y, CentreX, cols, placed, order, bandHeaders);
-            y = PlaceGrid(grid3, 3, y, CentreX, cols, placed, order, bandHeaders);
+            y = PlaceGrid(tier2, 2, y, CentreX, columnOf, cols, placed, order, bandHeaders);
+            y = PlaceGrid(tier3, 3, y, CentreX, columnOf, cols, placed, order, bandHeaders);
             content.sizeDelta = new Vector2(width, Math.Max(ViewportHeight, y));
 
             foreach (var header in bandHeaders)
@@ -214,24 +210,141 @@ namespace RogueBoard
             }
         }
 
-        // Places one tier of Tier 2 or 3 skills in a grid. Returns the y below the band.
-        static float PlaceGrid(List<SkillDef> skills, int tier, float top, Func<int, float> centreX, int cols,
-            Dictionary<string, Placed> placed, List<Placed> order, List<(string text, float top)> headers)
+        // Choice partners (excludes, either direction) form a group. Each group maps to its lowest list
+        // index, so members sort together.
+        static Dictionary<string, int> PairGroups(List<SkillDef> skills)
+        {
+            var index = new Dictionary<string, int>();
+            for (int i = 0; i < skills.Count; i++) index[skills[i].id] = i;
+            var parent = new int[skills.Count];
+            for (int i = 0; i < parent.Length; i++) parent[i] = i;
+            int Find(int x)
+            {
+                while (parent[x] != x) { parent[x] = parent[parent[x]]; x = parent[x]; }
+                return x;
+            }
+            for (int i = 0; i < skills.Count; i++)
+            {
+                if (skills[i].excludes == null) continue;
+                foreach (var partnerId in skills[i].excludes)
+                {
+                    if (!index.TryGetValue(partnerId, out int j)) continue;
+                    int a = Find(i), b = Find(j);
+                    if (a == b) continue;
+                    if (a < b) parent[b] = a; else parent[a] = b;
+                }
+            }
+            var groups = new Dictionary<string, int>();
+            for (int i = 0; i < skills.Count; i++) groups[skills[i].id] = Find(i);
+            return groups;
+        }
+
+        // A choice pair sits side by side: the first member in its home column, the partner in the
+        // neighbouring column (to the right, or to the left at the edge). Both share one row.
+        static void PlacePair(List<SkillDef> members, int home, Dictionary<string, int> column, int cols)
+        {
+            int neighbour = home + 1 < cols ? home + 1 : home - 1;
+            for (int i = 0; i < members.Count; i++)
+                column[members[i].id] = i == 0 || members.Count != 2 ? home : neighbour;
+        }
+
+        // Sets column[id] for each skill in the tier. Known entries (bases, and earlier tiers) are read,
+        // and new entries are added to the same map. Choice partners always share a column.
+        static void AssignColumns(List<SkillDef> skills, Dictionary<string, int> column, int cols)
+        {
+            var pending = new List<SkillDef>(skills);
+            bool progress = true;
+            while (progress)
+            {
+                progress = false;
+                foreach (var s in pending.ToList())
+                {
+                    int c = -1;
+                    if (s.requiresMaxed != null && s.requiresMaxed.Length > 0 &&
+                        column.TryGetValue(s.requiresMaxed[0], out int anchor)) c = anchor;
+                    if (c < 0 && s.excludes != null)
+                        foreach (var partnerId in s.excludes)
+                            if (column.TryGetValue(partnerId, out int partnerCol)) { c = partnerCol; break; }
+                    if (c < 0) continue;
+                    column[s.id] = c;
+                    pending.Remove(s);
+                    progress = true;
+                }
+            }
+
+            var groups = PairGroups(skills);
+            var roots = groups.Values.Distinct().OrderBy(r => r).ToList();
+
+            // A pair moves together into the column of its first anchored member.
+            foreach (var root in roots)
+            {
+                var members = skills.Where(x => groups[x.id] == root).ToList();
+                var assigned = members.FirstOrDefault(m => column.ContainsKey(m.id));
+                if (assigned == null) continue;
+                PlacePair(members, column[assigned.id], column, cols);
+                foreach (var m in members) pending.Remove(m);
+            }
+
+            // Anything still without an anchor goes to the emptiest column, a whole group at a time.
+            foreach (var root in roots)
+            {
+                var members = skills.Where(x => groups[x.id] == root).ToList();
+                if (members.Any(m => column.ContainsKey(m.id))) continue;
+                int best = 0, bestLoad = int.MaxValue;
+                for (int c = 0; c < cols; c++)
+                {
+                    int load = skills.Count(x => column.TryGetValue(x.id, out int v) && v == c);
+                    if (load < bestLoad) { best = c; bestLoad = load; }
+                }
+                PlacePair(members, best, column, cols);
+            }
+        }
+
+        // Places one tier of Tier 2 or 3 skills, stacking each column downward. Returns the y below the band.
+        static float PlaceGrid(List<SkillDef> skills, int tier, float top, Func<int, float> centreX,
+            Dictionary<string, int> column, int cols, Dictionary<string, Placed> placed, List<Placed> order,
+            List<(string text, float top)> headers)
         {
             if (skills.Count == 0) return top;
-            int rows = (skills.Count + cols - 1) / cols;
             bool anyChoice = skills.Exists(s => s.excludes != null && s.excludes.Length > 0);
             headers.Add(($"TIER {tier}" + (anyChoice ? "  ·  amber OR: choose one" : ""), top));
             float rowHeight = BaseCell + RowGap;
             float rowTop = top + BandHeader;
-            for (int i = 0; i < skills.Count; i++)
+            var nextRow = new int[cols];
+            int maxRows = 0;
+            var groups = PairGroups(skills);
+            var done = new HashSet<string>();
+            foreach (var skill in skills.OrderBy(x => column[x.id]).ThenBy(x => skills.IndexOf(x)))
             {
-                int row = i / cols, col = i % cols;
-                var p = new Placed { skill = skills[i], cx = centreX(col), top = rowTop + row * rowHeight };
-                placed[skills[i].id] = p;
-                order.Add(p);
+                if (done.Contains(skill.id)) continue;
+                var members = skills.Where(x => groups[x.id] == groups[skill.id])
+                    .OrderBy(x => skills.IndexOf(x)).ToList();
+                if (members.Count == 2)
+                {
+                    int c1 = column[members[0].id], c2 = column[members[1].id];
+                    int row = Math.Max(nextRow[c1], nextRow[c2]);
+                    nextRow[c1] = nextRow[c2] = row + 1;
+                    foreach (var m in members)
+                    {
+                        var p = new Placed { skill = m, cx = centreX(column[m.id]), top = rowTop + row * rowHeight };
+                        placed[m.id] = p;
+                        order.Add(p);
+                        done.Add(m.id);
+                    }
+                    maxRows = Math.Max(maxRows, Math.Max(nextRow[c1], nextRow[c2]));
+                }
+                else
+                {
+                    int col = column[skill.id];
+                    int row = nextRow[col]++;
+                    var p = new Placed { skill = skill, cx = centreX(col), top = rowTop + row * rowHeight };
+                    placed[skill.id] = p;
+                    order.Add(p);
+                    done.Add(skill.id);
+                    maxRows = Math.Max(maxRows, nextRow[col]);
+                }
             }
-            return rowTop + rows * rowHeight + BandGap;
+            return rowTop + maxRows * rowHeight + BandGap;
         }
 
         static void AddPrerequisiteLines(RectTransform content, RunData run, Placed target, string[] ids,

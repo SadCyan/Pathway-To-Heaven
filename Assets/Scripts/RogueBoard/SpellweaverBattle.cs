@@ -139,8 +139,12 @@ namespace RogueBoard
             return Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - defense) * power));
         }
 
-        int SpellDamage(Enemy target, int amount, bool crit, Func<int, string> line) =>
-            Damage(target, amount, n => line(n) + (crit ? " (Crit)" : ""), StrikeKind.Hit, crit: crit);
+        int SpellDamage(Enemy target, int amount, bool crit, Func<int, string> line)
+        {
+            int dealt = Damage(target, amount, n => line(n) + (crit ? " (Crit)" : ""), StrikeKind.Hit, crit: crit);
+            if (crit) PalOnSkillCrit();
+            return dealt;
+        }
 
         void Fireball(Enemy target)
         {
