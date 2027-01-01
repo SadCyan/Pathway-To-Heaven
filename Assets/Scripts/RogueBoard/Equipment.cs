@@ -170,9 +170,15 @@ namespace RogueBoard
         public static int Healing(RunData run, int amount) =>
             amount * (100 + HeroPower.Healing(run)) / 100;
 
+        // Some class rules lock an equipment slot regardless of item affinity.
+        public static bool SlotBlocked(string classId, Slot slot) =>
+            slot == Slot.OffHand && Classes.OrDefault(classId).id == "duelist";
+
         // Generic items suit everyone; the rest need a class of the same attribute.
+        // The Duelist fights without an off-hand item.
         public static bool CanUse(ItemDef item, string classId) =>
-            item.affinity == Affinity.None || item.affinity == Classes.OrDefault(classId).affinity;
+            item != null && !SlotBlocked(classId, item.slot) &&
+            (item.affinity == Affinity.None || item.affinity == Classes.OrDefault(classId).affinity);
 
         // Fills in anything missing from older saves, and swaps old item names for new ones.
         public static void Prepare(MetaData meta)
@@ -244,11 +250,12 @@ namespace RogueBoard
         }
 
         // Base items of a rarity from one gear pull banner.
-        public static List<ItemDef> Pool(Rarity rarity, Affinity affinity)
+        public static List<ItemDef> Pool(Rarity rarity, Affinity affinity, string classId = null)
         {
             var list = new List<ItemDef>();
             foreach (var item in Items)
-                if (item.rarity == rarity && item.affinity == affinity) list.Add(item);
+                if (item.rarity == rarity && item.affinity == affinity &&
+                    (classId == null || CanUse(item, classId))) list.Add(item);
             return list;
         }
 

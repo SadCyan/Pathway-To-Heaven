@@ -36,7 +36,8 @@ Uses the five rarities from `design.md` / the `Rarity` enum in code:
 **Common, Uncommon, Rare, Epic, Legendary**.
 Rarity controls when a skill enters the new-skill offer pool and how often it is weighted.
 Upgrade skills inherit their base skill's rarity and are only offered once the base skill is owned
-(the existing `requires` / `modifies` rules in classes.md). The same filtered pool should be
+(the existing `requires` / `modifies` rules in `Skills.cs`; see `ClassDesign/` for the
+implemented class docs). The same filtered pool should be
 used by level-up offers, lap upgrade offers, and Forgotten Tome draws.
 
 | Rarity | Base skills | First eligible lap | Offer weight |

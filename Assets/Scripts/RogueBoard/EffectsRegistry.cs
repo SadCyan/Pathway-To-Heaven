@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace RogueBoard
@@ -59,9 +60,17 @@ namespace RogueBoard
             Shadows = "court_shadows", Contract = "assassins_contract", Marked = "marked_for_death",
             DefenseShred = "defense_shred", ContractTarget = "contract_target",
             Chilled = "chilled", Shocked = "shocked", ManaBurn = "mana_burn", ExplosiveRune = "explosive_rune", Harmony = "harmony", Hypothermia = "hypothermia";
+        public const string Frostbite = "frostbite", Battered = "battered", Exposed = "exposed", Dazed = "dazed";
         public const string Zeal = "zeal", Penance = "penance", Radiance = "radiance", Charge = "charge",
             Trance = "trance", Crusade = "crusade", Dawnburn = "dawnburn", Guilty = "guilty", Vengeful = "vengeful",
             Wrathful = "wrathful", Banner = "banner", Sanctum = "sanctum", Spirit = "spirit", Stalwart = "stalwart", Blessing = "blessing";
+        public const string Stagger = "stagger", SparkMark = "spark_mark", SmolderingSpark = "smoldering_spark",
+            OrbitShred = "orbit_shred", DuelistShred = "duelist_shred",
+            OrbitingBlades = "orbiting_blades", Tempo = "tempo", Armory = "armory", ArcaneTempo = "arcane_tempo",
+            Focus = "focus", Flow = "flow", CritDamageStacks = "crit_damage_stacks", BlindMiss = "blind_miss",
+            LastStand = "last_stand", Sentinel = "sentinel", Ward = "ward",
+            SpiritWolf = "spirit_wolf", RiteWolf = "rite_wolf", SparkWisp = "spark_wisp",
+            HealingTotem = "healing_totem", StoneTotem = "stone_totem", AvatarOfTheWild = "avatar_of_the_wild";
 
         static readonly EffectDef[] All =
         {
@@ -76,6 +85,10 @@ namespace RogueBoard
             new EffectDef(Freeze, "Frozen", "FR", EffectKind.Debuff, 1, new Color(0.5f, 0.9f, 1f)),
             new EffectDef(Blind, "Blind", "BD", EffectKind.Debuff, 1, new Color(0.45f, 0.45f, 0.5f)),
             new EffectDef(Silence, "Silence", "SI", EffectKind.Debuff, 1, new Color(0.6f, 0.3f, 0.75f)),
+            new EffectDef(Frostbite, "Frostbite", "FB", EffectKind.Debuff, 1, new Color(0.6f, 0.85f, 1f)),
+            new EffectDef(Battered, "Battered", "BA", EffectKind.Debuff, 1, new Color(0.7f, 0.5f, 0.3f)),
+            new EffectDef(Exposed, "Exposed", "EX", EffectKind.Debuff, 1, new Color(1f, 0.85f, 0.4f)),
+            new EffectDef(Dazed, "Dazed", "DZ", EffectKind.Debuff, 1, new Color(0.7f, 0.7f, 0.85f)),
             new EffectDef(Momentum, "Momentum", "MO", EffectKind.Buff, 8, new Color(0.25f, 0.7f, 0.85f)),
             new EffectDef(Echoes, "Echoes", "EC", EffectKind.Buff, 4, new Color(0.55f, 0.45f, 0.9f)),
             new EffectDef(Shadows, "Shadows", "SH", EffectKind.Buff, 3, new Color(0.35f, 0.35f, 0.45f)),
@@ -105,6 +118,29 @@ namespace RogueBoard
             new EffectDef(Spirit, "Spirit", "SP", EffectKind.Buff, 0, new Color(0.7f, 1f, 1f)),
             new EffectDef(Stalwart, "Stalwart", "SW", EffectKind.Buff, 0, new Color(0.5f, 0.7f, 0.5f)),
             new EffectDef(Blessing, "Blessing", "BS", EffectKind.Buff, 0, new Color(1f, 0.9f, 0.5f)),
+            // Blade Charmer / Duelist / Summoner
+            new EffectDef(Stagger, "Staggered", "ST", EffectKind.Debuff, 1, new Color(0.85f, 0.65f, 0.2f)),
+            new EffectDef(SparkMark, "Spark Mark", "SM", EffectKind.Debuff, 1, new Color(0.5f, 0.9f, 1f)),
+            new EffectDef(SmolderingSpark, "Smoldering", "SS", EffectKind.Debuff, 1, new Color(1f, 0.45f, 0.2f)),
+            new EffectDef(OrbitShred, "Blade Shred", "OS", EffectKind.Debuff, 25, new Color(0.75f, 0.6f, 0.9f)),
+            new EffectDef(DuelistShred, "Duelist Shred", "DU", EffectKind.Debuff, 28, new Color(0.9f, 0.5f, 0.55f)),
+            new EffectDef(OrbitingBlades, "Orbiting Blades", "OB", EffectKind.Buff, 0, new Color(0.75f, 0.8f, 1f)),
+            new EffectDef(Tempo, "Tempo", "TP", EffectKind.Buff, 3, new Color(0.95f, 0.75f, 0.4f)),
+            new EffectDef(Armory, "Armory", "AM", EffectKind.Buff, 15, new Color(0.8f, 0.75f, 0.55f)),
+            new EffectDef(ArcaneTempo, "Arcane Tempo", "AT", EffectKind.Buff, 8, new Color(0.65f, 0.5f, 1f)),
+            new EffectDef(Focus, "Focus", "FO", EffectKind.Buff, 0, new Color(0.55f, 0.85f, 1f)),
+            new EffectDef(Flow, "Flow", "FL", EffectKind.Buff, 12, new Color(0.45f, 0.95f, 0.75f)),
+            new EffectDef(CritDamageStacks, "Crit Damage", "CD", EffectKind.Buff, 8, new Color(1f, 0.55f, 0.45f)),
+            new EffectDef(BlindMiss, "Blinding Dance", "BM", EffectKind.Buff, 3, new Color(0.75f, 0.7f, 0.9f)),
+            new EffectDef(LastStand, "Last Stand", "LS", EffectKind.Buff, 1, new Color(1f, 0.8f, 0.3f)),
+            new EffectDef(Sentinel, "Mirror Sentinel", "MS", EffectKind.Buff, 1, new Color(0.7f, 0.85f, 1f)),
+            new EffectDef(Ward, "Warding Cadence", "WC", EffectKind.Buff, 4, new Color(0.65f, 0.9f, 0.85f)),
+            new EffectDef(SpiritWolf, "Spirit Wolf", "SW", EffectKind.Buff, 0, new Color(0.65f, 0.8f, 1f)),
+            new EffectDef(RiteWolf, "Rite Wolf", "RW", EffectKind.Buff, 0, new Color(0.95f, 0.65f, 0.45f)),
+            new EffectDef(SparkWisp, "Spark Wisp", "SP", EffectKind.Buff, 0, new Color(0.5f, 0.9f, 1f)),
+            new EffectDef(HealingTotem, "Healing Totem", "HT", EffectKind.Buff, 0, new Color(0.5f, 0.95f, 0.55f)),
+            new EffectDef(StoneTotem, "Stone Totem", "SN", EffectKind.Buff, 0, new Color(0.75f, 0.75f, 0.7f)),
+            new EffectDef(AvatarOfTheWild, "Avatar of the Wild", "AW", EffectKind.Buff, 0, new Color(0.85f, 0.75f, 0.35f)),
         };
 
         public static EffectDef Find(string id)
@@ -137,8 +173,17 @@ namespace RogueBoard
             if (e.vengefulTurns > 0) list.Add(ActiveEffect.Of(Vengeful, 0, e.vengefulTurns));
             if (e.blinded) list.Add(ActiveEffect.Of(Blind, 0, 0));
             if (e.silenced) list.Add(ActiveEffect.Of(Silence, 0, 0));
+            if (e.frostbiteTurns > 0) list.Add(ActiveEffect.Of(Frostbite, 0, e.frostbiteTurns));
+            if (e.batteredTurns > 0) list.Add(ActiveEffect.Of(Battered, 0, e.batteredTurns));
+            if (e.exposedTurns > 0) list.Add(ActiveEffect.Of(Exposed, 0, e.exposedTurns));
+            if (e.dazedMiss > 0) list.Add(ActiveEffect.Of(Dazed, 0, 0));
             if (e.shadowMarked) list.Add(ActiveEffect.Of(Marked, 0, 0));
             if (e.contractMarked) list.Add(ActiveEffect.Of(ContractTarget, 0, 0));
+            if (e.staggerTurns > 0) list.Add(ActiveEffect.Of(Stagger, 0, e.staggerTurns));
+            if (e.sparkMarkTurns > 0) list.Add(ActiveEffect.Of(SparkMark, 0, e.sparkMarkTurns));
+            if (e.smolderingSparkTurns > 0) list.Add(ActiveEffect.Of(SmolderingSpark, 0, e.smolderingSparkTurns));
+            if (e.bcOrbitDefenseShredPct > 0) list.Add(ActiveEffect.Of(OrbitShred, e.bcOrbitDefenseShredPct, 0));
+            if (e.duelistDefenseShredPct > 0) list.Add(ActiveEffect.Of(DuelistShred, e.duelistDefenseShredPct, 0));
             return list;
         }
     }
@@ -181,7 +226,47 @@ namespace RogueBoard
             if (IsShadowblade && Has("court_of_shadows") && sbShadows > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Shadows, sbShadows, 0));
             if (IsShadowblade && Has("assassins_contract") && !sbContractCompleted) list.Add(ActiveEffect.Of(EffectsRegistry.Contract, 0, 0));
             if (IsPaladin) PalAddHeroEffects(list);
+            if (IsBladeCharmer)
+            {
+                if (bcOrbitingBlades > 0) list.Add(ActiveEffect.Of(EffectsRegistry.OrbitingBlades, bcOrbitingBlades, 0));
+                if (Has(Skills.CadenceMastery) && bcTempo > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Tempo, bcTempo, 0));
+                if (Has(Skills.ArmoryAscendant) && bcArmoryStacks > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Armory, bcArmoryStacks, 0));
+                if (Has(Skills.ArcaneTempo) && bcArcaneTempoStacks > 0) list.Add(ActiveEffect.Of(EffectsRegistry.ArcaneTempo, bcArcaneTempoStacks, 0));
+                if (Has(Skills.WardingCadence) && bcWardDrStacks > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Ward, bcWardDrStacks, bcWardDrTurns));
+                if (bcSentinelDrTurns > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Sentinel, 0, bcSentinelDrTurns));
+            }
+            if (IsDuelist)
+            {
+                if (duFocus > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Focus, duFocus, 0));
+                if (duFlowStacks > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Flow, duFlowStacks, 0));
+                if (duCritDamageStacks > 0) list.Add(ActiveEffect.Of(EffectsRegistry.CritDamageStacks, duCritDamageStacks, 0));
+                { int blindStacks = enemies.Sum(e => e.duelistBlindStacks); if (blindStacks > 0) list.Add(ActiveEffect.Of(EffectsRegistry.BlindMiss, blindStacks, 0)); }
+                if (duLastStandDrTurns > 0 || duLastStandHealTurns > 0)
+                    list.Add(ActiveEffect.Of(EffectsRegistry.LastStand, 0, Math.Max(duLastStandDrTurns, duLastStandHealTurns)));
+            }
+            if (IsSummoner)
+            {
+                AddSummonEffect(list, SummonKind.FallbackWolf, EffectsRegistry.SpiritWolf);
+                AddSummonEffect(list, SummonKind.SpiritWolf, EffectsRegistry.SpiritWolf);
+                AddSummonEffect(list, SummonKind.RiteWolf, EffectsRegistry.RiteWolf);
+                AddSummonEffect(list, SummonKind.SparkWisp, EffectsRegistry.SparkWisp);
+                AddSummonEffect(list, SummonKind.HealingTotem, EffectsRegistry.HealingTotem);
+                AddSummonEffect(list, SummonKind.StoneTotem, EffectsRegistry.StoneTotem);
+                AddSummonEffect(list, SummonKind.AvatarOfTheWild, EffectsRegistry.AvatarOfTheWild);
+            }
             return list;
+        }
+
+        void AddSummonEffect(List<ActiveEffect> list, SummonKind kind, string effectId)
+        {
+            int count = 0, longest = 0;
+            foreach (var s in suSummons)
+                if (s.kind == kind)
+                {
+                    count++;
+                    longest = Math.Max(longest, s.duration);
+                }
+            if (count > 0) list.Add(ActiveEffect.Of(effectId, count, longest));
         }
     }
 }

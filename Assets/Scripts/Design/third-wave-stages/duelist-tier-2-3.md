@@ -1,5 +1,8 @@
 # Duelist — Class Plan, T1 Foundation, T2 & T3 Brainstorm
 
+> Organized class doc: [`ClassDesign/Duelist.md`](../ClassDesign/Duelist.md) (includes the
+> Tier 1 kit from `planned-classes.md`). This file remains the design/planning notes.
+
 Design-only planning document. Numbers are placeholders for simulation. Tier 2 / Tier 3 use **R1 / R2** ranks.
 References checked: `planned-classes.md` (Duelist T1 kit, Focus), `third_feedback.txt`, `third-feedback-plan.md` (Stage 4.1),
 `third-wave-stages/stage-4-new-classes-visual-identity.md`, `item-list.md` (Duelist's Guard/Ring/Glove).

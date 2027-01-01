@@ -235,6 +235,8 @@ namespace RogueBoard
             Roll();
         }
 
+        void OnEnable() => BattleArena.CombatSpeedChanged += ApplySettings;
+        void OnDisable() => BattleArena.CombatSpeedChanged -= ApplySettings;
         void OnDestroy() => Time.timeScale = 1f;
 
         // Clockwise from the top-left corner.

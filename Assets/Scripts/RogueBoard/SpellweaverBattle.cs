@@ -101,7 +101,7 @@ namespace RogueBoard
         // The spells that can follow the main attack, then the stacks it earns.
         void CastSpells(Enemy target, int mainHit, int mainRaw)
         {
-            if (target.hp > 0) Telekinesis(target, mainHit, mainRaw);
+            if (target.hp > 0) Telekinesis(target, mainRaw);
 
             if (Alive && Proc(Skill(Skills.Fireball))) Fireball(target.hp > 0 ? target : FirstAlive());
             if (Alive && Proc(Skill(Skills.ChainLightning))) ChainLightning();
@@ -156,54 +156,76 @@ namespace RogueBoard
             SwCastChainLightning(1f, "Chain Lightning", true);
         }
 
-        // One bolt through every enemy. The first is the primary target: the whole bolt crits or
-        // not together, and no one else takes more than the primary would (before weaknesses).
-        // True if the bolt landed on the primary.
-        bool LightningHitsAll(float power)
+        // Chain Lightning: the bolt hits the first enemy at full power, then jumps to the nearest
+        // other enemy. Each jump deals chainPct of the hit before it (Prismatic Surge boosts jumps).
+        // Jumps avoid the enemy the bolt has just come from, if another is available.
+        // A miss ends the chain. True if the first enemy was hit.
+        bool ChainBolt(float power, int jumps)
         {
-            var living = enemies.Where(e => e.hp > 0).ToList();
-            if (living.Count == 0) return false;
+            if (!enemies.Any(e => e.hp > 0)) return false;   // Elemental Surge can run after the last kill
+            Enemy current = FirstAlive();
+            bool crit = SpellCrit(current);
+            float bolt = power * Area * (crit ? CritPower(current) : 1f);
+            int firstHit = ChainLink(current, SpellAmount(current, bolt * SpellweaverSpellMultiplier(current)), crit);
+            if (firstHit < 0) return false;
 
-            var primary = living[0];
-            bool crit = SpellCrit(primary);
-            power *= Area * (crit ? CritPower(primary) : 1f);
-            int most = SpellAmount(primary, power * SpellweaverSpellMultiplier(primary));
-
-            bool struck = false;
-            foreach (var e in living)
+            float jumpMultiplier = 1f + Skill(Skills.Prismatic) / 100f;
+            int chainPct = Skill(Skills.ChainLightning, 1);
+            Enemy previous = null;
+            int lastDamage = firstHit;
+            for (int jump = 0; jump < jumps && current != null; jump++)
             {
-                if (e.hp <= 0) continue;
-                bool landed = Lightning(e, power, crit, most);
-                if (e == primary) struck = landed;
+                Enemy next = ChainTarget(current, previous);
+                if (next == null) break;
+                int amount = (int)Math.Round(lastDamage * chainPct / 100f * jumpMultiplier);
+                int dealt = ChainLink(next, Math.Max(1, amount), false);
+                if (dealt < 0) break;
+                previous = current;
+                current = next;
+                lastDamage = dealt;
             }
-            return struck;
+            return true;
         }
 
-        bool Lightning(Enemy target, float power, bool crit, int most)
+        // One hit of the chain. Returns the damage dealt, or -1 if it missed.
+        int ChainLink(Enemy target, int amount, bool crit)
         {
             if (Chance(BaseMiss))
             {
                 Missed(target);
-                return false;
+                return -1;
             }
-
-            power *= SpellweaverSpellMultiplier(target);
-            SpellDamage(target, Math.Min(most, SpellAmount(target, power)), crit,
-                n => $"Lightning hits {target.name} for {n}.");
+            int dealt = SpellDamage(target, amount, crit, n => $"Chain Lightning hits {target.name} for {n}.");
             swLightningTargets.Add(target);
             if (swAttuneLightning) ApplyShock(target, 2);
-            return true;
+            return dealt;
         }
 
-        void Telekinesis(Enemy target, int hit, int raw)
+        // The nearest living enemy to from (by slot). Skips from, and previous when another
+        // enemy is available.
+        Enemy ChainTarget(Enemy from, Enemy previous)
         {
-            if (!Has(Skills.Telekinesis) || target.braced || !CanStop(target) || hit * 100 < target.maxHp * Skill(Skills.Telekinesis)) return;
-            if (!Proc(Skill(Skills.Telekinesis, 1))) return;
+            int origin = enemies.IndexOf(from);
+            var living = enemies.Where(e => e.hp > 0 && e != from).ToList();
+            var fresh = living.Where(e => e != previous).ToList();
+            var pool = fresh.Count > 0 ? fresh : living;
+            return pool.OrderBy(e => Math.Abs(enemies.IndexOf(e) - origin)).ThenBy(e => enemies.IndexOf(e)).FirstOrDefault();
+        }
 
-            target.silenced = true;   // skips its next attack
-            target.braced = true;
-            SpellweaverRegisterPush(target);
-            log.Add($"{target.name} is stunned.");
+        // Telekinesis: when an attack lands, 20% to throw a rock at the target for 150% attack
+        // as damage, battering it (less damage) for 2 rounds. Gravity Well and Force Field hang off the throw.
+        void Telekinesis(Enemy target, int raw)
+        {
+            if (!Has(Skills.Telekinesis) || target.hp <= 0 || !Proc(Skill(Skills.Telekinesis))) return;
+
+            int rock = SpellAmount(target, Skill(Skills.Telekinesis, 1) / 100f);
+            Damage(target, rock, n => $"A rock hits {target.name} for {n}.", StrikeKind.Hit);
+            if (target.hp > 0)
+            {
+                target.batteredPercent = Skill(Skills.Telekinesis, 2);
+                target.batteredTurns = Math.Max(target.batteredTurns, Skill(Skills.Telekinesis, 3));
+                log.Add($"{target.name} is battered: {target.batteredPercent}% less damage for {target.batteredTurns} rounds.");
+            }
             if (Has(Skills.ForceField)) AddShield(Skill(Skills.ForceField));
 
             if (!Has(Skills.GravityWell)) return;
@@ -216,13 +238,18 @@ namespace RogueBoard
             }
         }
 
+        // Each Frost Nova is a 20-point miss bonus for the enemy's attacks while Frostbite lasts.
+        const int FrostbiteMissBonus = 20;
+
+        // Frost Nova on a kill: every living enemy gets Frostbite (damage each round, more misses).
         void FrostNova()
         {
             if (!Alive || !Has(Skills.FrostNova) || !Proc(Skill(Skills.FrostNova))) return;
             SwOnFrostNovaCast();
-            foreach (var e in enemies.Where(e => e.hp > 0 && CanStop(e))) ApplyControl(e, Skill(Skills.FrostNova, 1), "Frost Nova");
+            int turns = Skill(Skills.FrostNova, 1);
+            foreach (var e in enemies.Where(e => e.hp > 0)) e.frostbiteTurns = Math.Max(e.frostbiteTurns, turns);
             SwAfterFrostNova();
-            log.Add("Frost Nova! Enemies are frozen.");
+            log.Add("Frost Nova! Enemies are frostbitten.");
         }
     }
 }

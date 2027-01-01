@@ -101,12 +101,15 @@ namespace RogueBoard
         public int blackMarketMarkup;
         public int shopStat;     // stat on sale: 0 = max HP, 1 = attack, 2 = defense
         public int shopBoosts;   // how many of it were bought this visit
+        public int shopRerolls;  // rerolls taken this visit, so the next one costs more
+        public bool shopCommitted; // gear or training bought this visit, so no more rerolls
         public string soulboundId;                       // soulbound item on this run
         public List<string> loot = new List<string>();    // gear picked up this run
         public List<int> lootLevels = new List<int>();   // item level of each, same order
         public bool keepPending;                         // defeated, choosing what to keep
         public int level = 1;
         public int xp;
+        public int xpCarry;                              // hundredths of XP carried between gains
         public int levelsPending;                        // level-up choices still to make
         public List<SkillLevel> skills = new List<SkillLevel>();
         public List<string> skillOffers = new List<string>();   // the choices on screen

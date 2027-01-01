@@ -58,7 +58,7 @@ namespace RogueBoard
 
             UIFactory.Label(layer, Top, new Vector2(0, -38), new Vector2(760, 72), 48).text = "Hero Stats";
             LoadoutView.BuildWorn(layer, worn, slot => ShowEquipped(layer, slot, worn[(int)slot], stats, isRun),
-                isRun ? LoadoutMode.RunStats : LoadoutMode.MetaStats, false);
+                isRun ? LoadoutMode.RunStats : LoadoutMode.MetaStats, false, stats.classId);
             UIFactory.Label(layer, Top, new Vector2(0, -735), new Vector2(600, 60), 44).text = "Stats";
             StatSheet.BuildScroll(layer, stats);
 

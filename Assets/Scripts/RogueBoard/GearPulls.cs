@@ -53,7 +53,7 @@ namespace RogueBoard
             meta.essence -= Cost;
 
             var rarity = RollRarity(rng);
-            var pool = Equipment.Pool(rarity, affinity);
+            var pool = Equipment.Pool(rarity, affinity, meta.activeClass);
             // Maxed items drop out, so duplicates keep counting toward something.
             var useful = pool.FindAll(item => (Owned(meta, item.id)?.stars ?? 0) < MaxStars);
             var picks = useful.Count > 0 ? useful : pool;

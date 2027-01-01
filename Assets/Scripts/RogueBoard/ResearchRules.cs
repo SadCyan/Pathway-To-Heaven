@@ -87,6 +87,7 @@ namespace RogueBoard
 
             if (run != null)
             {
+                run.xpCarry = ((run.xpCarry % 100) + 100) % 100;
                 if (run.research == null) run.research = new RunResearchState();
                 run.research.vitalityLevel = ClampLevel(ResearchCatalog.Vitality, run.research.vitalityLevel);
                 run.research.mightLevel = ClampLevel(ResearchCatalog.Might, run.research.mightLevel);
@@ -435,6 +436,17 @@ namespace RogueBoard
             run.research.ascendanceLevel = targetAsc;
             run.research.bossStudyLevel = Level(meta, ResearchCatalog.BossStudy);
             run.research.bossSlayerLevel = Level(meta, ResearchCatalog.BossSlayer);
+        }
+
+        public static int GainXp(MetaData meta, RunData run, int rawXp)
+        {
+            if (run == null || rawXp <= 0) return 0;
+            int multPercent = 100 + Level(meta, ResearchCatalog.XpGain);
+            int totalHundredths = rawXp * multPercent + run.xpCarry;
+            int gained = totalHundredths / 100;
+            run.xpCarry = totalHundredths % 100;
+            run.xp += gained;
+            return gained;
         }
 
         public static int GainEssence(MetaData meta, int rawEssence)

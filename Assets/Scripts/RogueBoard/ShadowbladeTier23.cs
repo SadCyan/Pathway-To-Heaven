@@ -125,9 +125,13 @@ namespace RogueBoard
             }
         }
 
+        // Bled enemies take less defense: 10% per Bleed stack.
+        const int BleedDefenseShredPerStack = 10;
+
         int ShadowDefense(Enemy target)
         {
             int defense = target.defense;
+            if (target.bleeds.Count > 0) defense = defense * (100 - BleedDefenseShredPerStack * target.bleeds.Count) / 100;
             if (SBHas("lacerating_strikes") && target.bleeds.Count > 0)
                 defense = defense * (100 - Math.Min(SB("lacerating_strikes") * target.bleeds.Count, SB("lacerating_strikes", 1))) / 100;
             if (sbDefenseShred.TryGetValue(target, out int shred))
@@ -353,7 +357,7 @@ namespace RogueBoard
             float bonus = target.poisonTurns > 0 ? Skill(Skills.Hemorrhage) : 0;
             if (target.hp * 2 < target.maxHp && SBHas("cruel_intent")) bonus += SB("cruel_intent");
             bonus += HeroPower.DotDamage(run);
-            float amount = hero.attack * percent / 100f * target.bleeds.Count * scale;
+            float amount = target.maxHp * percent / 100f * target.bleeds.Count * scale;
             amount *= 1f + bonus / 100f;
             bool crit = HeroPower.DotCrit(run) && Chance(CritChance(target));
             if (crit) amount *= CritPower(target);
@@ -369,9 +373,10 @@ namespace RogueBoard
         {
             if (target == null || target.hp <= 0 || target.poisonTurns <= 0) return;
             int poisonPercent = Has(Skills.Poison) ? Skill(Skills.Poison, 1) : Skills.Find(Skills.Poison).second[0];
+            int attackPercent = Has(Skills.Poison) ? Skill(Skills.Poison, 3) : Skills.Find(Skills.Poison).fourth[0];
             float bonus = HeroPower.DotDamage(run);
             if (target.hp * 2 < target.maxHp && SBHas("cruel_intent")) bonus += SB("cruel_intent");
-            float amount = target.maxHp * poisonPercent / 100f * target.poisonStacks * scale;
+            float amount = (target.maxHp * poisonPercent / 100f + hero.attack * attackPercent / 100f) * target.poisonStacks * scale;
             amount *= 1f + bonus / 100f;
             bool crit = HeroPower.DotCrit(run) && Chance(CritChance(target));
             if (crit) amount *= CritPower(target);

@@ -44,14 +44,17 @@ namespace RogueBoard
         // The nearest whole number to a value in tenths.
         public static int Whole(int tenths) => (tenths + 5) / 10;
 
-        // +2% HP, attack and defense and +0.3% other stats per level above 1, to the nearest
-        // tenth (halves round up).
+        // Primary stats (HP, attack, defense) gain PrimaryPercentPerLevel% per level above 1, to the
+        // nearest tenth (halves round up). Secondary stats do not change with item level, so an
+        // upgrade shows up in the main stats rather than spread over many small bonuses.
+        public const int PrimaryPercentPerLevel = 4;
+
         public static LeveledItem AtLevel(ItemDef item, int level)
         {
             if (item == null) return null;
             int lv = ClampLevel(level);
-            int Primary(int stat) => (stat * (100 + (lv - 1) * 2) + 5) / 10;
-            int Secondary(int stat) => (stat * (1000 + (lv - 1) * 3) + 50) / 100;
+            int Primary(int stat) => (stat * (100 + (lv - 1) * PrimaryPercentPerLevel) + 5) / 10;
+            int Secondary(int stat) => stat * 10;   // flat, in tenths
 
             var extras = new (Stat, int)[item.extras.Length];
             for (int i = 0; i < extras.Length; i++)

@@ -117,7 +117,7 @@ namespace RogueBoard
                 };
             LoadoutView.BuildWorn(parent, entries,
                 slot => ShowSlot(parent, meta, slot, worn[(int)slot], onChanged),
-                LoadoutMode.Equipment, true);
+                LoadoutMode.Equipment, true, meta.activeClass);
         }
 
         static void BuildBar(RectTransform parent, MetaData meta, Action onChanged, Action<Affinity> onPull)
@@ -206,7 +206,8 @@ namespace RogueBoard
             Line(panel, ref y, 70, 46, $"{Equipment.SlotName(slot).ToUpper()} SLOT");
             Line(panel, ref y, 90, 30, $"+{Smithing.BonusPercent(level)}% HP, attack and defense\n+{Smithing.ExtraPercent(level)}% other stats");
 
-            if (entry != null)
+            bool locked = Equipment.SlotBlocked(meta.activeClass, slot);
+            if (entry != null && !locked)
             {
                 ItemIcons.Tile(panel, Top, new Vector2(0, y - 10), 180, entry.item, entry.soulbound, () => { })
                     .enabled = false;
@@ -214,19 +215,23 @@ namespace RogueBoard
                 Line(panel, ref y, 60, 38, $"{entry.item.Title}  ({entry.item.rarity})");
                 Line(panel, ref y, 160, 34, Equipment.Effective(entry.item, 1, meta.slotLevels).Bonus("\n"));
             }
-            else Line(panel, ref y, 430, 34, "Nothing worn in this slot.");
+            else Line(panel, ref y, 430, 34, locked
+                ? "The Duelist cannot equip off-hand items."
+                : "Nothing worn in this slot.");
 
             bool maxed = level >= Smithing.MaxLevel;
             var upgrade = UIFactory.Button(panel, Top, new Vector2(0, -750), new Vector2(600, 110),
-                maxed ? "Max level" : $"Upgrade: {Smithing.Cost(level)} stones (you have {meta.smithingStones})", () =>
+                locked ? "Unavailable to Duelist"
+                    : maxed ? "Max level" : $"Upgrade: {Smithing.Cost(level)} stones (you have {meta.smithingStones})", () =>
                 {
+                    if (locked) return;
                     Smithing.Upgrade(meta, index);
                     reopenSlot = index;
                     onChanged();
                 });
             upgrade.GetComponentInChildren<Text>().fontSize = 32;
             upgrade.image.color = Gold;
-            upgrade.interactable = Smithing.CanUpgrade(meta, index);
+            upgrade.interactable = !locked && Smithing.CanUpgrade(meta, index);
 
             if (entry != null)
                 UIFactory.Button(panel, Top, new Vector2(0, -875), new Vector2(600, 100), "Take off", () =>
@@ -267,8 +272,9 @@ namespace RogueBoard
                 ? "Nothing worn in this slot."
                 : $"Wearing: {current.item.Title}\n{Equipment.Effective(current.item, 1, meta.slotLevels).Bonus()}");
 
+            bool slotBlocked = Equipment.SlotBlocked(meta.activeClass, item.slot);
             var equip = UIFactory.Button(panel, Top, new Vector2(0, -860), new Vector2(600, 100),
-                usable ? "Equip" : $"Needs a {item.affinity} class", () =>
+                usable ? "Equip" : slotBlocked ? "Duelist cannot use off-hand items" : $"Needs a {item.affinity} class", () =>
                 {
                     if (entry.soulbound) meta.carried = item.id;
                     else

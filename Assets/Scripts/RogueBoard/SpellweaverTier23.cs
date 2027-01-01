@@ -460,33 +460,23 @@ namespace RogueBoard
             if (bloodFirst) swBloodUsed = true;
 
             bool surge = Has(Skills.ElementalSurge) && stacks >= Skill(Skills.ElementalSurge);
-            float power = Skill(Skills.ChainLightning, 1) / 100f * multiplier * (firstSpell ? 1f + Sw(Skills.ElementalAttunement) / 100f : 1f);
+            float power = multiplier * (firstSpell ? 1f + Sw(Skills.ElementalAttunement) / 100f : 1f);
             if (surge) power *= 1f + Skill(Skills.ElementalSurge, 1) / 100f;
             float bounce = power * (1f + Skill(Skills.Prismatic) / 100f);
 
             swAttuneLightning = firstSpell;
             swLightningTargets.Clear();
             var first = FirstAlive();
-            bool struck = LightningHitsAll(power);
+            int jumps = Skill(Skills.ChainLightning, 2) + (Has(Skills.LightningStorm) ? Skill(Skills.LightningStorm) : 0);
+            bool struck = ChainBolt(power, jumps);
             if (struck && first.hp > 0 && CanStop(first) && Proc(Skill(Skills.Electrocute)))
             {
                 first.silenced = true;
                 log.Add($"{first.name} is stunned.");
             }
-            if (surge) LightningHitsAll(bounce);
+            if (surge) ChainBolt(bounce, jumps);
             int struckCount = swLightningTargets.Count;
             if (bloodFirst && struckCount > 0) SwPayBloodOfTheArcane();
-            if (Has(Skills.LightningStorm) && Alive)
-            {
-                var living = enemies.Where(e => e.hp > 0).ToList();
-                if (living.Count > 0)
-                {
-                    var lead = living[0];
-                    bool crit = SpellCrit(lead);
-                    float boosted = bounce * Area * (crit ? CritPower(lead) : 1f);
-                    Lightning(living[rng.Next(living.Count)], boosted, crit, SpellAmount(lead, boosted));
-                }
-            }
             swAttuneLightning = false;
 
             if (Has(Skills.Stormwell) && struckCount > 0)

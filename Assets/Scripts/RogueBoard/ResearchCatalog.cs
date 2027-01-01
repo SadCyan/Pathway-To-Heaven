@@ -53,6 +53,7 @@ namespace RogueBoard
         public const string Fortitude = "fortitude";
         public const string Ascendance = "ascendance";
         public const string EssenceAffinity = "essence_affinity";
+        public const string XpGain = "xp_gain";
         public const string EfficientHp = "efficient_hp";
         public const string EfficientAtk = "efficient_atk";
         public const string EfficientDef = "efficient_def";
@@ -88,6 +89,8 @@ namespace RogueBoard
             // Prosperity
             new ResearchDef(EssenceAffinity, "Essence Affinity", ResearchCategory.Prosperity,
                 "+2% essence from all sources", 21, 25, 250, 44, 1.10, 1.10),
+            new ResearchDef(XpGain, "XP Gain", ResearchCategory.Prosperity,
+                "+1% XP gained", 21, 100, 20, 5, Growth100Cost, Growth100Time, ResearchCurveKind.NonTutorial100),
             new ResearchDef(SmithingYield, "Smithing Yield", ResearchCategory.Prosperity,
                 "+2.5% Smithing Stones from break-down", 35, 100, 20, 5, Growth100Cost, Growth100Time, ResearchCurveKind.NonTutorial100),
             new ResearchDef(SmithingCost, "Smithing Cost", ResearchCategory.Prosperity,

@@ -30,6 +30,10 @@ namespace RogueBoard
         const int DiscountPercent = 30;
         const int MaxDiscountedOffers = 2;
 
+        // Reroll: the first costs RerollBaseCost, and each one after costs RerollGrowth times the last.
+        public const int RerollBaseCost = 30;
+        public const double RerollGrowth = 2.0;
+
         // Stat training: one random stat per visit, buyable twice. The second costs more.
         public const int MaxBoosts = 2;
         static readonly int[] BoostAmounts = { 20, 3, 2 };     // max HP, attack, defense
@@ -48,6 +52,7 @@ namespace RogueBoard
             else if (run.shopStat == 1) run.hero.attack += amount;
             else run.hero.defense += amount;
             run.shopBoosts++;
+            run.shopCommitted = true;
         }
 
         public static int BasePrice(Rarity rarity) =>
@@ -83,6 +88,38 @@ namespace RogueBoard
             run.blackMarket = false;
             run.blackMarketMarkup = 0;
             run.potionSold = false;
+            run.shopRerolls = 0;
+            run.shopCommitted = false;
+            Stock(run, landed, rng);
+            run.shopStat = rng.Next(3);
+            run.shopBoosts = 0;
+        }
+
+        public static int RerollCost(RunData run) =>
+            (int)Math.Round(RerollBaseCost * Math.Pow(RerollGrowth, Math.Max(0, run?.shopRerolls ?? 0)),
+                MidpointRounding.AwayFromZero);
+
+        // Rerolling stays open until something gear-like or training is bought this visit.
+        // Not in the black market. Buying a potion does not lock it.
+        public static bool CanReroll(RunData run) =>
+            run != null && run.shopPending && !run.blackMarket && !run.shopCommitted && run.gold >= RerollCost(run);
+
+        // Every slot gets a fresh rarity roll, and the Star Up slot is picked again. Training stat,
+        // training count and potion state are kept, so a reroll never refills a potion.
+        // A lucky stop does not carry over: the reroll is a plain stock roll.
+        public static bool Reroll(RunData run)
+        {
+            if (!CanReroll(run)) return false;
+            run.gold -= RerollCost(run);
+            run.shopRerolls++;
+            var rng = new Random(unchecked(run.seed * 151 + run.turn * 13 + run.shopRerolls + 1));
+            Stock(run, false, rng);
+            if (string.IsNullOrEmpty(run.shopNote)) run.shopNote = "Rerolled: new stock.";
+            return true;
+        }
+
+        static void Stock(RunData run, bool landed, Random rng)
+        {
             run.shopNote = "";
 
             var items = new List<ItemDef>();
@@ -95,21 +132,25 @@ namespace RogueBoard
             {
                 var rolledRarity = RollRarity(run.lap, rng);
                 var rolled = PickNew(items, rolledRarity, run.classId, rng);
-                string matching = MatchingWornUpgrade(run, rolled, upgrades);
-                if (!string.IsNullOrEmpty(matching))
+                string matching = MatchingWornUpgrade(run, rolled);
+                if (!string.IsNullOrEmpty(matching) && !upgrades.Contains(matching) && upgrades.Count < MaxDiscountedOffers)
                 {
-                    var worn = Equipment.Find(matching);
-                    if (worn != null && !upgrades.Contains(matching) && upgrades.Count < MaxDiscountedOffers)
-                    {
-                        upgrades.Add(matching);
-                        items.Add(Equipment.Find(Equipment.UpgradeId(matching)));
-                        continue;
-                    }
-                    rolled = PickNewExcluding(items, run, upgrades, rolledRarity, rng);
+                    upgrades.Add(matching);
+                    items.Add(Equipment.Find(Equipment.UpgradeId(matching)));
+                    continue;
                 }
+                // Never offer a fresh copy of gear already worn, so a roll that lands on one is
+                // replaced with a different item of the same rarity.
+                if (IsWornBase(run, rolled)) rolled = PickNewExcluding(items, run, upgrades, rolledRarity, rng);
                 items.Add(rolled);
             }
-            while (items.Count < fresh) items.Add(PickNew(items, RollRarity(run.lap, rng), run.classId, rng));
+            while (items.Count < fresh)
+            {
+                var fillRarity = RollRarity(run.lap, rng);
+                var fill = PickNew(items, fillRarity, run.classId, rng);
+                if (IsWornBase(run, fill)) fill = PickNewExcluding(items, run, upgrades, fillRarity, rng);
+                items.Add(fill);
+            }
 
             // A lucky rare roll replaces a fresh item, not a discounted Star Up.
             if (landed && rng.Next(2) == 0)
@@ -194,21 +235,32 @@ namespace RogueBoard
                     : "Duplicate finds: discounted Star Up offers!";
 
             run.shopOffers = offers;
-            run.shopStat = rng.Next(3);
-            run.shopBoosts = 0;
         }
 
-        static string MatchingWornUpgrade(RunData run, ItemDef rolled, List<string> targeted)
+        // The worn copy of this item's base, if it can still gain a star. Soulbound gear and
+        // 3-star gear cannot, so they return null.
+        static string MatchingWornUpgrade(RunData run, ItemDef rolled)
         {
             if (rolled == null) return null;
             foreach (var id in run.gear)
             {
                 var worn = Equipment.Find(id);
                 if (worn == null || worn.id.Split('+')[0] != rolled.id.Split('+')[0]) continue;
-                if (worn.stars >= GearPulls.MaxStars || Equipment.IsSoulboundSlot(run, worn.slot) || targeted.Contains(id)) return id;
-                return id;
+                return worn.stars < GearPulls.MaxStars && !Equipment.IsSoulboundSlot(run, worn.slot) ? id : null;
             }
             return null;
+        }
+
+        // Whether this base item is already worn in some slot.
+        static bool IsWornBase(RunData run, ItemDef item)
+        {
+            if (item == null) return false;
+            foreach (var id in run.gear)
+            {
+                var worn = Equipment.Find(id);
+                if (worn != null && worn.id.Split('+')[0] == item.id) return true;
+            }
+            return false;
         }
 
         static ItemDef PickNewExcluding(List<ItemDef> taken, RunData run, List<string> targeted,
@@ -231,23 +283,34 @@ namespace RogueBoard
             return BasePrice(upgraded.rarity) * percent / 100;
         }
 
-        // Rare or better, for guaranteed finds.
+        // Legendary odds per roll, in tenths of a percent. None before lap 12, then +0.3% a lap,
+        // capped at 15% (reached on lap 61). At 3 fresh shop slots a lap that is about 0.4
+        // legendaries by lap 20.
+        public const int LegendaryFirstLap = 12;
+        const int LegendaryPerLap = 3;      // tenths of a percent
+        const int LegendaryCap = 150;       // tenths of a percent
+
+        public static int LegendaryChance(int lap) =>
+            Math.Min(LegendaryCap, Math.Max(0, (lap - (LegendaryFirstLap - 1)) * LegendaryPerLap));
+
+        // Rare or better, for guaranteed finds (black market, elite fights, lucky stops).
+        // Odds are out of 1000, like RollRarity.
         public static Rarity RollBetter(int lap, Random rng)
         {
-            int legendary = Math.Min(25, 5 + 2 * (lap - 1));
-            int epic = Math.Min(35, 15 + 3 * (lap - 1));
-            int roll = rng.Next(100);
+            int legendary = LegendaryChance(lap);
+            int epic = Math.Min(350, 150 + 30 * (lap - 1));
+            int roll = rng.Next(1000);
             return roll < legendary ? Rarity.Legendary : roll < legendary + epic ? Rarity.Epic : Rarity.Rare;
         }
 
-        // Better items turn up more often on later laps.
+        // Better items turn up more often on later laps. Odds are out of 1000 (tenths of a percent).
         static Rarity RollRarity(int lap, Random rng)
         {
-            int legendary = Math.Min(10, lap);
-            int epic = Math.Min(18, 3 + 2 * (lap - 1));
-            int rare = Math.Min(30, 10 + 4 * (lap - 1));
-            int uncommon = Math.Min(35, 28 + 2 * (lap - 1));
-            int roll = rng.Next(100);
+            int legendary = LegendaryChance(lap);
+            int epic = Math.Min(180, 30 + 20 * (lap - 1));
+            int rare = Math.Min(300, 100 + 40 * (lap - 1));
+            int uncommon = Math.Min(350, 280 + 20 * (lap - 1));
+            int roll = rng.Next(1000);
             if (roll < legendary) return Rarity.Legendary;
             if (roll < legendary + epic) return Rarity.Epic;
             if (roll < legendary + epic + rare) return Rarity.Rare;
@@ -303,6 +366,7 @@ namespace RogueBoard
             bool upgrade = !string.IsNullOrEmpty(offer.upgradeFrom);
             run.gold -= offer.price;
             offer.sold = true;
+            run.shopCommitted = true;
             int level = offer.itemLevel;
             if (upgrade) Equipment.RemoveLoot(run, offer.upgradeFrom);
             Equipment.Wear(run, item, level);

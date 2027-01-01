@@ -537,12 +537,16 @@ namespace RogueBoard
             }
         }
 
+        // Judgment no longer stuns: the target takes more damage for the rest of the round.
+        const int JudgmentExposedPercent = 20;
+
         void PalJudgmentTrigger(Enemy target, PalSwing pal)
         {
-            if (target.hp > 0 && CanStop(target))
+            if (target.hp > 0)
             {
-                PalStun(target);
-                log.Add($"{target.name} is stunned.");
+                target.exposedTurns = Math.Max(target.exposedTurns, 1);
+                PalAddRadiance(1);
+                log.Add($"{target.name} is exposed: takes {JudgmentExposedPercent}% more damage.");
             }
             if (Has(Skills.ChainsOfLight)) PalChainStun(target);
             if (pal.verdictBlocked) AddShield(Skill(Skills.VerdictOfTheJust, 1));

@@ -31,7 +31,7 @@ namespace RogueBoard
         };
 
         public static void BuildWorn(RectTransform parent, LoadoutEntry[] worn, Action<Slot> onSlotTap,
-            LoadoutMode mode, bool showUpgradeArrows)
+            LoadoutMode mode, bool showUpgradeArrows, string classId = null)
         {
             ItemIcons.Picture(parent, ItemIcons.Load("Characters/Hero") != null ? "Characters/Hero" : "Icons/HeroFigure",
                 Top, new Vector2(0, -120), 460);
@@ -42,9 +42,10 @@ namespace RogueBoard
                 var entry = worn[(int)slot];
                 int level = entry != null ? Math.Max(1, entry.smithLevel) : 1;
                 total += level;
-                UnityAction open = () => onSlotTap?.Invoke(slot);
+                bool locked = Equipment.SlotBlocked(classId, slot);
+                UnityAction open = () => { if (!locked) onSlotTap?.Invoke(slot); };
                 Button tile;
-                if (entry != null && entry.item != null)
+                if (entry != null && entry.item != null && !locked)
                     tile = ItemIcons.Tile(parent, Middle, Vector2.zero, WornSize, entry.item, entry.soulbound, open);
                 else
                 {
@@ -54,6 +55,13 @@ namespace RogueBoard
                     emptyIcon.color = new Color(1f, 1f, 1f, 0.18f);
                     var placeholder = emptyIcon.GetComponentInChildren<Text>();
                     if (placeholder != null) placeholder.color = new Color(1f, 1f, 1f, 0.18f);
+                }
+                if (locked)
+                {
+                    tile.interactable = false;
+                    tile.image.color *= new Color(0.55f, 0.55f, 0.55f, 1f);
+                    if (mode == LoadoutMode.Equipment)
+                        ItemIcons.Tag(tile.transform, "NO OFF-HAND", new Vector2(0.5f, 0f), new Vector2(0, -30), 16);
                 }
 
                 var rect = (RectTransform)tile.transform;

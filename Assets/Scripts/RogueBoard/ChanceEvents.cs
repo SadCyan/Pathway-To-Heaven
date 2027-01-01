@@ -83,9 +83,9 @@ namespace RogueBoard
             });
             Instant(() =>
             {
-                int xp = DummyXp + DummyXpPerLap * run.lap;
+                int xp = ResearchRules.GainXp(save.meta, run, DummyXp + DummyXpPerLap * run.lap);
                 log.Add($"Chance Space: A training dummy. +{xp} XP.");
-                GainXp(run, xp, rng, log);
+                ApplyLevelUps(run, rng, log);
             });
             Instant(() =>
             {
@@ -167,7 +167,7 @@ namespace RogueBoard
             int essence = ScaledEssenceReward(1, run.lap);
             save.meta.essence += essence;
             log.Add($"Chance Space: Victory! +{gold} gold, +{essence} essence.");
-            GainXp(run, WorldRules.NightBattleXp(run, 10 * enemies.Count), rng, log);
+            GainXp(save, WorldRules.NightBattleXp(run, 10 * enemies.Count), rng, log);
         }
 
         // Answers the waiting event. value is the chosen roll for Loaded Dice.
@@ -244,7 +244,7 @@ namespace RogueBoard
             int essence = ScaledEssenceReward(1, run.lap);
             save.meta.essence += essence;
             log.Add($"Chance Space: Bounty claimed! You receive {item.Title} (+{essence} essence).");
-            GainXp(run, WorldRules.NightBattleXp(run, 20), rng, log);
+            GainXp(save, WorldRules.NightBattleXp(run, 20), rng, log);
         }
 
         // Wear the item that was won, or sell it.

@@ -1,5 +1,8 @@
 # Summoner — Class Plan, T1 Foundation, T2 & T3 Brainstorm
 
+> Organized class doc: [`ClassDesign/Summoner.md`](../ClassDesign/Summoner.md) (includes the
+> Stage 11 Tier 1 baseline). This file remains the design/planning notes.
+
 Design-only planning document. Numbers are placeholders for simulation. Tier 2 / Tier 3 use **R1 / R2** ranks.
 References checked: `second_feedback.txt`, `second-feedback-plan.md`, `second-feedback-plan-detailed.md` (Stage 11),
 `stages/stage-8-shield-rework.md`, `stages/stage-9-boss-reward-choice.md`, `third-wave-stages/tier-2-3-skill-brainstorm-runs.md`.

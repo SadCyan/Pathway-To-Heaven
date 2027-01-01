@@ -1,5 +1,8 @@
 # Spellweaver (from the user, 2026-12-27)
 
+> Historical design notes. Current implemented skills and rank values are documented in
+> [`ClassDesign/Spellweaver.md`](ClassDesign/Spellweaver.md).
+
 Implemented in Skills.cs and SpellweaverBattle.cs, not yet compiled in Unity. Each skill lists max rank, effect per rank, then its modifiers.
 
 ## Decided by the user

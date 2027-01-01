@@ -9,6 +9,24 @@ namespace RogueBoard
     public sealed class BuffsPanel
     {
         public const int MaxSlots = 8;
+        readonly List<ActiveEffect> currentEffects = new List<ActiveEffect>();
+
+        // Returns the last effects list that was shown (may be empty).
+        public IReadOnlyList<ActiveEffect> Current => currentEffects;
+
+        // Orders effects the same way this panel does: buffs first (excluding Shield), then debuffs.
+        public static List<ActiveEffect> StatusOrder(IReadOnlyList<ActiveEffect> effects)
+        {
+            var ordered = new List<ActiveEffect>();
+            if (effects == null) return ordered;
+            foreach (var e in effects)
+                if (e.id != EffectsRegistry.Shield && EffectsRegistry.Find(e.id) is EffectDef d && d.kind == EffectKind.Buff)
+                    ordered.Add(e);
+            foreach (var e in effects)
+                if (EffectsRegistry.Find(e.id) is EffectDef d && d.kind == EffectKind.Debuff)
+                    ordered.Add(e);
+            return ordered;
+        }
         const float Width = 210f, TileHeight = 42f, TileGap = 4f, GroupGap = 10f, Icon = 32f;
         const float FadeTime = 0.15f;
         static readonly Color BuffOutline = Color.white;
@@ -95,6 +113,8 @@ namespace RogueBoard
         // Shows the effects active now: buffs first, then debuffs, up to MaxSlots. Null or empty clears it.
         public void Show(List<ActiveEffect> effects)
         {
+            currentEffects.Clear();
+            if (effects != null) currentEffects.AddRange(effects);
             var ordered = new List<ActiveEffect>();
             if (effects != null)
             {

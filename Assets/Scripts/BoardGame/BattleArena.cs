@@ -24,6 +24,34 @@ public class BattleArena : MonoBehaviour
     private System.Action<bool> onBattleComplete;
     private bool isBattleActive = false;
 
+    // Hidden combat-only speed multiplier ("overheat"). Layered on top of the player's
+    // chosen game speed. Never written to save data and never shown in Settings.
+    public static event System.Action CombatSpeedChanged;
+    public float CombatSpeedMultiplier { get; private set; } = 1f;
+
+    /// Rounds 1-5: 1.0, 6-7: 1.5, 8-9: 2.0, 10-11: 2.5, 12-13: 3.0, 14-15: 3.5, then +0.5 every 2 rounds.
+    public static float OverheatMultiplierForRound(int round)
+    {
+        if (round < 6) return 1f;
+        if (round < 8) return 1.5f;
+        if (round < 10) return 2f;
+        if (round < 12) return 2.5f;
+        return 3f + 0.5f * ((round - 12) / 2);
+    }
+
+    private void SetCombatSpeedMultiplier(float value)
+    {
+        if (Mathf.Approximately(CombatSpeedMultiplier, value)) return;
+        CombatSpeedMultiplier = value;
+        CombatSpeedChanged?.Invoke();
+    }
+
+    // Safety net: if the arena is disabled mid-fight, never leave the multiplier applied.
+    private void OnDisable()
+    {
+        SetCombatSpeedMultiplier(1f);
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -167,6 +195,7 @@ public class BattleArena : MonoBehaviour
 
         while (true)
         {
+            SetCombatSpeedMultiplier(OverheatMultiplierForRound(round));
             turnText.text = "Round " + round;
             combatLog.Clear();
 
@@ -177,7 +206,13 @@ public class BattleArena : MonoBehaviour
             allUnits.AddRange(playerUnits.FindAll(u => u.IsAlive()));
             allUnits.AddRange(enemyUnits.FindAll(u => u.IsAlive()));
 
-            if (allUnits.Count == 0) break;
+            // Pre-existing bug fixed: this used to `break` without EndBattle(), which left
+            // isBattleActive true forever and skipped the completion callback.
+            if (allUnits.Count == 0)
+            {
+                EndBattle(false);
+                yield break;
+            }
 
             // Sort by speed
             allUnits.Sort((a, b) => b.GetSpeed().CompareTo(a.GetSpeed()));
@@ -226,6 +261,10 @@ public class BattleArena : MonoBehaviour
 
     private void EndBattle(bool playerWon)
     {
+        // Drop the overheat multiplier first so the callback and the next screen run at the
+        // player's own speed.
+        SetCombatSpeedMultiplier(1f);
+
         isBattleActive = false;
         arenaCanvas.gameObject.SetActive(false);
 

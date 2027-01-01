@@ -279,10 +279,15 @@ namespace RogueBoard
         public static int XpNeeded(int level) => 20 + 10 * (level - 1);
 
         // Every enemy beaten is worth 10 XP. Each level gained raises all stats a little.
-        static void GainXp(RunData run, int amount, Random rng, TurnLog log)
+        static void GainXp(SaveData save, int amount, Random rng, TurnLog log)
+        {
+            ResearchRules.GainXp(save.meta, save.run, amount);
+            ApplyLevelUps(save.run, rng, log);
+        }
+
+        static void ApplyLevelUps(RunData run, Random rng, TurnLog log)
         {
             var hero = run.hero;
-            run.xp += amount;
             while (run.xp >= XpNeeded(run.level))
             {
                 run.xp -= XpNeeded(run.level);
@@ -377,15 +382,13 @@ namespace RogueBoard
             int essence = ScaledEssenceReward(5, run.lap);
             save.meta.essence += essence;
             log.Add($"The {Combat.BossName} falls! +{gold} gold, +{essence} essence.");
-            GainXp(run, WorldRules.NightBattleXp(run, 50 + 10 * (enemies.Count - 1)), rng, log);
+            GainXp(save, WorldRules.NightBattleXp(run, 50 + 10 * (enemies.Count - 1)), rng, log);
 
             // Persist the choice before Advance marks the lap boost pending.
             run.bossSkillOffers = Skills.RollBossOffers(run, BossSkillRandom(run));
             run.bossRewardPending = true;
         }
 
-        const int BossGearEpicChance = 85;
-        const int BossGearLegendaryChance = 15;
         const int BossGearRandomSalt = 0x5B09;
         static Random BossSkillRandom(RunData run) => new Random(unchecked(run.seed * 397 ^ run.turn * 7919 ^ run.lap * 104729 ^ 0x39A7));
         static Random BossGearRandom(RunData run) => new Random(unchecked(run.seed * 613 ^ run.turn * 3571 ^ run.lap * 65537 ^ BossGearRandomSalt));
@@ -418,7 +421,9 @@ namespace RogueBoard
             var run = save.run;
             if (!run.bossRewardPending) return;
             var rng = BossGearRandom(run);
-            Rarity first = rng.Next(BossGearEpicChance + BossGearLegendaryChance) < BossGearEpicChance ? Rarity.Epic : Rarity.Legendary;
+            // Same lap curve as the shop's legendary odds (tenths of a percent), so boss gear
+            // is always Epic until the legendary curve starts.
+            Rarity first = rng.Next(1000) < Shop.LegendaryChance(run.lap) ? Rarity.Legendary : Rarity.Epic;
             Rarity second = first == Rarity.Epic ? Rarity.Legendary : Rarity.Epic;
             var pool = Equipment.Pool(first, run.classId);
             if (pool.Count == 0) pool = Equipment.Pool(second, run.classId);
@@ -457,7 +462,7 @@ namespace RogueBoard
                         int essence = ScaledEssenceReward(1, run.lap);
                         save.meta.essence += essence;
                         log.Add($"Victory! +{gold} gold, +{essence} essence.");
-                        GainXp(run, WorldRules.NightBattleXp(run, 10 * enemies.Count), rng, log);
+                        GainXp(save, WorldRules.NightBattleXp(run, 10 * enemies.Count), rng, log);
                     }
                     break;
 

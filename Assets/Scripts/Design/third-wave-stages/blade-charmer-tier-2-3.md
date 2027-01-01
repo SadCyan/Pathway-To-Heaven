@@ -1,5 +1,8 @@
 # Blade Charmer — Class Plan, T1 Foundation, T2 & T3 Brainstorm
 
+> Organized class doc: [`ClassDesign/BladeCharmer.md`](../ClassDesign/BladeCharmer.md).
+> This file remains the design/planning notes.
+
 Design-only planning document. Numbers are placeholders for simulation. Tier 2 / Tier 3 use **R1 / R2** ranks.
 References checked: `third_feedback.txt` (line 35, "sword charmer"), `third-feedback-plan.md` (Stage 4.2),
 `third-wave-stages/stage-4-new-classes-visual-identity.md` (§4.2 "Sword Charmer", §4.3 visual identity),

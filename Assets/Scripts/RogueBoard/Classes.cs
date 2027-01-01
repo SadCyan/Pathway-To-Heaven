@@ -18,7 +18,13 @@ namespace RogueBoard
             new ClassDef { id = "spellweaver", name = "Spellweaver", affinity = Affinity.Intellect, canShield = true,
                 description = "Builds arcane stacks and unleashes lightning, fire and frost." },
             new ClassDef { id = "paladin", name = "Paladin (Strength)", affinity = Affinity.Strength, canShield = true,
-                description = "Shields, holy fire and self-healing; turns defense and blocked blows into damage." }
+                description = "Shields, holy fire and self-healing; turns defense and blocked blows into damage." },
+            new ClassDef { id = "blade_charmer", name = "Blade Charmer", affinity = Affinity.Intellect, canShield = true,
+                description = "Alternates conjured daggers and greataxe swings while orbiting blades strike." },
+            new ClassDef { id = "duelist", name = "Duelist", affinity = Affinity.Agility, canShield = true,
+                description = "Builds Focus, chains strikes and ripostes without an off-hand item." },
+            new ClassDef { id = "summoner", name = "Summoner", affinity = Affinity.Intellect, canShield = true,
+                description = "Commands spirit wolves and totems instead of attacking directly." }
         };
 
         public static bool CanShield(string classId) => Find(classId)?.canShield ?? false;

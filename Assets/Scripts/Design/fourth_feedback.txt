@@ -20,6 +20,12 @@ We need to reduce the number of player effects that completely remove enemy turn
  *Rework spellweaver's chain lightning from "35/40/45/55% per attack to hit all enemies for 80/90/100/110%" to "15/20/25/30% per attack to chain 80/90/100/110% of the damage to the next nearest enemy (prefering a different target than previous, if available) 1/2/2/3 times"
  *Rework spellweaver's Mana Siphon to reduce the healing from 5/7/10/14% to 2/4/6/8%.
 
-Pause menu rework: have tabs on the left to select different pause screens. One pause screen is a "status" screen that shows the player every buff and debuff they have applied to them at that moment (if they are in combat). This will give the player full understanding of the current combat situation. Have a pause menu screen to fully scroll the combat log while combat is paused
+Pause menu rework: Replace the hamburger menu in the top right corner with the pause menu. Move all previous entries in that hamburger menu to the pause menu. Have tabs on the left to select different pause screens. Top to bottom: Resume (resumes; closes the pause menu), Status (to be defined), Combat Log (to be defined), Settings (the previously moved settings menu), Abandon Run, and Main Menu. One pause screen tab is a "status" screen that shows the player every buff and debuff they have applied to them at that moment (if they are in combat). This will give the player full understanding of the current combat situation. Have a pause menu screen tab for combat log, so the player can fully scroll the combat log while combat is paused.
 
 Add a shop reroll button to the shop that get exponentially more expensive for every consequetive reroll. If the player buys any item or training from the shop, the store reroll button is disabled. If the player buys the potion, then rerolls, the potion does not refill. Rerolling does reroll the rarity of the slot, not just the item.
+
+fix shop rarities, legendaries are far too common at low lap counts
+
+rework item level scaling to scale better on primary stats and offer little to no scaling for secondary stats.
+
+add % xp gained research track at +1% per level up to level 100, cost follows other non-tutorial 100 level track research

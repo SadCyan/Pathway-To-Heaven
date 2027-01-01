@@ -13,18 +13,17 @@ namespace RogueBoard
     public class SkillDef
     {
         public string id, name, classId;
-        public int[] first, second, third, fourth, fifth, sixth, seventh, eighth; // per-rank values
+        public int[] first, second, third, fourth, fifth, sixth, seventh, eighth;
         public int tier = 1;
         public string[] requiresMaxed;
-        public string[] excludes;              // mutually exclusive choice-node partners
-        public string text;                  // numeric placeholders are replaced with per-rank values
-        public string[] rankText;             // optional complete descriptions for qualitative rank differences
-        public string[] requires;            // only offered once one of these is owned
-        public string modifies;              // base skill name, for modifiers
-        public string[] needs;               // only offered once all of these are owned
-        public int trigger = -1;             // which number is a trigger chance: 0, 1 or 2; -1 none
+        public string[] excludes;
+        public string text;
+        public string[] rankText;
+        public string[] requires;
+        public string modifies;
+        public string[] needs;
+        public int trigger = -1;
 
-        // Text colors for trigger chances and capped values.
         public const string BaseColor = "#B8B8C4", BonusColor = "#FFE45C";
         public const int MaxTrigger = 100;
 
@@ -32,8 +31,6 @@ namespace RogueBoard
 
         public int MaxLevel => first.Length;
 
-        // bonus is the hero's trigger chance bonus; it only changes a skill with a trigger chance.
-        // The result uses rich text.
         public string Describe(int level, int bonus = 0)
         {
             if (rankText != null && rankText.Length >= level) return rankText[level - 1];
@@ -42,7 +39,6 @@ namespace RogueBoard
             string template = text;
             if (trigger >= 0)
             {
-                // The chance brings its own percent sign, so take the one in the text away.
                 template = template.Replace("{" + trigger + "}%", "{" + trigger + "}");
                 numbers[trigger] = Chance((int)numbers[trigger], bonus);
             }
@@ -60,14 +56,12 @@ namespace RogueBoard
         public static int At(int[] values, int level) => values == null ? 0 : values[level - 1];
     }
 
-    // Every class skill, plus the rules for learning them. Numbers live here.
     public static class Skills
     {
+        // Shadowblade
         public const string Afterimage = "afterimage", Opportunity = "opportunity", Backstab = "backstab",
             Vanish = "vanish", ShadowStep = "shadow_step", Poison = "poison_blade", Instinct = "instinct",
             Smoke = "smoke_bomb", Evasion = "evasion", DeathMark = "death_mark";
-
-        // Modifiers: each one changes a base skill and needs it first.
         public const string PhantomForm = "phantom_form", MirrorStrike = "mirror_strike",
             VenomousEdge = "venomous_edge", Hemorrhage = "hemorrhage", Precision = "precision",
             ShadowPiercer = "shadow_piercer", EvasionBurst = "evasion_burst", GhostStep = "ghost_step",
@@ -86,6 +80,22 @@ namespace RogueBoard
             Inferno = "inferno", FlameMastery = "flame_mastery", VampiricTouch = "vampiric_touch",
             Resonance = "resonance", GravityWell = "gravity_well", ForceField = "force_field",
             ElementalMastery = "elemental_mastery", Prismatic = "prismatic";
+        // Spellweaver Tier 2/3 skills
+        public const string AbsoluteZero = "absolute_zero", Aetherflow = "aetherflow",
+            ArcaneRitual = "arcane_ritual", ArcaneSingularity = "arcane_singularity",
+            BloodOfTheArcane = "blood_of_the_arcane", Cinderstorm = "cinderstorm",
+            Conflagration = "conflagration", ElementalAttunement = "elemental_attunement",
+            ElementalHarmony = "elemental_harmony", EventHorizon = "event_horizon",
+            ExplosiveRune = "explosive_rune", Flashpoint = "flashpoint",
+            FocusedCasting = "focused_casting", FrostboundHeart = "frostbound_heart",
+            GlacialAegis = "glacial_aegis", Hypothermia = "hypothermia",
+            Icicle = "icicle", LivingSpellbook = "living_spellbook",
+            ManaBurn = "mana_burn", ManaFont = "mana_font",
+            MeteorFall = "meteor_fall", Mimicry = "mimicry",
+            PhoenixRebirth = "phoenix_rebirth", PrismaticInfusion = "prismatic_infusion",
+            ReactiveWard = "reactive_ward", Simulacrum = "simulacrum",
+            SpellEcho = "spell_echo", Spellbreak = "spellbreak", Stormwell = "stormwell",
+            TimeSlip = "time_slip", TimeStop = "time_stop";
 
         // Paladin
         public const string SacredShield = "sacred_shield", LayOnHands = "lay_on_hands",
@@ -99,26 +109,79 @@ namespace RogueBoard
             Fervor = "fervor", BlessedVigor = "blessed_vigor", BrilliantWard = "brilliant_ward",
             FinalVerdict = "final_verdict", WeightOfLaw = "weight_of_law",
             Dawnbringer = "dawnbringer", SecondDawn = "second_dawn";
+        // Paladin Tier 2/3 skills
+        public const string AegisPulse = "aegis_pulse", BattleTrance = "battle_trance",
+            ChainsOfLight = "chains_of_light", ChargedFaith = "charged_faith",
+            ChoirOfDawn = "choir_of_dawn", CrusadersAscension = "crusaders_ascension",
+            DawnfireBrand = "dawnfire_brand", EternalSanctum = "eternal_sanctum",
+            EverlastingSanctuary = "everlasting_sanctuary", FinalJudgment = "final_judgment",
+            GuiltyVerdict = "guilty_verdict", HolyCharge = "holy_charge",
+            HostOfLight = "host_of_light", MartyrsVow = "martyrs_vow",
+            PenitentsFury = "penitents_fury", RadiantParagon = "radiant_paragon",
+            RelicOfTheDawn = "relic_of_the_dawn", RighteousFury = "righteous_fury",
+            SanctifiedFlame = "sanctified_flame", SanctifiedStrikes = "sanctified_strikes",
+            ShieldBash = "shield_bash", StalwartHeart = "stalwart_heart",
+            StandardOfDawn = "standard_of_dawn", SunforgedAvatar = "sunforged_avatar",
+            SwordOfFaith = "sword_of_faith", UnbrokenOath = "unbroken_oath",
+            UnburdenedFaith = "unburdened_faith", VengefulMark = "vengeful_mark",
+            VerdictOfTheJust = "verdict_of_the_just", WrathfulReckoning = "wrathful_reckoning",
+            AvatarOfRetribution = "avatar_of_retribution";
+
+        // Blade Charmer (Tier 1)
+        public const string DaggerFan = "dagger_fan", ConjureGreataxe = "conjure_greataxe",
+            WhirlingBlades = "whirling_blades", BladeWard = "blade_ward", BladeCommand = "blade_command",
+            ArcaneEdge = "arcane_edge", HailOfKnives = "hail_of_knives", MirrorWard = "mirror_ward",
+            TitansSwing = "titans_swing", GrandArmory = "grand_armory";
+        public const string Hailstorm = "hailstorm", SerratedVolley = "serrated_volley",
+            CleavingArc = "cleaving_arc", ExecutionersArc = "executioners_arc", Everblade = "everblade",
+            RazorOrbit = "razor_orbit", GuardingOrbit = "guarding_orbit", ShatterGuard = "shatter_guard",
+            FocusedBarrage = "focused_barrage", VolleyReturn = "volley_return", ResonantEdge = "resonant_edge",
+            BladeEcho = "blade_echo", PiercingKnives = "piercing_knives", RainingSteel = "raining_steel",
+            ShatteredReprise = "shattered_reprise", MirrorEdge = "mirror_edge", Earthshaker = "earthshaker",
+            BladeForge = "blade_forge", MyriadBlades = "myriad_blades", MasterConductor = "master_conductor";
+
+        // Duelist (Tier 1)
+        public const string DuelistPrecision = "duelist_precision", Parry = "parry",
+            FocusedStrike = "focused_strike", BladeDance = "blade_dance", Flurry = "flurry",
+            Disarm = "disarm", Feint = "feint", VitalPoint = "vital_point",
+            LastStand = "last_stand", DuelistsPledge = "duelists_pledge";
+        public const string LethalPrecision = "lethal_precision", CriticalMastery = "critical_mastery",
+            RiposteMastery = "riposte_mastery", DefensiveRiposte = "defensive_riposte",
+            Concentration = "concentration", FocusedMind = "focused_mind", WhirlingBlade = "whirling_blade",
+            BladeDanceMastery = "blade_dance_mastery", BladeStorm = "blade_storm", EndlessBlades = "endless_blades",
+            SilencingFlourish = "silencing_flourish", RuthlessDisarm = "ruthless_disarm",
+            Misdirection = "misdirection", FeintMastery = "feint_mastery", Executioner = "executioner",
+            VitalMastery = "vital_mastery", LastBreath = "last_breath", UndyingEdge = "undying_edge",
+            DuelistsHonor = "duelists_honor", PledgeMastery = "pledge_mastery";
+
+        // Summoner (Tier 1)
+        public const string CallSpiritWolf = "call_spirit_wolf", SparkWisp = "spark_wisp",
+            HealingTotem = "healing_totem", StoneTotem = "stone_totem", FeralBond = "feral_bond",
+            TotemMastery = "totem_mastery", SpiritFeast = "spirit_feast", RiteOfTheHunt = "rite_of_the_hunt",
+            AncestralGuard = "ancestral_guard", AvatarOfTheWild = "avatar_of_the_wild";
+        public const string AlphaWolf = "alpha_wolf", TwinHowl = "twin_howl", BlazingWisp = "blazing_wisp",
+            EchoingSpark = "echoing_spark", SoothingTotem = "soothing_totem", RenewingTotem = "renewing_totem",
+            ReinforcedStone = "reinforced_stone", SturdyTotem = "sturdy_totem", PackLeader = "pack_leader",
+            SpiritLink = "spirit_link", EndlessHunger = "endless_hunger", SpiritBurst = "spirit_burst",
+            HuntersRhythm = "hunters_rhythm", FeralHunt = "feral_hunt", ElderWard = "elder_ward",
+            SpiritAegis = "spirit_aegis", PrimalFury = "primal_fury", EnduringWilds = "enduring_wilds";
 
         static readonly string[] DodgeSources = { Afterimage, Vanish };
 
-        // Each row of numbers is one value across the levels.
-        // PLACEHOLDER: where the chart only gave rank 1 (Afterimage, Backstab, Vanish, Death Mark and
-        // the two-rank modifiers), the later ranks are stand-ins.
         static readonly SkillDef[] Tier1 =
         {
             Skill(Afterimage, "Afterimage", "{0}% to dodge, then counter for {1}% damage", null,
                 new[] { 28, 38 }, new[] { 120, 140 }),
-            Trigger(Skill(Opportunity, "Opportunity Strike", "{0}% to Bleed: {1}% of attack per turn, 3 turns", null,
-                new[] { 30, 35, 40, 45 }, new[] { 10, 12, 14, 16 }), 0),
+            Trigger(Skill(Opportunity, "Opportunity Strike", "{0}% to Bleed: {1}% of max HP per stack, per turn, 3 turns. Bled enemies take 10% less defense per stack", null,
+                new[] { 30, 35, 40, 45, 50 }, new[] { 4, 5, 6, 7, 8 }), 0),
             Skill(Backstab, "Backstab", "First attack each turn: {0}% to crit for {1}% damage", null,
                 new[] { 80, 90, 100 }, new[] { 275, 275, 275 }),
             Skill(Vanish, "Vanish", "Below {0}% HP: dodge the next {1} attacks, once per battle", null,
                 new[] { 60, 60 }, new[] { 2, 3 }),
             Skill(ShadowStep, "Shadow Step", "After a dodge, next attack deals +{0}%", DodgeSources,
                 new[] { 35, 50, 70, 90 }),
-            Trigger(Skill(Poison, "Poison Blade", "{0}% to poison: {1}% of max HP per turn, {2} turns", null,
-                new[] { 30, 35, 40, 50 }, new[] { 12, 14, 16, 18 }, new[] { 2, 3, 3, 3 }), 0),
+            Trigger(Skill(Poison, "Poison Blade", "{0}% to poison: {1}% of max HP plus {3}% of attack per stack, per turn, {2} turns", null,
+                new[] { 30, 35, 40, 50 }, new[] { 2, 2, 2, 3 }, new[] { 2, 3, 3, 3 }, new[] { 5, 10, 15, 20 }), 0),
             Skill(Instinct, "Assassin's Instinct", "Enemies below {0}% HP take {1}% more damage", null,
                 new[] { 60, 60, 60 }, new[] { 40, 55, 75 }),
             Trigger(Skill(Smoke, "Smoke Bomb", "{0}% to blind all enemies (50% miss) for 1 turn", null,
@@ -127,7 +190,6 @@ namespace RogueBoard
                 new[] { 4, 5, 7 }, new[] { 15, 18, 22 }),
             Skill(DeathMark, "Death Mark", "Kills splash {0}% of attack to another enemy, up to the killing blow", null,
                 new[] { 125, 175 }),
-
             Mod(PhantomForm, "Phantom Form", Afterimage, "+{0}% dodge while below 50% HP", new[] { 8, 12 }),
             Mod(MirrorStrike, "Mirror Strike", Afterimage, "Counter damage also applies to your next attack", new[] { 1 }),
             Mod(VenomousEdge, "Venomous Edge", Opportunity, "Bleeding enemies heal {0}% less", new[] { 30 }),
@@ -136,7 +198,7 @@ namespace RogueBoard
             Mod(ShadowPiercer, "Shadow Piercer", Backstab, "Backstab crits deal {0}% damage", new[] { 325, 375 }),
             Mod(EvasionBurst, "Evasion Burst", Vanish, "+{0}% damage while Vanish dodges remain", new[] { 25 }),
             Mod(GhostStep, "Ghost Step", Vanish, "Each Vanish dodge: +{0}% dodge for the fight", new[] { 3, 5 }),
-            Mod(SilentStrike, "Silent Strike", ShadowStep, "Shadow Step hit: target loses its next attack", new[] { 1 }),
+            Mod(SilentStrike, "Silent Strike", ShadowStep, "Shadow Step hit: the target's next attack has +{0}% chance to miss", new[] { 35 }),
             Mod(ToxicMastery, "Toxic Mastery", Poison, "Poison now stacks", new[] { 1 }),
             Mod(CorrosiveVenom, "Corrosive Venom", Poison, "Poisoned enemies take +{0}% damage", new[] { 10, 15 }),
             Mod(TargetWeakness, "Target Weakness", Instinct, "+{0}% crit chance against weakened enemies", new[] { 10 }),
@@ -145,26 +207,25 @@ namespace RogueBoard
             Mod(ChainAssassination, "Chain Assassination", DeathMark, "Death Mark splash also causes Bleed", new[] { 1 }),
             Mod(CascadingDeath, "Cascading Death", DeathMark, "Splash chains to a third enemy at {0}%", new[] { 50, 75 }),
 
-            // ----- Spellweaver -----
             Spell(Buildup, "Arcane Buildup", "Each attack adds a stack: +{0}% damage each, max {1}",
                 new[] { 8, 10 }, new[] { 12, 15 }),
-            Trigger(Spell(ChainLightning, "Chain Lightning", "{0}% to hit all enemies for {1}%",
-                new[] { 35, 40, 45, 55 }, new[] { 80, 90, 100, 110 }), 0),
-            Trigger(Spell(FrostNova, "Frost Nova", "On a kill, {0}% to freeze enemies for {1} turn(s)",
-                new[] { 100, 80, 100 }, new[] { 1, 2, 2 }), 0),
+            Trigger(Spell(ChainLightning, "Chain Lightning", "{0}% per attack: lightning jumps to {2} more enemies, each jump deals {1}% of the last hit",
+                new[] { 15, 20, 25, 30 }, new[] { 80, 90, 100, 110 }, new[] { 1, 2, 2, 3 }), 0),
+            Trigger(Spell(FrostNova, "Frost Nova", "On a kill, {0}% to give all enemies Frostbite for {1} round(s): {2}% of attack each round, and +20% chance to miss",
+                new[] { 100, 80, 100 }, new[] { 1, 2, 2 }, new[] { 40, 40, 40 }), 0),
             Trigger(Spell(Overcharge, "Overcharge", "{0}% for an attack to deal double damage", new[] { 20, 24, 28, 33 }), 0),
             Needs(Spell(ArcaneShield, "Arcane Shield", "At {0} stacks, gain a shield equal to {1}% of max HP; shields absorb 75% of incoming damage and 25% still hits health",
                 new[] { 4, 3, 2 }, new[] { 15, 18, 22 }), Buildup),
             Trigger(Spell(Fireball, "Fireball", "{0}% to hit the target again for {1}%",
                 new[] { 30, 35, 40, 50 }, new[] { 150, 160, 175, 190 }), 0),
-            Spell(ManaSiphon, "Mana Siphon", "Heal {0}% of max HP whenever a skill triggers", new[] { 5, 7, 10, 14 }),
+            Spell(ManaSiphon, "Mana Siphon", "Heal {0}% of max HP whenever a skill triggers", new[] { 2, 4, 6, 8 }),
             Needs(Spell(Intelligence, "Arcane Intelligence", "Every {0} stacks: +10% Overcharge, max +{1}%",
                 new[] { 5, 4, 3 }, new[] { 25, 30, 35 }), Buildup, Overcharge),
-            Trigger(Spell(Telekinesis, "Telekinesis", "Deals {0}% enemy HP as damage: {1}% to stun for 1 turn",
-                new[] { 10, 8, 5 }, new[] { 40, 50, 60 }), 1),
+            Trigger(Spell(Telekinesis, "Telekinesis",
+                "{0}% when your attack lands to throw a rock: {1}% attack as damage, and the enemy deals {2}% less damage for {3} rounds",
+                new[] { 20, 20, 20 }, new[] { 150, 150, 150 }, new[] { 35, 35, 35 }, new[] { 2, 2, 2 }), 0),
             Needs(Spell(ElementalSurge, "Elemental Surge", "At {0} stacks, lightning hits twice (+{1}% damage)",
                 new[] { 8, 6 }, new[] { 0, 50 }), Buildup, ChainLightning),
-
             SpellMod(ManaSurge, "Mana Surge", Buildup, "Arcane Buildup",
                 "Each stack: +{0}% crit. Rank 2 keeps spent stacks a turn", new[] { 1, 2 }),
             SpellMod(ArcaneMastery, "Arcane Mastery", Buildup, "Arcane Buildup",
@@ -185,7 +246,6 @@ namespace RogueBoard
                 "All damage you deal heals {0}% of max HP", new[] { 3 }),
             SpellMod(Resonance, "Arcane Resonance", Intelligence, "Arcane Intelligence",
                 "Each stack: +{0}% max HP, up to +15%", new[] { 5 }),
-            // PLACEHOLDER: the table gave no amount for the pull.
             SpellMod(GravityWell, "Gravity Well", Telekinesis, "Telekinesis",
                 "Telekinesis drags other enemies in for {0}% of attack", new[] { 25 }),
             SpellMod(ForceField, "Force Field", Telekinesis, "Telekinesis", "Telekinesis grants a shield equal to {0}% of max HP; shields absorb 75% of incoming damage and 25% still hits health", new[] { 10 }),
@@ -194,7 +254,6 @@ namespace RogueBoard
             SpellMod(Prismatic, "Prismatic Surge", ElementalSurge, "Elemental Surge",
                 "Lightning bounces deal +{0}% damage", new[] { 25 }),
 
-            // ----- Paladin -----
             Paladin(SacredShield, "Sacred Barrier", "At battle start, gain a barrier equal to {0}% of max HP; it absorbs 75% of incoming damage and 25% still hits health", new[] { 10, 14, 18 }),
             Paladin(LayOnHands, "Lay on Hands", "Once per battle below {0}% HP, heal {1}% of max HP", new[] { 50, 50, 50 }, new[] { 12, 16, 20 }),
             Trigger(Paladin(CrusaderSmite, "Crusader's Smite", "Attacks have a {0}% chance to deal +{1}% damage and grant a barrier equal to {2}% of max HP; barriers absorb 75% of incoming damage and 25% still hits health", new[] { 20, 25, 30 }, new[] { 30, 40, 50 }, new[] { 3, 4, 5 }), 0),
@@ -203,9 +262,8 @@ namespace RogueBoard
             Paladin(Retribution, "Retribution", "When your barrier absorbs damage, deal {0}% attack to the attacker", new[] { 35, 50, 65 }),
             Paladin(DevoutStrike, "Devout Strike", "Every {0} landed attacks, heal {1}% of max HP", new[] { 4, 3, 2 }, new[] { 4, 5, 6 }),
             Paladin(RadiantWard, "Radiant Ward", "In battle, healing also grants a barrier equal to {0}% of the HP restored; barriers absorb 75% of incoming damage and 25% still hits health", new[] { 25, 35, 45 }),
-            Paladin(Judgment, "Judgment", "Every {0} landed attacks deal +{1}% damage and stun the target", new[] { 5, 4 }, new[] { 60, 90 }),
+            Paladin(Judgment, "Judgment", "Every {0} landed attacks deal +{1}% damage and make the target take 20% more damage for 1 round", new[] { 5, 4 }, new[] { 60, 90 }),
             Paladin(AvatarLight, "Avatar of Light", "While your barrier is active, attacks deal +{0}% damage; it absorbs 75% of incoming damage and 25% still hits health; once per battle when it breaks, heal {1}% and gain a new barrier equal to {2}% of max HP", new[] { 20, 30 }, new[] { 10, 15 }, new[] { 15, 20 }),
-
             PaladinMod(Sanctuary, "Sanctuary", SacredShield, "Sacred Barrier grants +{0}% max HP more barrier", new[] { 3, 5 }),
             PaladinMod(FaithfulAegis, "Faithful Aegis", SacredShield, "While your barrier is active, take {0}% less damage", new[] { 3, 5 }),
             PaladinMod(DivineGrace, "Divine Grace", LayOnHands, "Lay on Hands threshold becomes {0}% HP", new[] { 60 }),
@@ -223,7 +281,104 @@ namespace RogueBoard
             PaladinMod(FinalVerdict, "Final Verdict", Judgment, "Judgment requires {0} fewer attacks", new[] { 1, 2 }),
             PaladinMod(WeightOfLaw, "Weight of Law", Judgment, "Judgment bonus damage +{0}%", new[] { 30 }),
             PaladinMod(Dawnbringer, "Dawnbringer", AvatarLight, "Avatar damage bonus while your barrier is active +{0}%", new[] { 10, 15 }),
-            PaladinMod(SecondDawn, "Second Dawn", AvatarLight, "Avatar barrier-break trigger can happen twice per battle", new[] { 1 })
+            PaladinMod(SecondDawn, "Second Dawn", AvatarLight, "Avatar barrier-break trigger can happen twice per battle", new[] { 1 }),
+
+            // Blade Charmer (Tier 1)
+            BladeCharmer(DaggerFan, "Dagger Fan", "Dagger Hail conjures +{0} extra dagger(s) (each 35% attack)", new[] { 1, 2, 3 }),
+            BladeCharmer(ConjureGreataxe, "Conjure Greataxe", "Greataxe deals {0}% attack (base 140%) and ignores {1}% defense", new[] { 150, 180, 210 }, new[] { 15, 25, 35 }),
+            BladeCharmer(WhirlingBlades, "Whirling Blades", "Battle start: conjure 1 orbiting blade. End of round: each blade strikes the first living enemy for {0}% attack. Max 4 blades", new[] { 25, 35, 45 }),
+            Trigger(BladeCharmer(BladeWard, "Blade Ward", "While you have 1+ orbiting blades, take {1}% less damage. When hit, {0}% chance to shatter 1 blade and reduce that hit by 50%", new[] { 20, 30, 40 }, new[] { 6, 9, 12 }), 0),
+            BladeCharmer(BladeCommand, "Blade Command", "Every {0} attack(s), all orbiting blades launch at the primary target for {1}% attack each and shatter", new[] { 3, 2, 1 }, new[] { 50, 70, 90 }),
+            BladeCharmer(ArcaneEdge, "Arcane Edge", "Weapon attacks gain +{0}% crit chance. The first weapon crit each turn conjures 1 orbiting blade", new[] { 6, 9, 12 }),
+            Trigger(BladeCharmer(HailOfKnives, "Hail of Knives", "Attacks have {0}% chance to fling a spectral knife at every enemy for {1}% attack; if it hits 2+ enemies, conjure 1 blade", new[] { 25, 35, 45 }, new[] { 30, 40, 50 }), 0),
+            BladeCharmer(MirrorWard, "Mirror Ward", "Once per battle, when you would fall below 1 HP while you have 1+ blade, survive at 1 HP, shatter all blades, gain a shield equal to {0}% max HP per blade shattered, then conjure 1 blade", new[] { 10, 16 }),
+            BladeCharmer(TitansSwing, "Titan's Swing", "Greataxe consumes 1 orbiting blade to deal +{0}% damage; a kill refunds that blade", new[] { 30, 50, 70 }),
+            BladeCharmer(GrandArmory, "Grand Armory", "Battle start: conjure {0} blades. Whenever you would conjure a blade at max (4), it launches at the primary target for {1}% attack instead (cannot chain)", new[] { 2, 3 }, new[] { 60, 90 }),
+
+            BladeCharmerMod(Hailstorm, "Hailstorm", DaggerFan, "Dagger Hail also sends {0} dagger(s) at every other enemy (35% each)", new[] { 1, 2 }),
+            BladeCharmerMod(SerratedVolley, "Serrated Volley", DaggerFan, "Dagger Hail crits conjure 1 blade (once per turn); daggers gain +{0}% crit chance", new[] { 8, 14 }),
+            BladeCharmerMod(CleavingArc, "Cleaving Arc", ConjureGreataxe, "Greataxe also cleaves other enemies for 50% of its damage; with no others, +{0}% to primary", new[] { 15 }),
+            BladeCharmerMod(ExecutionersArc, "Executioner's Arc", ConjureGreataxe, "Greataxe deals +{0}% damage to enemies below 50% HP; a kill conjures 1 blade", new[] { 20, 35 }),
+            BladeCharmerMod(Everblade, "Everblade", WhirlingBlades, "Battle start conjures +{0} additional blade(s)", new[] { 1, 2 }),
+            BladeCharmerMod(RazorOrbit, "Razor Orbit", WhirlingBlades, "Orbiting blades deal +{0}% damage and ignore {1}% defense", new[] { 20, 35 }, new[] { 10, 20 }),
+            BladeCharmerMod(GuardingOrbit, "Guarding Orbit", BladeWard, "Blade Ward interception reduces the hit by {0}% and the shattered blade deals {1}% attack to the attacker", new[] { 60, 70 }, new[] { 30, 50 }),
+            BladeCharmerMod(ShatterGuard, "Shatter Guard", BladeWard, "Whenever an orbiting blade shatters or is consumed, gain a shield equal to {0}% max HP", new[] { 6 }),
+            BladeCharmerMod(FocusedBarrage, "Focused Barrage", BladeCommand, "Blade Command launches deal +{0}% damage and ignore {1}% defense", new[] { 20, 35 }, new[] { 15, 25 }),
+            BladeCharmerMod(VolleyReturn, "Volley Return", BladeCommand, "After Blade Command launches, conjure {0} blade", new[] { 1 }),
+            BladeCharmerMod(ResonantEdge, "Resonant Edge", ArcaneEdge, "Weapon crits deal +{0}% crit damage and ignore {1}% defense", new[] { 15, 25 }, new[] { 10, 15 }),
+            BladeCharmerMod(BladeEcho, "Blade Echo", ArcaneEdge, "Weapon crits conjure {0} additional blade each turn (max 2 crit blades per turn total)", new[] { 1 }),
+            BladeCharmerMod(PiercingKnives, "Piercing Knives", HailOfKnives, "Knives deal +{0}% damage and ignore {1}% defense", new[] { 20, 35 }, new[] { 20, 35 }),
+            BladeCharmerMod(RainingSteel, "Raining Steel", HailOfKnives, "Hail of Knives also conjures {0} blade on a single target and may trigger twice per round", new[] { 1 }),
+            BladeCharmerMod(ShatteredReprise, "Shattered Reprise", MirrorWard, "Mirror Ward's shatter deals {0}% attack to all enemies per blade shattered and grants +{1} blade(s) after", new[] { 35, 55 }, new[] { 1, 2 }),
+            BladeCharmerMod(MirrorEdge, "Mirror Edge", MirrorWard, "After Mirror Ward triggers, your next attack is a guaranteed crit dealing +{0}% damage", new[] { 50 }),
+            BladeCharmerMod(Earthshaker, "Earthshaker", TitansSwing, "Titan's Swing also deals {0}% of its damage to all other enemies (Area applies)", new[] { 25, 40 }),
+            BladeCharmerMod(BladeForge, "Blade-Forge", TitansSwing, "Titan's Swing kills conjure {0} blades instead of refunding 1", new[] { 2 }),
+            BladeCharmerMod(MyriadBlades, "Myriad Blades", GrandArmory, "Max orbiting blades +{0}; overflow launches deal +{1}% damage", new[] { 1, 2 }, new[] { 20, 35 }),
+            BladeCharmerMod(MasterConductor, "Master Conductor", GrandArmory, "Overflow launches also hit all other enemies for {0}% of their damage", new[] { 40 }),
+
+            // Duelist (Tier 1)
+            Duelist(DuelistPrecision, "Precision", "Attacks have +{0}% crit chance and crits deal +{1}% damage", new[] { 8, 12, 16 }, new[] { 20, 35, 50 }),
+            Trigger(Duelist(Parry, "Parry", "When hit, {0}% chance to parry: negate the hit and riposte for {1}% attack. Ripostes are attacks: they can crit and trigger on-attack effects", new[] { 15, 20, 25 }, new[] { 120, 150, 180 }), 0),
+            Duelist(FocusedStrike, "Focused Strike", "Parries also grant 1 Focus (crits already grant 1). Each Focus grants +{0}% crit chance and +{0}% crit damage", new[] { 3, 4, 5 }),
+            Trigger(Duelist(BladeDance, "Blade Dance", "Every attack has {0}% chance to strike an extra time for {1}% damage", new[] { 25, 35, 45 }, new[] { 60, 70, 80 }), 0),
+            Trigger(Duelist(Flurry, "Flurry", "Crits have {0}% chance to trigger an extra attack for {1}% damage. Max 3 extra attacks per turn; Flurry attacks can crit and trigger Flurry", new[] { 35, 45, 55 }, new[] { 60, 70, 80 }), 0),
+            Trigger(Duelist(Disarm, "Disarm", "Attacks have {0}% chance to stagger the target for 1 turn (it skips its next attack). Staggered enemies take extra damage from Ruthless Disarm", new[] { 18, 25, 32 }), 0),
+            Trigger(Duelist(Feint, "Feint", "Attacks have {0}% chance to blind the target for 1 turn (50% miss). Attacks against blinded enemies have +{1}% crit chance", new[] { 18, 25, 32 }, new[] { 12, 18, 24 }), 0),
+            Duelist(VitalPoint, "Vital Point", "Against enemies below 60% HP, crit chance +{0}% and crits heal {1}% max HP", new[] { 20, 30, 40 }, new[] { 5, 7, 9 }),
+            Duelist(LastStand, "Last Stand", "Once per battle, when you would fall below 1 HP, drop to {0}% HP, gain {1} Focus, and your next attack is a guaranteed crit dealing +{2}% damage", new[] { 25, 40 }, new[] { 3, 4 }, new[] { 100, 150 }),
+            Duelist(DuelistsPledge, "Duelist's Pledge", "At the start of your turn with {0}+ Focus, your next attack becomes a Perfect Strike: it consumes all Focus, is a guaranteed crit, and deals +{1}% damage per Focus spent. A Perfect Strike counts as a crit for Flurry", new[] { 4, 3 }, new[] { 12, 16 }),
+
+            DuelistMod(LethalPrecision, "Lethal Precision", DuelistPrecision, "Precision crit chance +{0}%; crits ignore {1}% of enemy defense", new[] { 4, 8 }, new[] { 25, 40 }),
+            DuelistMod(CriticalMastery, "Critical Mastery", DuelistPrecision, "Each crit grants +{0}% damage for the fight (max +30%)", new[] { 3 }),
+            DuelistMod(RiposteMastery, "Riposte Mastery", Parry, "Ripostes deal +{0}% damage and have +{1}% crit chance", new[] { 20, 35 }, new[] { 15, 25 }),
+            DuelistMod(DefensiveRiposte, "Defensive Riposte", Parry, "Each parry grants 1 Focus and a shield for {0}% max HP", new[] { 8 }),
+            DuelistMod(Concentration, "Concentration", FocusedStrike, "Focus cap +{0}; each Focus also grants +{1}% damage", new[] { 1, 2 }, new[] { 1, 2 }),
+            DuelistMod(FocusedMind, "Focused Mind", FocusedStrike, "Each time you gain Focus, heal {0}% max HP (at most once per hit)", new[] { 2 }),
+            DuelistMod(WhirlingBlade, "Whirling Blade", BladeDance, "Blade Dance extra hits deal +{0}% damage and each extra hit grants 1 Focus", new[] { 20, 35 }),
+            DuelistMod(BladeDanceMastery, "Blade Dance Mastery", BladeDance, "Blade Dance chance +{0}%; extra hits can trigger Blade Dance again (max 3 extra hits per turn)", new[] { 10 }),
+            DuelistMod(BladeStorm, "Blade Storm", Flurry, "Flurry extra attacks deal +{0}% damage and gain +{1}% crit chance", new[] { 15, 30 }, new[] { 10, 20 }),
+            DuelistMod(EndlessBlades, "Endless Blades", Flurry, "Flurry's per-turn limit rises from 3 to 5 extra attacks; each Flurry attack grants 1 Focus", new[] { 1 }),
+            DuelistMod(SilencingFlourish, "Silencing Flourish", Disarm, "When Disarm triggers, gain 1 Focus and your next attack has +{0}% crit chance", new[] { 25 }),
+            DuelistMod(RuthlessDisarm, "Ruthless Disarm", Disarm, "Disarm chance +{0}%; staggered enemies take +{1}% damage from you", new[] { 5, 10 }, new[] { 10, 18 }),
+            DuelistMod(Misdirection, "Misdirection", Feint, "Attacks against blinded enemies cannot miss and deal +{0}% damage", new[] { 12 }),
+            DuelistMod(FeintMastery, "Feint Mastery", Feint, "Feint chance +{0}%; blinded enemies take +{1}% damage from crits", new[] { 6, 12 }, new[] { 8, 15 }),
+            DuelistMod(Executioner, "Executioner", VitalPoint, "Vital Point applies below 75% HP and grants +{0}% damage against enemies below the threshold", new[] { 10 }),
+            DuelistMod(VitalMastery, "Vital Mastery", VitalPoint, "Vital Point crit bonus +{0}%; crits against enemies below the threshold heal an extra {1}% max HP", new[] { 10, 15 }, new[] { 3, 5 }),
+            DuelistMod(LastBreath, "Last Breath", LastStand, "When Last Stand triggers, deal {0}% of your attack to all enemies and gain 1 extra Focus", new[] { 100 }),
+            DuelistMod(UndyingEdge, "Undying Edge", LastStand, "When Last Stand triggers, gain {0}% damage reduction for 2 turns and heal {1}% max HP each turn for 2 turns", new[] { 20, 30 }, new[] { 5, 8 }),
+            DuelistMod(DuelistsHonor, "Duelist's Honor", DuelistsPledge, "Perfect Strike also strikes an extra time for {0}% damage and grants a shield for {1}% max HP", new[] { 50, 70 }, new[] { 10, 15 }),
+            DuelistMod(PledgeMastery, "Pledge Mastery", DuelistsPledge, "Perfect Strike consumes only half your Focus (rounded down) and deals +{0}% damage per Focus spent", new[] { 15 }),
+
+            // Summoner (Tier 1)
+            Summoner(CallSpiritWolf, "Call Spirit Wolf", "Adds Spirit Wolf to the rotation (4 rounds). Each Summon Phase it strikes the first living enemy for {0}% attack. Fallback wolf: 35% attack, 3 rounds", new[] { 55, 70, 85 }),
+            Summoner(SparkWisp, "Spark Wisp", "Adds Spark Wisp to the rotation (3 rounds). Each Summon Phase it deals {0}% attack to all enemies", new[] { 35, 45, 55 }),
+            Summoner(HealingTotem, "Healing Totem", "Adds Healing Totem to the rotation (4 rounds). Each Summon Phase it heals you for {0}% attack", new[] { 25, 35, 45 }),
+            Summoner(StoneTotem, "Stone Totem", "Adds Stone Totem to the rotation (4 rounds). Each Summon Phase it grants a shield equal to {0}% attack", new[] { 30, 40, 50 }),
+            Summoner(FeralBond, "Feral Bond", "Your minions deal +{0}% damage", new[] { 15, 22, 30 }),
+            Summoner(TotemMastery, "Totem Mastery", "Your totem effects are +{0}% stronger", new[] { 15, 22, 30 }),
+            Summoner(SpiritFeast, "Spirit Feast", "When one of your summons fades, heal {0}% attack", new[] { 20, 30, 40 }),
+            Summoner(RiteOfTheHunt, "Rite of the Hunt", "Every {0} Summon actions, also summon a Rite Spirit Wolf for 3 rounds that strikes for {1}% attack each Summon Phase", new[] { 4, 3, 2 }, new[] { 50, 65, 80 }),
+            Summoner(AncestralGuard, "Ancestral Guard", "While you have at least one active summon, take {0}% less damage (pre-shield, combined cap 40%)", new[] { 6, 9, 12 }),
+            Summoner(AvatarOfTheWild, "Avatar of the Wild", "Adds Avatar of the Wild totem to the rotation (5 rounds). Each Summon Phase it deals {0}% attack to all enemies and grants a shield equal to {1}% attack", new[] { 90, 120 }, new[] { 40, 55 }),
+
+            SummonerMod(AlphaWolf, "Alpha Wolf", CallSpiritWolf, "Spirit Wolf performs {0} additional attack(s) each Summon Phase", new[] { 1, 2 }),
+            SummonerMod(TwinHowl, "Twin Howl", CallSpiritWolf, "Spirit Wolf performs {0} additional attack each Summon Phase (stacks with Alpha Wolf)", new[] { 1 }),
+            SummonerMod(BlazingWisp, "Blazing Wisp", SparkWisp, "Spark Wisp performs {0} additional pulse(s) each Summon Phase", new[] { 1, 2 }),
+            SummonerMod(EchoingSpark, "Echoing Spark", SparkWisp, "When summoned, Spark Wisp immediately performs {0} additional pulse(s)", new[] { 1, 2 }),
+            SummonerMod(SoothingTotem, "Soothing Totem", HealingTotem, "Healing Totem performs {0} additional heal(s) each Summon Phase", new[] { 1, 2 }),
+            SummonerMod(RenewingTotem, "Renewing Totem", HealingTotem, "When summoned, Healing Totem immediately performs an additional heal and grants a shield equal to {0}% of actual HP restored", new[] { 30 }),
+            SummonerMod(ReinforcedStone, "Reinforced Stone", StoneTotem, "Stone Totem performs {0} additional shield action(s) each Summon Phase", new[] { 1, 2 }),
+            SummonerMod(SturdyTotem, "Sturdy Totem", StoneTotem, "When summoned, Stone Totem immediately performs an additional shield action", new[] { 1 }),
+            SummonerMod(PackLeader, "Pack Leader", FeralBond, "Minions perform {0} additional attack each Summon Phase against an enemy below 50% HP if one exists", new[] { 1 }),
+            SummonerMod(SpiritLink, "Spirit Link", TotemMastery, "When a totem is summoned, every other active totem immediately performs {0} additional action", new[] { 1 }),
+            SummonerMod(EndlessHunger, "Endless Hunger", SpiritFeast, "Whenever you summon a unit, it immediately performs {0} additional action(s) before its normal Summon Phase actions", new[] { 1, 2 }),
+            SummonerMod(SpiritBurst, "Spirit Burst", SpiritFeast, "When a summon fades, it performs a final attack dealing {0}% attack to all enemies (Area applies)", new[] { 50 }),
+            SummonerMod(HuntersRhythm, "Hunter's Rhythm", RiteOfTheHunt, "Rite of the Hunt requires {0} fewer Summon action(s) (minimum 1)", new[] { 1, 2 }),
+            SummonerMod(FeralHunt, "Feral Hunt", RiteOfTheHunt, "The Rite Spirit Wolf performs {0} additional attack(s) each Summon Phase", new[] { 1, 2 }),
+            SummonerMod(ElderWard, "Elder Ward", AncestralGuard, "When Ancestral Guard reduces an incoming hit, all active summons perform {0} additional action on the next Summon Phase", new[] { 1 }),
+            SummonerMod(SpiritAegis, "Spirit Aegis", AncestralGuard, "When a summon fades, the oldest remaining summon immediately performs {0} additional action", new[] { 1 }),
+            SummonerMod(PrimalFury, "Primal Fury", AvatarOfTheWild, "Avatar of the Wild performs {0} additional attack(s) each Summon Phase", new[] { 1, 2 }),
+            SummonerMod(EnduringWilds, "Enduring Wilds", AvatarOfTheWild, "When summoned, Avatar of the Wild immediately performs an additional attack-and-shield action before its regular actions", new[] { 1 })
         };
 
         public static readonly SkillDef[] All = BuildAll();
@@ -235,197 +390,215 @@ namespace RogueBoard
             return all.ToArray();
         }
 
-        // Stable IDs for the complete Tier 2 / Tier 3 skill slate.
-        public const string Exsanguinate = "exsanguinate";
-        public const string WitheringMiasma = "withering_miasma";
-        public const string TwinFang = "twin_fang";
-        public const string AcrobaticAssault = "acrobatic_assault";
-        public const string Blindspot = "blindspot";
-        public const string ReapersDue = "reapers_due";
-        public const string BloodOath = "blood_oath";
-        public const string VanishingAct = "vanishing_act";
-        public const string Momentum = "momentum";
-        public const string GracefulLethality = "graceful_lethality";
-        public const string UmbralEcho = "umbral_echo";
-        public const string MarkedForDeath = "marked_for_death";
-        public const string ToxicBloom = "toxic_bloom";
-        public const string SanguineTonic = "sanguine_tonic";
-        public const string Caltrops = "caltrops";
-        public const string LaceratingStrikes = "lacerating_strikes";
-        public const string ToxicReflex = "toxic_reflex";
-        public const string CruelIntent = "cruel_intent";
-        public const string MiasmicVeil = "miasmic_veil";
-        public const string FanOfKnives = "fan_of_knives";
-        public const string CrimsonTide = "crimson_tide";
-        public const string CourtOfShadows = "court_of_shadows";
-        public const string DeathIncarnate = "death_incarnate";
-        public const string Nightfall = "nightfall";
-        public const string DeathsEncore = "deaths_encore";
-        public const string Plaguefather = "plaguefather";
-        public const string Shatterpoint = "shatterpoint";
-        public const string ShadowTwin = "shadow_twin";
-        public const string AssassinsContract = "assassins_contract";
-        public const string PerfectForm = "perfect_form";
-        public const string Conflagration = "conflagration";
-        public const string Icicle = "icicle";
-        public const string Flashpoint = "flashpoint";
-        public const string Hypothermia = "hypothermia";
-        public const string ArcaneRitual = "arcane_ritual";
-        public const string Simulacrum = "simulacrum";
-        public const string ManaBurn = "mana_burn";
-        public const string FocusedCasting = "focused_casting";
-        public const string EventHorizon = "event_horizon";
-        public const string Spellbreak = "spellbreak";
-        public const string SpellEcho = "spell_echo";
-        public const string Stormwell = "stormwell";
-        public const string ReactiveWard = "reactive_ward";
-        public const string ExplosiveRune = "explosive_rune";
-        public const string PrismaticInfusion = "prismatic_infusion";
-        public const string ElementalAttunement = "elemental_attunement";
-        public const string GlacialAegis = "glacial_aegis";
-        public const string BloodOfTheArcane = "blood_of_the_arcane";
-        public const string Aetherflow = "aetherflow";
-        public const string TimeSlip = "time_slip";
-        public const string ArcaneSingularity = "arcane_singularity";
-        public const string Cinderstorm = "cinderstorm";
-        public const string AbsoluteZero = "absolute_zero";
-        public const string FrostboundHeart = "frostbound_heart";
-        public const string MeteorFall = "meteor_fall";
-        public const string ManaFont = "mana_font";
-        public const string LivingSpellbook = "living_spellbook";
-        public const string ElementalHarmony = "elemental_harmony";
-        public const string PhoenixRebirth = "phoenix_rebirth";
-        public const string TimeStop = "time_stop";
-        public const string Mimicry = "mimicry";
-        public const string MartyrsVow = "martyrs_vow";
-        public const string UnburdenedFaith = "unburdened_faith";
-        public const string SwordOfFaith = "sword_of_faith";
-        public const string SanctifiedStrikes = "sanctified_strikes";
-        public const string VerdictOfTheJust = "verdict_of_the_just";
-        public const string RighteousFury = "righteous_fury";
-        public const string SanctifiedFlame = "sanctified_flame";
-        public const string DawnfireBrand = "dawnfire_brand";
-        public const string ChargedFaith = "charged_faith";
-        public const string BattleTrance = "battle_trance";
-        public const string ChainsOfLight = "chains_of_light";
-        public const string PenitentsFury = "penitents_fury";
-        public const string StandardOfDawn = "standard_of_dawn";
-        public const string WrathfulReckoning = "wrathful_reckoning";
-        public const string VengefulMark = "vengeful_mark";
-        public const string AegisPulse = "aegis_pulse";
-        public const string StalwartHeart = "stalwart_heart";
-        public const string HolyCharge = "holy_charge";
-        public const string ShieldBash = "shield_bash";
-        public const string RelicOfTheDawn = "relic_of_the_dawn";
-        public const string UnbrokenOath = "unbroken_oath";
-        public const string RadiantParagon = "radiant_paragon";
-        public const string EternalSanctum = "eternal_sanctum";
-        public const string CrusadersAscension = "crusaders_ascension";
-        public const string HostOfLight = "host_of_light";
-        public const string EverlastingSanctuary = "everlasting_sanctuary";
-        public const string GuiltyVerdict = "guilty_verdict";
-        public const string FinalJudgment = "final_judgment";
-        public const string SunforgedAvatar = "sunforged_avatar";
-        public const string ChoirOfDawn = "choir_of_dawn";
-        public const string AvatarOfRetribution = "avatar_of_retribution";
+        // Blade Charmer Tier 2/3 IDs
+        public const string DaggerStorm = "dagger_storm", GreataxeTyrant = "greataxe_tyrant",
+            OrbitEngine = "orbit_engine", BladeNova = "blade_nova", WardingCadence = "warding_cadence",
+            KnifeFanatic = "knife_fanatic", TitansBargain = "titans_bargain", ArcaneTempo = "arcane_tempo",
+            MirrorSentinel = "mirror_sentinel", GrandConductor = "grand_conductor",
+            CadenceMastery = "cadence_mastery", RunicEdge = "runic_edge", SpinningEdge = "spinning_edge",
+            BladeReservoir = "blade_reservoir", BladeBulwark = "blade_bulwark", Encore = "encore",
+            Ricochet = "ricochet", MomentumSwing = "momentum_swing", ShatterRhythm = "shatter_rhythm",
+            RuneOfTheKnife = "rune_of_the_knife",
+            TempestOfDaggers = "tempest_of_daggers", Worldsplitter = "worldsplitter",
+            BladeConstellation = "blade_constellation", Supernova = "supernova",
+            KnifeApocalypse = "knife_apocalypse", TitansRequiem = "titans_requiem",
+            UnbreakableMirror = "unbreakable_mirror", GrandArmada = "grand_armada",
+            ArmoryAscendant = "armory_ascendant", ArcaneGrandmaster = "arcane_grandmaster",
+            FinalEncore = "final_encore";
+
+        // Duelist Tier 2/3 IDs
+        public const string FlowingSteel = "flowing_steel", FocusedDuelist = "focused_duelist",
+            RiposteCascade = "riposte_cascade", RelentlessAdvance = "relentless_advance",
+            SunderingBlades = "sundering_blades", PerfectRiposte = "perfect_riposte",
+            CoupDeGrace = "coup_de_grace", CorneredBeast = "cornered_beast",
+            BladeCyclone = "blade_cyclone", PiercingThrust = "piercing_thrust",
+            ReflexiveControl = "reflexive_control", BlindingDance = "blinding_dance",
+            RelentlessPursuit = "relentless_pursuit", OpeningGambit = "opening_gambit",
+            VitalFlow = "vital_flow", GatheringSteel = "gathering_steel", PerfectClarity = "perfect_clarity",
+            DuelistsPoise = "duelists_poise", LoneDuel = "lone_duel", StaggeringBlow = "staggering_blow",
+            EndlessTempest = "endless_tempest", PerfectDuelist = "perfect_duelist",
+            MirrorOfSteel = "mirror_of_steel", DuelistsVerdict = "duelists_verdict",
+            LastArgument = "last_argument", Heartseeker = "heartseeker",
+            ThousandBladeHurricane = "thousand_blade_hurricane", GrandmastersPoise = "grandmasters_poise",
+            FlawlessGuard = "flawless_guard", DuelistsCrown = "duelists_crown",
+            PiercingCrescendo = "piercing_crescendo";
+
+        // Summoner Tier 2/3 IDs
+        public const string HuntingPack = "hunting_pack", HarmonicCircle = "harmonic_circle",
+            FuneralRites = "funeral_rites", EternalVigils = "eternal_vigil",
+            Sparkweave = "sparkweave", PrimalVessel = "primal_vessel",
+            LivingBulwark = "living_bulwark", BloodrootBloom = "bloodroot_bloom",
+            AncestralVengeance = "ancestral_vengeance", GuidingSpirits = "guiding_spirits",
+            FirstHowl = "first_howl", SmolderingSpark = "smoldering_spark", ShatterWard = "shatter_ward",
+            SoothingAura = "soothing_aura", FeralChorus = "feral_chorus", TotemConduit = "totem_conduit",
+            BloodRite = "blood_rite", SpiritLegacy = "spirit_legacy", Worldheart = "worldheart",
+            Deathwatch = "deathwatch",
+            ApexPredator = "apex_predator", GrandChorus = "grand_chorus", EternalWake = "eternal_wake",
+            UnbrokenCircle = "unbroken_circle", WorldTitan = "world_titan",
+            VerdantOvergrowth = "verdant_overgrowth", SpiritSovereign = "spirit_sovereign",
+            CallOfTheAncients = "call_of_the_ancients", PrimalConvergence = "primal_convergence",
+            ReapingTide = "reaping_tide";
 
         static SkillDef[] Tier23Definitions()
         {
             return new SkillDef[]
             {
-            new SkillDef { id = "exsanguinate", name = "Exsanguinate", classId = "shadowblade", tier = 2, text = @"Whenever you would add a Bleed stack to a target already at max Bleed stacks, rupture the oldest stack for {0}% attack before adding the new stack.", first = new[] { 80, 120 }, requiresMaxed = new[] { "opportunity" }, excludes = new[] { "withering_miasma" } },
-            new SkillDef { id = "withering_miasma", name = "Withering Miasma", classId = "shadowblade", tier = 2, text = @"Poisoned enemies deal {0}% less damage per Poison stack, up to {1}%.", first = new[] { 2, 3 }, second = new[] { 12, 20 }, requiresMaxed = new[] { "poison_blade" }, excludes = new[] { "exsanguinate" } },
-            new SkillDef { id = "twin_fang", name = "Twin Fang", classId = "shadowblade", tier = 2, text = @"Off-hand second hits and extra attacks can trigger Backstab at {0} Backstab chance.", first = new[] { 25, 0 }, requiresMaxed = new[] { "backstab" }, excludes = new[] { "acrobatic_assault" }, rankText = new[] { @"Off-hand second hits and extra attacks can trigger Backstab at -25 percentage points Backstab chance.", @"Off-hand second hits and extra attacks can trigger Backstab at full Backstab chance." } },
-            new SkillDef { id = "acrobatic_assault", name = "Acrobatic Assault", classId = "shadowblade", tier = 2, text = @"Counterattacks also deal {0}% of their damage to all other enemies.", first = new[] { 35, 50 }, requiresMaxed = new[] { "afterimage" }, excludes = new[] { "twin_fang" } },
-            new SkillDef { id = "blindspot", name = "Blindspot", classId = "shadowblade", tier = 2, text = @"Attacks against Blinded enemies are guaranteed critical hits; critical damage bonus {0}%.", first = new[] { 0, 25 }, requiresMaxed = new[] { "smoke_bomb" }, excludes = new[] { "reapers_due" }, rankText = new[] { @"Attacks against Blinded enemies are guaranteed critical hits.", @"Attacks against Blinded enemies are guaranteed critical hits and deal +25% critical damage." } },
-            new SkillDef { id = "reapers_due", name = "Reaper's Due", classId = "shadowblade", tier = 2, text = @"Once per battle, the first enemy to fall below {0}% HP is marked. Your next landed hit executes a non-boss enemy; against a boss it deals +{1}% bonus damage instead.", first = new[] { 25, 35 }, second = new[] { 60, 100 }, requiresMaxed = new[] { "instinct" }, excludes = new[] { "blindspot" } },
-            new SkillDef { id = "blood_oath", name = "Blood Oath", classId = "shadowblade", tier = 2, text = @"At battle start, lose {0}% max HP (cannot drop below 1 HP) to gain +{1}% Extra Attack chance and +{2}% lifesteal for the fight.", first = new[] { 12, 8 }, second = new[] { 25, 35 }, third = new[] { 8, 12 }, requiresMaxed = new[] { "vanish" }, excludes = new[] { "vanishing_act" } },
-            new SkillDef { id = "vanishing_act", name = "Vanishing Act", classId = "shadowblade", tier = 2, text = @"When Vanish triggers, all enemies are Blinded for their next attack and you gain +{0}% crit chance while any Vanish dodge remains.", first = new[] { 15, 25 }, requiresMaxed = new[] { "vanish" }, excludes = new[] { "blood_oath" } },
-            new SkillDef { id = "momentum", name = "Momentum", classId = "shadowblade", tier = 2, text = @"Each dodge grants 1 Momentum stack (max {0}): +{1}% attack and +{2}% crit chance per stack. Stacks last {3} turns and refresh on dodge.", first = new[] { 3, 5 }, second = new[] { 5, 6 }, third = new[] { 2, 3 }, fourth = new[] { 3, 4 }, requiresMaxed = new[] { "afterimage" }, excludes = new[] { "graceful_lethality" } },
-            new SkillDef { id = "graceful_lethality", name = "Graceful Lethality", classId = "shadowblade", tier = 2, text = @"Dodge chance above {0}% converts 1:1 into bonus crit chance, up to +{1}% at 90% dodge.", first = new[] { 75, 65 }, second = new[] { 15, 25 }, requiresMaxed = new[] { "evasion" }, excludes = new[] { "momentum" } },
-            new SkillDef { id = "umbral_echo", name = "Umbral Echo", classId = "shadowblade", tier = 2, text = @"Each dodge stores an echo (max {0}). Your next main attack releases all stored echoes as hits for {1}% attack each.", first = new[] { 3, 4 }, second = new[] { 45, 65 }, requiresMaxed = new[] { "afterimage" } },
-            new SkillDef { id = "marked_for_death", name = "Marked for Death", classId = "shadowblade", tier = 2, text = @"Mark the healthiest enemy at battle start; it takes +{0}% damage from you. On its death, the mark passes to the healthiest remaining enemy.", first = new[] { 12, 20 }, requiresMaxed = new[] { "death_mark" } },
-            new SkillDef { id = "toxic_bloom", name = "Toxic Bloom", classId = "shadowblade", tier = 2, text = @"When a poisoned enemy dies, its Poison stacks spread to all other enemies, capped at {0} stacks each.", first = new[] { 2, 4 }, requiresMaxed = new[] { "poison_blade" } },
-            new SkillDef { id = "sanguine_tonic", name = "Sanguine Tonic", classId = "shadowblade", tier = 2, text = @"{0}% of Bleed and Poison damage you deal heals you.", first = new[] { 15, 25 }, requiresMaxed = new[] { "poison_blade" } },
-            new SkillDef { id = "caltrops", name = "Caltrops", classId = "shadowblade", tier = 2, text = @"When an enemy misses you or you dodge its attack, it takes {0}% attack and is Blinded for its next attack.", first = new[] { 40, 70 }, requiresMaxed = new[] { "smoke_bomb" } },
-            new SkillDef { id = "lacerating_strikes", name = "Lacerating Strikes", classId = "shadowblade", tier = 2, text = @"Each Bleed stack on an enemy reduces its defense by {0}%, up to {1}%.", first = new[] { 2, 3 }, second = new[] { 10, 15 }, requiresMaxed = new[] { "opportunity" } },
-            new SkillDef { id = "toxic_reflex", name = "Toxic Reflex", classId = "shadowblade", tier = 2, text = @"Dodging an attack applies {0} Poison stacks to the attacker for {1} turns.", first = new[] { 1, 2 }, second = new[] { 2, 3 }, requiresMaxed = new[] { "poison_blade" } },
-            new SkillDef { id = "cruel_intent", name = "Cruel Intent", classId = "shadowblade", tier = 2, text = @"Your Bleed and Poison damage deal +{0}% against enemies below 50% HP.", first = new[] { 25, 40 }, requiresMaxed = new[] { "instinct" } },
-            new SkillDef { id = "miasmic_veil", name = "Miasmic Veil", classId = "shadowblade", tier = 2, text = @"When Smoke Bomb blinds enemies, also apply {0} Bleed stacks and {1} Poison stacks to each enemy affected.", first = new[] { 1, 2 }, second = new[] { 1, 2 }, requiresMaxed = new[] { "smoke_bomb" } },
-            new SkillDef { id = "fan_of_knives", name = "Fan of Knives", classId = "shadowblade", tier = 2, text = @"Every {0} landed turn attacks throw knives at all other enemies for {1}% attack, applying 1 Bleed stack and 1 Poison stack to each.", first = new[] { 3, 2 }, second = new[] { 50, 70 }, requiresMaxed = new[] { "opportunity" } },
-            new SkillDef { id = "crimson_tide", name = "Crimson Tide", classId = "shadowblade", tier = 3, text = @"Bleed tick damage also splashes {0}% to all other enemies. When a bleeding enemy dies, its remaining Bleed stacks transfer to the nearest living enemy; when Exsanguinate ruptures a stack, copy 1 Bleed stack to the nearest other enemy.", first = new[] { 35, 50 } },
-            new SkillDef { id = "court_of_shadows", name = "Court of Shadows", classId = "shadowblade", tier = 3, text = @"Every 2 dodges summons a shadow (max {0} shadows). At end of round, each shadow strikes the lowest-HP living enemy for {1}% attack.", first = new[] { 2, 3 }, second = new[] { 35, 50 }, requiresMaxed = new[] { "umbral_echo" } },
-            new SkillDef { id = "death_incarnate", name = "Death Incarnate", classId = "shadowblade", tier = 3, text = @"Executions grant one extra attack this turn and +{0}% crit chance for the fight (max {1} stacks). Against bosses, the bonus triggers every {2} landed attacks instead.", first = new[] { 8, 12 }, second = new[] { 3, 5 }, third = new[] { 4, 3 } },
-            new SkillDef { id = "nightfall", name = "Nightfall", classId = "shadowblade", tier = 3, text = @"If you dodged at least once last round, all enemies are Blinded at round start. Blinded enemies that miss you take {0}% attack.", first = new[] { 100, 150 }, requiresMaxed = new[] { "caltrops" } },
-            new SkillDef { id = "deaths_encore", name = "Death's Encore", classId = "shadowblade", tier = 3, text = @"Critical kills grant one extra attack this turn and reset Backstab for your next attack. Critical hits on bosses below 15% HP deal +{0}% bonus damage instead of executing.", first = new[] { 200, 300 }, requiresMaxed = new[] { "twin_fang" } },
-            new SkillDef { id = "plaguefather", name = "Plaguefather", classId = "shadowblade", tier = 3, text = @"Once per round, enemies suffering both Bleed and Poison take an extra tick of each at {0}% power. When a poisoned enemy dies, spread {1} Poison stacks and {2} Bleed stacks to all other enemies.", first = new[] { 50, 75 }, second = new[] { 2, 3 }, third = new[] { 1, 2 } },
-            new SkillDef { id = "shatterpoint", name = "Shatterpoint", classId = "shadowblade", tier = 3, text = @"Counterattacks and Backstabs reduce the target's defense by {0}% for the fight, up to {1}%. Counterattacks can now crit.", first = new[] { 4, 6 }, second = new[] { 30, 45 } },
-            new SkillDef { id = "shadow_twin", name = "Shadow Twin", classId = "shadowblade", tier = 3, text = @"Every {0} landed turn attacks, your shadow strikes the same target for {1}% attack. If the target is Bleeding, the strike spreads up to {2} Bleed stacks to each other enemy.", first = new[] { 3, 2 }, second = new[] { 110, 160 }, third = new[] { 1, 2 }, requiresMaxed = new[] { "fan_of_knives" } },
-            new SkillDef { id = "assassins_contract", name = "Assassin's Contract", classId = "shadowblade", tier = 3, text = @"At battle start, mark the highest-max-HP enemy as your Contract. Killing it resets Vanish's once-per-battle use (and Perfect Dodge if owned) and grants an extra attack; at R2 it also grants +20% crit chance for 3 turns. Against a boss, the Contract completes when the boss first falls below {0}% HP instead.", first = new[] { 30, 40 }, requiresMaxed = new[] { "vanishing_act" } },
-            new SkillDef { id = "perfect_form", name = "Perfect Form", classId = "shadowblade", tier = 3, text = @"Momentum stacks no longer expire and the cap becomes {0}. At max stacks, attacks against enemies below 50% HP deal +{1}% damage, and critical hits refresh your Bleed and Poison on the target by {2} turns.", first = new[] { 6, 8 }, second = new[] { 20, 30 }, third = new[] { 1, 2 }, requiresMaxed = new[] { "momentum" } },
-            new SkillDef { id = "conflagration", name = "Conflagration", classId = "spellweaver", tier = 2, text = @"Burning enemies take +{0}% damage from you. When a Burning enemy dies, it explodes for {1}% of its max HP to all other enemies and ignites them for 1 turn.", first = new[] { 10, 18 }, second = new[] { 12, 20 }, requiresMaxed = new[] { "fireball" }, excludes = new[] { "icicle" } },
-            new SkillDef { id = "icicle", name = "Icicle", classId = "spellweaver", tier = 2, text = @"Every {0} landed attacks hurl an icicle at the target for {1}% attack and Chills it for 2 turns.", first = new[] { 3, 2 }, second = new[] { 70, 100 }, requiresMaxed = new[] { "frost_nova" }, excludes = new[] { "conflagration" } },
-            new SkillDef { id = "flashpoint", name = "Flashpoint", classId = "spellweaver", tier = 2, text = @"When Fireball hits a Burning enemy, consume its remaining Burn and deal all remaining Burn damage instantly plus {0}% attack as Fire damage. If this kills, spread Burn to {1} other enemies for 2 turns.", first = new[] { 40, 70 }, second = new[] { 1, 2 }, requiresMaxed = new[] { "fireball" }, excludes = new[] { "hypothermia" } },
-            new SkillDef { id = "hypothermia", name = "Hypothermia", classId = "spellweaver", tier = 2, text = @"Enemies that were Frozen, Stunned, or Pushed deal {0}% less damage for 2 turns after that control ends.", first = new[] { 25, 35 }, requiresMaxed = new[] { "frost_nova" }, excludes = new[] { "flashpoint" } },
-            new SkillDef { id = "arcane_ritual", name = "Arcane Ritual", classId = "spellweaver", tier = 2, text = @"At round start every {0} rounds, cast your learned Fireball and Chain Lightning at {1}% power, regardless of trigger rolls.", first = new[] { 3, 2 }, second = new[] { 50, 75 }, requiresMaxed = new[] { "buildup" }, excludes = new[] { "simulacrum" } },
-            new SkillDef { id = "simulacrum", name = "Simulacrum", classId = "spellweaver", tier = 2, text = @"The first successful Fireball, Chain Lightning, or Frost Nova trigger each round repeats at {0}% power.", first = new[] { 50, 75 }, requiresMaxed = new[] { "buildup" }, excludes = new[] { "arcane_ritual" } },
-            new SkillDef { id = "mana_burn", name = "Mana Burn", classId = "spellweaver", tier = 2, text = @"Overcharged attacks apply Mana Burn for {0} turns: the target takes +{1}% spell damage and deals {2}% less damage.", first = new[] { 2, 3 }, second = new[] { 10, 15 }, third = new[] { 10, 15 }, requiresMaxed = new[] { "overcharge" }, excludes = new[] { "focused_casting" } },
-            new SkillDef { id = "focused_casting", name = "Focused Casting", classId = "spellweaver", tier = 2, text = @"If you took no health damage from enemies last round, your attacks and spells deal +{0}% this round.", first = new[] { 20, 30 }, requiresMaxed = new[] { "mana_siphon" }, excludes = new[] { "mana_burn" } },
-            new SkillDef { id = "event_horizon", name = "Event Horizon", classId = "spellweaver", tier = 2, text = @"Frozen, Stunned, or Pushed enemies take +{0}% damage from you. When that control ends, deal {1}% attack to the enemy and gain {2} Arcane stacks.", first = new[] { 15, 25 }, second = new[] { 60, 100 }, third = new[] { 1, 2 }, requiresMaxed = new[] { "telekinesis" }, excludes = new[] { "spellbreak" } },
-            new SkillDef { id = "spellbreak", name = "Spellbreak", classId = "spellweaver", tier = 2, text = @"Every {0} landed attacks Silence the target for 1 turn; Silenced enemies take +{1}% spell damage.", first = new[] { 4, 3 }, second = new[] { 10, 15 }, requiresMaxed = new[] { "telekinesis" }, excludes = new[] { "event_horizon" } },
-            new SkillDef { id = "spell_echo", name = "Spell Echo", classId = "spellweaver", tier = 2, text = @"Each successful skill trigger roll grants 1 Arcane stack and +{0}% damage this round (max 3 triggers: +{1}%).", first = new[] { 6, 9 }, second = new[] { 18, 27 }, requiresMaxed = new[] { "buildup" } },
-            new SkillDef { id = "stormwell", name = "Stormwell", classId = "spellweaver", tier = 2, text = @"Chain Lightning grants a shield equal to {0}% max HP per enemy struck and 1 Arcane stack per enemy struck, once per trigger.", first = new[] { 2, 3 }, requiresMaxed = new[] { "chain_lightning" } },
-            new SkillDef { id = "reactive_ward", name = "Reactive Ward", classId = "spellweaver", tier = 2, text = @"When your shield absorbs damage from a hit, gain 1 Arcane stack and deal {0}% attack to the attacker.", first = new[] { 25, 40 }, requiresMaxed = new[] { "arcane_shield" } },
-            new SkillDef { id = "explosive_rune", name = "Explosive Rune", classId = "spellweaver", tier = 2, text = @"Fireball brands its target with Explosive Rune for 2 turns. When the brand expires or the target dies, it detonates for {0}% attack to all other enemies and burns them for {1} turns.", first = new[] { 70, 100 }, second = new[] { 1, 2 }, requiresMaxed = new[] { "fireball" } },
-            new SkillDef { id = "prismatic_infusion", name = "Prismatic Infusion", classId = "spellweaver", tier = 2, text = @"Every {0} landed attacks apply a random Elemental Mark to the target for {1} turns: Fire (Burning), Frost (Chilled), or Lightning (Shocked).", first = new[] { 3, 2 }, second = new[] { 2, 3 }, requiresMaxed = new[] { "elemental_surge" } },
-            new SkillDef { id = "elemental_attunement", name = "Elemental Attunement", classId = "spellweaver", tier = 2, text = @"The first spell you cast each round deals +{0}% damage and applies its matching Elemental Mark for 2 turns (Fireball → Burning, Chain Lightning → Shocked, Frost Nova/Icicle → Chilled).", first = new[] { 30, 50 }, requiresMaxed = new[] { "buildup" } },
-            new SkillDef { id = "glacial_aegis", name = "Glacial Aegis", classId = "spellweaver", tier = 2, text = @"When your shield absorbs damage from a hit, Chill the attacker for 2 turns; at R2 the Chill lasts 3 turns. Chilled enemies deal {0}% less damage and take +{1}% from Frost effects.", first = new[] { 20, 30 }, second = new[] { 10, 15 }, requiresMaxed = new[] { "arcane_shield" } },
-            new SkillDef { id = "blood_of_the_arcane", name = "Blood of the Arcane", classId = "spellweaver", tier = 2, text = @"The first spell you cast each round costs {0}% max HP (cannot drop below 1 HP) and grants {1} Arcane stacks.", first = new[] { 3, 2 }, second = new[] { 2, 3 }, requiresMaxed = new[] { "buildup" } },
-            new SkillDef { id = "aetherflow", name = "Aetherflow", classId = "spellweaver", tier = 2, text = @"Healing you receive grants {0} Arcane stacks (once per round), and overheal becomes a shield equal to {1}% of the excess, capped at {2}% max HP per round.", first = new[] { 1, 2 }, second = new[] { 40, 60 }, third = new[] { 5, 8 }, requiresMaxed = new[] { "mana_siphon" } },
-            new SkillDef { id = "time_slip", name = "Time Slip", classId = "spellweaver", tier = 2, text = @"Every {0} rounds, at round start gain one extra attack this round and {1} Arcane stacks.", first = new[] { 3, 2 }, second = new[] { 1, 2 }, requiresMaxed = new[] { "overcharge" } },
-            new SkillDef { id = "arcane_singularity", name = "Arcane Singularity", classId = "spellweaver", tier = 3, text = @"Every {0} rounds, when you reach max Arcane stacks, your next landed attack discharges all stacks: the discharge creates a pool of {1}% attack per stack, split evenly across all living enemies, then you regain half the stacks (rounded down).", first = new[] { 3, 2 }, second = new[] { 20, 30 } },
-            new SkillDef { id = "cinderstorm", name = "Cinderstorm", classId = "spellweaver", tier = 3, text = @"Fireball also hits all other enemies for {0}% of its damage and ignites them for {1} turns; all Burn damage you deal is increased by +{2}%.", first = new[] { 40, 60 }, second = new[] { 1, 2 }, third = new[] { 25, 40 }, requiresMaxed = new[] { "conflagration" } },
-            new SkillDef { id = "absolute_zero", name = "Absolute Zero", classId = "spellweaver", tier = 3, text = @"Control effects (Freeze, Stun, Push) last +1 turn (boss immunity still applies). Controlling at least one enemy grants a {0}% max HP shield once per round. Controlled enemies that die shatter for {1}% attack to all other enemies.", first = new[] { 3, 5 }, second = new[] { 40, 60 } },
-            new SkillDef { id = "frostbound_heart", name = "Frostbound Heart", classId = "spellweaver", tier = 3, text = @"At round start, if no enemy is Frozen, Freeze the fastest enemy for 1 turn (bosses at most once every {0} rounds). Frozen enemies take +{1}% damage from you and shatter for {2}% of max HP on death to all other enemies.", first = new[] { 3, 2 }, second = new[] { 25, 40 }, third = new[] { 30, 50 } },
-            new SkillDef { id = "meteor_fall", name = "Meteor Fall", classId = "spellweaver", tier = 3, text = @"Every {0} rounds, a meteor hits all enemies for {1}% attack and burns them for 2 turns. If Fireball is owned, instead trigger Fireball on all enemies at {2}% power.", first = new[] { 4, 3 }, second = new[] { 80, 120 }, third = new[] { 50, 75 }, requiresMaxed = new[] { "flashpoint" } },
-            new SkillDef { id = "mana_font", name = "Mana Font", classId = "spellweaver", tier = 3, text = @"Arcane stack cap +{0}; gain 2 Arcane stacks at round start; when stacks are spent, keep {1} stacks.", first = new[] { 5, 8 }, second = new[] { 2, 3 } },
-            new SkillDef { id = "living_spellbook", name = "Living Spellbook", classId = "spellweaver", tier = 3, text = @"Summon an arcane familiar at battle start. It casts a learned Fireball or Chain Lightning every {0} rounds at {1}% power.", first = new[] { 3, 2 }, second = new[] { 50, 75 } },
-            new SkillDef { id = "elemental_harmony", name = "Elemental Harmony", classId = "spellweaver", tier = 3, text = @"While at least one living enemy is Burning, one is Chilled or Frozen, and one is Shocked, your spells repeat at {0}% power and each spell cast grants 1 Harmony stack (max {1}) for the fight: +{2}% spell damage per stack.", first = new[] { 40, 60 }, second = new[] { 3, 4 }, third = new[] { 5, 8 }, requiresMaxed = new[] { "prismatic_infusion" } },
-            new SkillDef { id = "phoenix_rebirth", name = "Phoenix Rebirth", classId = "spellweaver", tier = 3, text = @"Once per battle, when lethal damage would kill you, survive at {0}% max HP, clear Bleed/Poison/Burn on yourself, gain {1} Arcane stacks, and trigger Fireball on all enemies at {2}% power if Fireball is owned (otherwise deal {3}% attack Fire damage to all enemies).", first = new[] { 20, 30 }, second = new[] { 5, 8 }, third = new[] { 50, 75 }, fourth = new[] { 80, 120 } },
-            new SkillDef { id = "time_stop", name = "Time Stop", classId = "spellweaver", tier = 3, text = @"The first time you start a round below {0}% max HP, all living enemies skip their next action and your next {1} landed attacks deal +{2}% damage. Once per battle.", first = new[] { 35, 45 }, second = new[] { 2, 3 }, third = new[] { 25, 40 } },
-            new SkillDef { id = "mimicry", name = "Mimicry", classId = "spellweaver", tier = 3, text = @"At battle start, copy one trait from the strongest enemy. Boss: +{0}% damage vs bosses and gain {1} Arcane stacks; Multi-hit: first spell repeats at {2}% power; Regeneration: heal {3}% max HP at round start; Pierce: spells ignore {4}% defense; Default: +{5}% crit chance.", first = new[] { 8, 12 }, second = new[] { 1, 2 }, third = new[] { 35, 50 }, fourth = new[] { 1, 2 }, fifth = new[] { 15, 25 }, sixth = new[] { 10, 15 }, requiresMaxed = new[] { "simulacrum" } },
-            new SkillDef { id = "martyrs_vow", name = "Martyr's Vow", classId = "paladin", tier = 2, text = @"Barrier absorption stores {0}% of absorbed damage as Zeal (cap {1}% max HP). Consecration consumes all Zeal and adds 100% of the stored amount to its total damage (split normally). If your barrier breaks, stored Zeal is released as damage to all enemies equal to the stored amount, then Zeal resets.", first = new[] { 35, 50 }, second = new[] { 10, 16 }, requiresMaxed = new[] { "sacred_shield" }, excludes = new[] { "unburdened_faith" } },
-            new SkillDef { id = "unburdened_faith", name = "Unburdened Faith", classId = "paladin", tier = 2, text = @"You cannot gain a barrier. Any attempted barrier gain instead heals you for {0}% of that amount (overheal is lost) and does not count as a barrier gain for Aegis Pulse or Radiance. While you have no barrier, take {1}% less damage; if Retribution is owned, it triggers on every enemy hit even when no barrier absorbs damage.", first = new[] { 50, 75 }, second = new[] { 6, 10 }, requiresMaxed = new[] { "aegis_of_faith" }, excludes = new[] { "martyrs_vow" } },
-            new SkillDef { id = "sword_of_faith", name = "Sword of Faith", classId = "paladin", tier = 2, text = @"Your attacks add bonus damage equal to {0}% of your defense.", first = new[] { 30, 50 }, requiresMaxed = new[] { "crusaders_smite" }, excludes = new[] { "sanctified_strikes" } },
-            new SkillDef { id = "sanctified_strikes", name = "Sanctified Strikes", classId = "paladin", tier = 2, text = @"Every {0} landed turn attacks while your barrier is active casts a focused Consecration on the target at {1}% of normal Consecration damage.", first = new[] { 3, 2 }, second = new[] { 45, 65 }, requiresMaxed = new[] { "consecration" }, excludes = new[] { "sword_of_faith" } },
-            new SkillDef { id = "verdict_of_the_just", name = "Verdict of the Just", classId = "paladin", tier = 2, text = @"When Judgment's stun is blocked by boss immunity, instead deal +{0}% attack bonus damage and grant a barrier equal to {1}% max HP. Stunned enemies take +{2}% damage from you.", first = new[] { 50, 80 }, second = new[] { 4, 6 }, third = new[] { 15, 25 }, requiresMaxed = new[] { "judgment" }, excludes = new[] { "righteous_fury" } },
-            new SkillDef { id = "righteous_fury", name = "Righteous Fury", classId = "paladin", tier = 2, text = @"Each critical hit counts as {0} extra landed attacks toward your next Judgment and grants a barrier equal to {1}% max HP.", first = new[] { 1, 2 }, second = new[] { 2, 3 }, requiresMaxed = new[] { "judgment" }, excludes = new[] { "verdict_of_the_just" } },
-            new SkillDef { id = "sanctified_flame", name = "Sanctified Flame", classId = "paladin", tier = 2, text = @"Battle healing deals {0}% of actual HP restored as damage split across all enemies. Once per round, overheal becomes a barrier equal to {1}% of the excess.", first = new[] { 60, 90 }, second = new[] { 25, 40 }, requiresMaxed = new[] { "radiant_ward" }, excludes = new[] { "dawnfire_brand" } },
-            new SkillDef { id = "dawnfire_brand", name = "Dawnfire Brand", classId = "paladin", tier = 2, text = @"The first landed attack each round while your barrier is active applies Dawnburn to the target for 2 turns ({0}% max HP per turn). Enemies burning from Dawnburn take +{1}% damage from Smite and Consecration.", first = new[] { 3, 5 }, second = new[] { 10, 15 }, requiresMaxed = new[] { "consecration" }, excludes = new[] { "sanctified_flame" } },
-            new SkillDef { id = "charged_faith", name = "Charged Faith", classId = "paladin", tier = 2, text = @"Gaining a barrier or being healed grants 1 Charge (max {0}; once per barrier gain/heal event). At max Charges, your next Consecration triggers twice; the second cast deals {1}% power, then Charges reset.", first = new[] { 3, 2 }, second = new[] { 75, 100 }, requiresMaxed = new[] { "consecration" }, excludes = new[] { "battle_trance" } },
-            new SkillDef { id = "battle_trance", name = "Battle Trance", classId = "paladin", tier = 2, text = @"Each landed turn attack grants 1 Trance stack (max {0}): +{1}% attack per stack for the fight; at max stacks also gain +{2}% crit chance.", first = new[] { 4, 6 }, second = new[] { 4, 6 }, third = new[] { 10, 15 }, requiresMaxed = new[] { "devout_strike" }, excludes = new[] { "charged_faith" } },
-            new SkillDef { id = "chains_of_light", name = "Chains of Light", classId = "paladin", tier = 2, text = @"When Judgment triggers, its stun also chains to one other enemy for 1 turn if stoppable. Stunned enemies take +{0}% damage from Consecration.", first = new[] { 10, 15 }, requiresMaxed = new[] { "judgment" } },
-            new SkillDef { id = "penitents_fury", name = "Penitent's Fury", classId = "paladin", tier = 2, text = @"Taking health damage grants 1 Penance stack (max {0}): +{1}% attack and +{2}% damage reduction per stack for the fight.", first = new[] { 5, 7 }, second = new[] { 4, 6 }, third = new[] { 2, 3 }, requiresMaxed = new[] { "retribution" } },
-            new SkillDef { id = "standard_of_dawn", name = "Standard of Dawn", classId = "paladin", tier = 2, text = @"At battle start, plant a banner for {0} rounds: Consecration, Retribution, and Smite deal +{1}% damage. When the banner expires, heal {2}% max HP.", first = new[] { 4, 5 }, second = new[] { 20, 30 }, third = new[] { 5, 8 }, requiresMaxed = new[] { "consecration" } },
-            new SkillDef { id = "wrathful_reckoning", name = "Wrathful Reckoning", classId = "paladin", tier = 2, text = @"When your barrier breaks, your next {0} attacks deal +{1}% damage and cannot miss.", first = new[] { 2, 3 }, second = new[] { 30, 50 }, requiresMaxed = new[] { "radiant_ward" } },
-            new SkillDef { id = "vengeful_mark", name = "Vengeful Mark", classId = "paladin", tier = 2, text = @"An enemy that hits you becomes Vengeful for 2 turns. Your next attack against a Vengeful enemy cannot miss and deals +{0}% damage, consuming the mark.", first = new[] { 30, 50 }, requiresMaxed = new[] { "retribution" } },
-            new SkillDef { id = "aegis_pulse", name = "Aegis Pulse", classId = "paladin", tier = 2, text = @"Gaining a barrier deals {0}% attack + {1}% defense to all enemies, once per round.", first = new[] { 25, 40 }, second = new[] { 25, 40 }, requiresMaxed = new[] { "sacred_shield" } },
-            new SkillDef { id = "stalwart_heart", name = "Stalwart Heart", classId = "paladin", tier = 2, text = @"Once per battle when you fall below 40% HP, take {0}% less damage for 2 rounds and heal {1}% max HP at the start of each of those 2 rounds.", first = new[] { 20, 30 }, second = new[] { 5, 8 }, requiresMaxed = new[] { "lay_on_hands" } },
-            new SkillDef { id = "holy_charge", name = "Holy Charge", classId = "paladin", tier = 2, text = @"Your first attack each battle deals +{0}% damage, cannot miss, and grants a barrier equal to {1}% max HP. If it kills, gain an extra attack.", first = new[] { 50, 80 }, second = new[] { 5, 8 }, requiresMaxed = new[] { "crusaders_smite" } },
-            new SkillDef { id = "shield_bash", name = "Shield Bash", classId = "paladin", tier = 2, text = @"Every {0} barrier absorptions stun the attacker for 1 turn and deal {1}% attack + {2}% defense damage to it.", first = new[] { 3, 2 }, second = new[] { 40, 60 }, third = new[] { 80, 120 }, requiresMaxed = new[] { "aegis_of_faith" } },
-            new SkillDef { id = "relic_of_the_dawn", name = "Relic of the Dawn", classId = "paladin", tier = 2, text = @"At battle start, gain one random Dawn Blessing: Blade +{0}% attack; Wall +{1}% defense; Mending +{2}% healing received; Ward +{3}% barrier strength.", first = new[] { 15, 25 }, second = new[] { 15, 25 }, third = new[] { 20, 30 }, fourth = new[] { 15, 25 }, requiresMaxed = new[] { "sacred_shield" } },
-            new SkillDef { id = "unbroken_oath", name = "Unbroken Oath", classId = "paladin", tier = 3, text = @"Once per battle, lethal damage instead leaves you at 1 HP. Your barrier bursts, dealing stored Zeal + {0}% defense damage to all enemies, and you heal {1}% max HP.", first = new[] { 80, 120 }, second = new[] { 10, 15 }, requiresMaxed = new[] { "martyrs_vow" } },
-            new SkillDef { id = "radiant_paragon", name = "Radiant Paragon", classId = "paladin", tier = 3, text = @"Healing, barrier absorption, and stunning each grant 1 Radiance (max {0}; barrier absorption max once per enemy turn). At max Radiance, your next landed attack is a guaranteed Judgment critical hit and heals {1}% max HP, then Radiance resets.", first = new[] { 6, 5 }, second = new[] { 6, 8 } },
-            new SkillDef { id = "eternal_sanctum", name = "Eternal Sanctum", classId = "paladin", tier = 3, text = @"Consecration also triggers at round start without an active barrier at {0}% power (if barrier is active, only the normal full Consecration triggers). Each heal grants 1 Sanctum stack (max 3): your next Consecration deals +{1}% damage per stack, then stacks reset.", first = new[] { 50, 75 }, second = new[] { 10, 15 } },
-            new SkillDef { id = "crusaders_ascension", name = "Crusader's Ascension", classId = "paladin", tier = 3, text = @"Smite and Judgment each grant 1 Crusade stack (max {0}): +{1}% attack and +{2}% defense per stack for the fight. At max stacks, every 3rd landed attack triggers both Smite and Judgment together.", first = new[] { 6, 4 }, second = new[] { 4, 6 }, third = new[] { 2, 3 } },
-            new SkillDef { id = "host_of_light", name = "Host of Light", classId = "paladin", tier = 3, text = @"Every 3rd round, a Spirit Paladin fights for 2 rounds. It attacks for {0}% attack + defense and casts Consecration at 50% power.", first = new[] { 50, 75 }, requiresMaxed = new[] { "relic_of_the_dawn" } },
-            new SkillDef { id = "everlasting_sanctuary", name = "Everlasting Sanctuary", classId = "paladin", tier = 3, text = @"At round start, if your barrier is below {0}% max HP, restore it to that amount.", first = new[] { 4, 6 } },
-            new SkillDef { id = "guilty_verdict", name = "Guilty Verdict", classId = "paladin", tier = 3, text = @"Enemies stunned or hit by Judgment become Guilty for {0} turns: they take +{1}% damage from you and cannot regenerate. On death, Guilt spreads to the nearest living enemy with refreshed duration.", first = new[] { 2, 3 }, second = new[] { 20, 30 }, requiresMaxed = new[] { "chains_of_light" } },
-            new SkillDef { id = "final_judgment", name = "Final Judgment", classId = "paladin", tier = 3, text = @"Judgment counts each landed attack twice toward its trigger, doubling its trigger rate. Judgment bonus damage ignores {0}% of target defense and gains +{1}% bonus damage.", first = new[] { 50, 75 }, second = new[] { 25, 40 }, requiresMaxed = new[] { "chains_of_light" } },
-            new SkillDef { id = "sunforged_avatar", name = "Sunforged Avatar", classId = "paladin", tier = 3, text = @"While your barrier is active, attacks and Consecration gain bonus damage equal to {0}% defense. Once per round when your barrier breaks, deal {1}% defense damage to all enemies and gain a barrier equal to {2}% max HP.", first = new[] { 35, 50 }, second = new[] { 80, 120 }, third = new[] { 8, 12 } },
-            new SkillDef { id = "choir_of_dawn", name = "Choir of Dawn", classId = "paladin", tier = 3, text = @"Every heal triggers a free Consecration at {0}% power even without a barrier (once per round), and healing you receive is increased by +{1}%.", first = new[] { 40, 60 }, second = new[] { 15, 25 }, requiresMaxed = new[] { "sanctified_flame" } },
-            new SkillDef { id = "avatar_of_retribution", name = "Avatar of Retribution", classId = "paladin", tier = 3, text = @"Retribution triggers once on every enemy hit, whether or not your barrier absorbed damage, and gains bonus damage equal to {0}% defense; each Retribution splashes {1}% of its damage to all other enemies.", first = new[] { 100, 150 }, second = new[] { 40, 60 } }
+                // Blade Charmer T2
+                new SkillDef { id = DaggerStorm, name = "Dagger Storm", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { DaggerFan }, excludes = new[] { GreataxeTyrant }, first = new[] { 15, 25 }, second = new[] { 1, 2 }, text = "Each Dagger Hail dagger hitting the same target as the previous dagger deals +{0}% damage. Dagger Hail crits conjure 1 blade (max {1}/turn)." },
+                new SkillDef { id = GreataxeTyrant, name = "Greataxe Tyrant", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { ConjureGreataxe }, excludes = new[] { DaggerStorm }, first = new[] { 8, 12 }, second = new[] { 32, 48 }, third = new[] { 50, 80 }, text = "Greataxe deals +{0}% damage per orbiting blade (max +{1}%). Greataxe crits shatter 1 blade for {2}% attack AoE." },
+                new SkillDef { id = OrbitEngine, name = "Orbit Engine", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { WhirlingBlades }, excludes = new[] { BladeNova }, first = new[] { 40, 60 }, second = new[] { 15, 25 }, text = "Orbiting blades strike twice at end of round (2nd hit {0}%). {1}% chance to conjure 1 blade (1/round)." },
+                new SkillDef { id = BladeNova, name = "Blade Nova", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { BladeCommand }, excludes = new[] { OrbitEngine }, first = new[] { 35, 55 }, second = new[] { 20, 35 }, text = "Shattering/consuming a blade deals {0}% attack AoE. Blade Command launches deal +{1}% damage." },
+                new SkillDef { id = WardingCadence, name = "Warding Cadence", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { BladeWard }, excludes = new[] { KnifeFanatic }, first = new[] { 55, 70 }, second = new[] { 70, 80 }, third = new[] { 4, 6 }, fourth = new[] { 6, 10 }, fifth = new[] { 2, 3 }, text = "Blade Ward chance {0}%, reduction {1}%. Shatter grants {2}% max HP shield and +{3}% DR (max {4} stacks)." },
+                new SkillDef { id = KnifeFanatic, name = "Knife Fanatic", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { HailOfKnives }, excludes = new[] { WardingCadence }, first = new[] { 3, 2 }, second = new[] { 20, 35 }, text = "Every {0} attacks triggers Hail of Knives; knives deal +{1}% damage, 3+ hits conjure 2 blades." },
+                new SkillDef { id = TitansBargain, name = "Titan's Bargain", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { TitansSwing }, excludes = new[] { ArcaneTempo }, first = new[] { 2, 3 }, second = new[] { 25, 40 }, text = "Titan's Swing consumes up to {0} blades for +{1}% damage each; kills conjure blades+1." },
+                new SkillDef { id = ArcaneTempo, name = "Arcane Tempo", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { ArcaneEdge }, excludes = new[] { TitansBargain }, first = new[] { 3, 5 }, second = new[] { 5, 8 }, text = "Weapon crits reduce Blade Command count by 1 and grant +{0}% attack (max {1} stacks); 1st crit conjures +1 blade." },
+                new SkillDef { id = MirrorSentinel, name = "Mirror Sentinel", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { MirrorWard }, excludes = new[] { GrandConductor }, first = new[] { 20, 30 }, second = new[] { 40, 60 }, text = "Triggers at 0 blades (conjure 2). After trigger: {0}% DR for 2 turns, next attack guaranteed crit +{1}%." },
+                new SkillDef { id = GrandConductor, name = "Grand Conductor", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { GrandArmory }, excludes = new[] { MirrorSentinel }, first = new[] { 25, 40 }, second = new[] { 35, 50 }, text = "Overflow launches +{0}% damage and fire knives at others ({1}%). Double overflow launches twice." },
+                new SkillDef { id = CadenceMastery, name = "Cadence Mastery", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { ConjureGreataxe }, first = new[] { 2, 3 }, second = new[] { 15, 25 }, third = new[] { 30, 45 }, text = "Dagger Hail grants 1 Tempo (max {0}); Greataxe consumes for +{1}%/stack and {2}% AoE at 2+." },
+                new SkillDef { id = RunicEdge, name = "Runic Edge", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { ArcaneEdge }, first = new[] { 8, 12 }, text = "Weapon hits apply Rune (2 turns): +{0}% conjured blade damage." },
+                new SkillDef { id = SpinningEdge, name = "Spinning Edge", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { WhirlingBlades }, first = new[] { 2, 3 }, second = new[] { 15, 25 }, text = "Orbit strikes reduce target defense by {0}% for the fight (max {1}%)." },
+                new SkillDef { id = BladeReservoir, name = "Blade Reservoir", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { GrandArmory }, first = new[] { 1, 2 }, text = "Max orbiting blades +{0}; battle start conjures +{0} blade(s)." },
+                new SkillDef { id = BladeBulwark, name = "Blade Bulwark", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { BladeWard }, first = new[] { 5, 8 }, text = "Round start with 4+ blades grants {0}% max HP shield." },
+                new SkillDef { id = Encore, name = "Encore", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { ConjureGreataxe }, first = new[] { 4, 3 }, second = new[] { 50, 70 }, text = "Every {0} attacks, repeat previous weapon form at {1}% power." },
+                new SkillDef { id = Ricochet, name = "Ricochet", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { DaggerFan }, first = new[] { 50, 75 }, text = "Dagger Hail daggers ricochet to a second enemy for {0}% damage." },
+                new SkillDef { id = MomentumSwing, name = "Momentum Swing", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { ConjureGreataxe }, first = new[] { 3, 5 }, second = new[] { 5, 7 }, text = "Greataxe kills grant Momentum (max {0}): +{1}% attack and refund 1 blade." },
+                new SkillDef { id = ShatterRhythm, name = "Shatter Rhythm", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { BladeCommand }, first = new[] { 25, 40 }, text = "Blade Command blades have a {0}% chance to return to orbit instead of shattering." },
+                new SkillDef { id = RuneOfTheKnife, name = "Rune of the Knife", classId = "blade_charmer", tier = 2, requiresMaxed = new[] { HailOfKnives }, first = new[] { 10, 16 }, text = "Hail of Knives marks targets (2 turns): +{0}% Dagger Hail and Blade Command damage." },
+
+                // Blade Charmer T3
+                new SkillDef { id = TempestOfDaggers, name = "Tempest of Daggers", classId = "blade_charmer", tier = 3, requiresMaxed = new[] { DaggerStorm }, first = new[] { 25, 35 }, second = new[] { 3, 4 }, text = "Dagger Storm bonus {0}%; kills conjure 2 blades + 2 daggers; crits up to {1}/turn." },
+                new SkillDef { id = Worldsplitter, name = "Worldsplitter", classId = "blade_charmer", tier = 3, requiresMaxed = new[] { GreataxeTyrant }, first = new[] { 15, 22 }, second = new[] { 3, 2 }, third = new[] { 50, 70 }, text = "Greataxe Tyrant +{0}%/blade; every {1}th Greataxe ignores all defense and deals {2}% AoE." },
+                new SkillDef { id = BladeConstellation, name = "Blade Constellation", classId = "blade_charmer", tier = 3, requiresMaxed = new[] { OrbitEngine }, first = new[] { 50, 75 }, second = new[] { 30, 45 }, text = "Orbit strikes a 3rd time at {0}%; conjure chance {1}%; crits at 4+ blades." },
+                new SkillDef { id = Supernova, name = "Supernova", classId = "blade_charmer", tier = 3, requiresMaxed = new[] { BladeNova }, first = new[] { 70, 100 }, second = new[] { 4, 6 }, text = "Blade Nova {0}% AoE + {1}% max HP shield/blade; kills conjure 2 blades." },
+                new SkillDef { id = KnifeApocalypse, name = "Knife Apocalypse", classId = "blade_charmer", tier = 3, requiresMaxed = new[] { KnifeFanatic }, first = new[] { 2, 1 }, second = new[] { 30, 45 }, text = "Every {0} attacks; +{1}% damage, ignore defense, <35% HP repeats 50%." },
+                new SkillDef { id = TitansRequiem, name = "Titan's Requiem", classId = "blade_charmer", tier = 3, requiresMaxed = new[] { TitansBargain }, first = new[] { 4, 5 }, second = new[] { 35, 50 }, third = new[] { 80, 120 }, text = "Consume up to {0} blades (+{1}% each); 3+ blades consumed and a kill deal {2}% AoE and refund 2 blades." },
+                new SkillDef { id = UnbreakableMirror, name = "Unbreakable Mirror", classId = "blade_charmer", tier = 3, requiresMaxed = new[] { MirrorSentinel }, first = new[] { 70, 100 }, text = "2 triggers/battle; conjure 3 blades, free Blade Command at {0}% power, 3 turns DR." },
+                new SkillDef { id = GrandArmada, name = "Grand Armada", classId = "blade_charmer", tier = 3, requiresMaxed = new[] { GrandConductor }, first = new[] { 50, 75 }, second = new[] { 5, 8 }, third = new[] { 3, 5 }, text = "Overflow +{0}% damage, reduces Blade Command count, +{2}% attack (max {1} stacks)." },
+                new SkillDef { id = ArmoryAscendant, name = "Armory Ascendant", classId = "blade_charmer", tier = 3, first = new[] { 2, 3 }, second = new[] { 10, 15 }, text = "Battle start +2 blades; conjuring grants +{0}% damage (max {1} stacks)." },
+                new SkillDef { id = ArcaneGrandmaster, name = "Arcane Grandmaster", classId = "blade_charmer", tier = 3, first = new[] { 15, 25 }, second = new[] { 3, 2 }, text = "+{0}% crit damage; every {1}th crit reduces skill counters; +1 blade at start." },
+                new SkillDef { id = FinalEncore, name = "Final Encore", classId = "blade_charmer", tier = 3, first = new[] { 100, 150 }, text = "Once/battle lethal survival: 4 blades + free Dagger Hail & Greataxe at {0}%." },
+
+                // Duelist T2
+                new SkillDef { id = FlowingSteel, name = "Flowing Steel", classId = "duelist", tier = 2, requiresMaxed = new[] { Flurry }, excludes = new[] { FocusedDuelist }, first = new[] { 5, 7 }, second = new[] { 2, 3 }, third = new[] { 1, 2 }, text = "Extra hits/attacks grant Flow (max {0}): +{1}% crit chance, +{2}% crit damage." },
+                new SkillDef { id = FocusedDuelist, name = "Focused Duelist", classId = "duelist", tier = 2, requiresMaxed = new[] { FocusedStrike }, excludes = new[] { FlowingSteel }, first = new[] { 1, 2 }, second = new[] { 4, 6 }, third = new[] { 10, 15 }, text = "Focus grants +{0}% DR; spending Focus grants {1}% max HP shield; 4+/3+ Focus +{2}% damage & no miss." },
+                new SkillDef { id = RiposteCascade, name = "Riposte Cascade", classId = "duelist", tier = 2, requiresMaxed = new[] { Parry }, excludes = new[] { RelentlessAdvance }, first = new[] { 55, 75 }, second = new[] { 10, 15 }, text = "Parry performs a 2nd riposte at {0}%; crits grant +1 Focus and +{1}% crit." },
+                new SkillDef { id = RelentlessAdvance, name = "Relentless Advance", classId = "duelist", tier = 2, requiresMaxed = new[] { Disarm }, excludes = new[] { RiposteCascade }, first = new[] { 15, 25 }, second = new[] { 10, 18 }, text = "Vs staggered/blinded: +{0}% crit, ignore {1}% defense; applying grants +1 Focus." },
+                new SkillDef { id = SunderingBlades, name = "Sundering Blades", classId = "duelist", tier = 2, requiresMaxed = new[] { BladeDance }, excludes = new[] { PerfectRiposte }, first = new[] { 2, 3 }, second = new[] { 18, 28 }, text = "Extra hits/attacks shred {0}% defense (max {1}%; doubled vs staggered)." },
+                new SkillDef { id = PerfectRiposte, name = "Perfect Riposte", classId = "duelist", tier = 2, requiresMaxed = new[] { Parry }, excludes = new[] { SunderingBlades }, first = new[] { 20, 35 }, second = new[] { 5, 8 }, text = "Ripostes vs blinded/staggered are guaranteed crits (+{0}% crit damage); kills guarantee next crit." },
+                new SkillDef { id = CoupDeGrace, name = "Coup de Grace", classId = "duelist", tier = 2, requiresMaxed = new[] { VitalPoint }, excludes = new[] { CorneredBeast }, first = new[] { 40, 50 }, second = new[] { 20, 35 }, third = new[] { 3, 5 }, text = "Crits below {0}% HP deal +{1}% damage and heal {2}% max HP." },
+                new SkillDef { id = CorneredBeast, name = "Cornered Beast", classId = "duelist", tier = 2, requiresMaxed = new[] { LastStand }, excludes = new[] { CoupDeGrace }, first = new[] { 50, 60 }, second = new[] { 10, 16 }, third = new[] { 12, 20 }, fourth = new[] { 5, 8 }, text = "Below {0}% HP: +{1}% parry, +{2}% damage; parries heal ({3}%) & grant 1 Focus." },
+                new SkillDef { id = BladeCyclone, name = "Blade Cyclone", classId = "duelist", tier = 2, requiresMaxed = new[] { BladeDance }, excludes = new[] { PiercingThrust }, first = new[] { 3, 2 }, second = new[] { 45, 65 }, third = new[] { 25, 40 }, text = "Every {0}th extra hit strikes others for {1}% (or {2}% solo)." },
+                new SkillDef { id = PiercingThrust, name = "Piercing Thrust", classId = "duelist", tier = 2, requiresMaxed = new[] { DuelistPrecision }, excludes = new[] { BladeCyclone }, first = new[] { 15, 25 }, second = new[] { 10, 15 }, text = "Ignore {0}% defense; solo targets +{1}% damage and +10% crit def-ignore." },
+                new SkillDef { id = ReflexiveControl, name = "Reflexive Control", classId = "duelist", tier = 2, requiresMaxed = new[] { Parry }, first = new[] { 50, 75 }, text = "Ripostes roll Disarm/Feint at {0}% chance; success grants 1 Focus." },
+                new SkillDef { id = BlindingDance, name = "Blinding Dance", classId = "duelist", tier = 2, requiresMaxed = new[] { Feint }, first = new[] { 15, 25 }, second = new[] { 2, 3 }, text = "Blinded miss grants 1 Focus and +{0}% crit (max {1} stacks)." },
+                new SkillDef { id = RelentlessPursuit, name = "Relentless Pursuit", classId = "duelist", tier = 2, requiresMaxed = new[] { Disarm }, first = new[] { 8, 12 }, second = new[] { 15, 25 }, text = "Staggered take +{0}% damage; stagger expiry grants +{1}% crit." },
+                new SkillDef { id = OpeningGambit, name = "Opening Gambit", classId = "duelist", tier = 2, requiresMaxed = new[] { DuelistPrecision }, first = new[] { 40, 60 }, second = new[] { 3, 2 }, text = "First attack guaranteed crit +{0}%; every {1}th turn bonus crit." },
+                new SkillDef { id = VitalFlow, name = "Vital Flow", classId = "duelist", tier = 2, requiresMaxed = new[] { VitalPoint }, first = new[] { 2, 3 }, text = "First crit each turn heals {0}% max HP." },
+                new SkillDef { id = GatheringSteel, name = "Gathering Steel", classId = "duelist", tier = 2, requiresMaxed = new[] { BladeDance }, first = new[] { 3, 2 }, second = new[] { 10, 15 }, text = "Every {0}th extra hit grants 1 Focus and +{1}% main attack damage." },
+                new SkillDef { id = PerfectClarity, name = "Perfect Clarity", classId = "duelist", tier = 2, requiresMaxed = new[] { FocusedStrike }, first = new[] { 8, 12 }, second = new[] { 2, 3 }, text = "Focus at cap grants next-attack +{0}% crit damage (max {1} stacks)." },
+                new SkillDef { id = DuelistsPoise, name = "Duelist's Poise", classId = "duelist", tier = 2, requiresMaxed = new[] { Parry }, first = new[] { 5, 8 }, text = "High Focus grants +{0}% parry and stagger/blind immunity." },
+                new SkillDef { id = LoneDuel, name = "Lone Duel", classId = "duelist", tier = 2, requiresMaxed = new[] { DuelistPrecision }, first = new[] { 8, 14 }, second = new[] { 10, 16 }, text = "Solo enemy: +{0}% parry and +{1}% crit damage." },
+                new SkillDef { id = StaggeringBlow, name = "Staggering Blow", classId = "duelist", tier = 2, requiresMaxed = new[] { Disarm }, first = new[] { 3, 2 }, second = new[] { 80, 120 }, text = "Every {0}th attack vs staggered triggers a {1}% riposte." },
+
+                // Duelist T3
+                new SkillDef { id = EndlessTempest, name = "Endless Tempest", classId = "duelist", tier = 3, requiresMaxed = new[] { FlowingSteel }, first = new[] { 9, 12 }, second = new[] { 25, 40 }, text = "Flow cap {0}; high Flow grants no miss and +{1}% damage." },
+                new SkillDef { id = PerfectDuelist, name = "Perfect Duelist", classId = "duelist", tier = 3, requiresMaxed = new[] { FocusedDuelist }, first = new[] { 20, 30 }, second = new[] { 50, 75 }, text = "High Focus +{0}% damage, +1 crit Focus/turn, shields +{1}%." },
+                new SkillDef { id = MirrorOfSteel, name = "Mirror of Steel", classId = "duelist", tier = 3, requiresMaxed = new[] { RiposteCascade }, first = new[] { 100, 125 }, second = new[] { 50, 70 }, third = new[] { 6, 10 }, text = "2nd riposte {0}%, crit triggers 3rd at {1}%; parry heals {2}%." },
+                new SkillDef { id = DuelistsVerdict, name = "Duelist's Verdict", classId = "duelist", tier = 3, requiresMaxed = new[] { CoupDeGrace }, first = new[] { 25, 35 }, second = new[] { 80, 120 }, text = "First crit below {0}% HP executes non-boss (+{1}% vs boss)." },
+                new SkillDef { id = LastArgument, name = "Last Argument", classId = "duelist", tier = 3, requiresMaxed = new[] { CorneredBeast }, first = new[] { 50, 60 }, second = new[] { 4, 6 }, third = new[] { 20, 30 }, text = "Low HP parries +2 Focus, crits heal {1}%, lethal spend 4 Focus for {2}% shield." },
+                new SkillDef { id = Heartseeker, name = "Heartseeker", classId = "duelist", tier = 3, requiresMaxed = new[] { PiercingThrust }, first = new[] { 40, 60 }, second = new[] { 15, 25 }, third = new[] { 20, 35 }, text = "Ignore {0}% defense total; solo crits +{2}% crit dmg & -{1}% enemy dmg." },
+                new SkillDef { id = ThousandBladeHurricane, name = "Thousand-Blade Hurricane", classId = "duelist", tier = 3, requiresMaxed = new[] { BladeCyclone }, first = new[] { 65, 90 }, second = new[] { 40, 60 }, text = "Cyclone triggers faster; AoE {0}%, solo {1}%." },
+                new SkillDef { id = GrandmastersPoise, name = "Grandmaster's Poise", classId = "duelist", tier = 3, first = new[] { 10, 15 }, second = new[] { 4, 6 }, third = new[] { 5, 8 }, text = "First attack each turn cannot miss (+{0}% crit); crits grant +{1}% crit dmg (max {2})." },
+                new SkillDef { id = FlawlessGuard, name = "Flawless Guard", classId = "duelist", tier = 3, first = new[] { 5, 8 }, second = new[] { 6, 9 }, third = new[] { 15, 25 }, text = "+{0}% parry; parries grant {1}% shield and +{2}% next attack." },
+                new SkillDef { id = DuelistsCrown, name = "Duelist's Crown", classId = "duelist", tier = 3, first = new[] { 2, 3 }, second = new[] { 50, 80 }, third = new[] { 3, 5 }, fourth = new[] { 5, 8 }, text = "Start with {0} Focus, 1st attack guaranteed crit +{1}%; spending Focus +{2}% crit dmg (max {3})." },
+                new SkillDef { id = PiercingCrescendo, name = "Piercing Crescendo", classId = "duelist", tier = 3, first = new[] { 3, 2 }, second = new[] { 15, 25 }, text = "Every {0}th consecutive hit ignores all defense + 1 Focus; crits +{1}%." },
+
+                // Summoner T2
+                new SkillDef { id = HuntingPack, name = "Hunting Pack", classId = "summoner", tier = 2, requiresMaxed = new[] { RiteOfTheHunt }, excludes = new[] { HarmonicCircle }, first = new[] { 1, 2 }, text = "Wolves +1 round; kills grant {0} extra attack(s) (1/round)." },
+                new SkillDef { id = HarmonicCircle, name = "Harmonic Circle", classId = "summoner", tier = 2, requiresMaxed = new[] { TotemMastery }, excludes = new[] { HuntingPack }, first = new[] { 30, 50 }, text = "Totem actions echo at {0}% power (no chain echoes)." },
+                new SkillDef { id = FuneralRites, name = "Funeral Rites", classId = "summoner", tier = 2, requiresMaxed = new[] { SpiritFeast }, excludes = new[] { EternalVigils }, first = new[] { 1, 2 }, second = new[] { 20, 35 }, text = "Summon duration -{0} (min 1); fades boost next summon +{1}% power + 1 action." },
+                new SkillDef { id = EternalVigils, name = "Eternal Vigil", classId = "summoner", tier = 2, requiresMaxed = new[] { AncestralGuard }, excludes = new[] { FuneralRites }, first = new[] { 5, 8 }, second = new[] { 12, 18 }, text = "2+ summons: -{0}% DR; 3 summons: +{1}% summon power." },
+                new SkillDef { id = Sparkweave, name = "Sparkweave", classId = "summoner", tier = 2, requiresMaxed = new[] { SparkWisp }, excludes = new[] { PrimalVessel }, first = new[] { 6, 10 }, text = "Spark Wisp applies Spark Mark (2 turns): +{0}% summon damage; spreads on death." },
+                new SkillDef { id = PrimalVessel, name = "Primal Vessel", classId = "summoner", tier = 2, requiresMaxed = new[] { AvatarOfTheWild }, excludes = new[] { Sparkweave }, first = new[] { 30, 50 }, second = new[] { 15, 25 }, text = "Others -25% power; Avatar +{0}% dmg, +{1}% shields; non-Avatar fade triggers Avatar." },
+                new SkillDef { id = LivingBulwark, name = "Living Bulwark", classId = "summoner", tier = 2, requiresMaxed = new[] { StoneTotem }, excludes = new[] { BloodrootBloom }, first = new[] { 25, 40 }, text = "Stone Totem shield absorbs deal {0}% to attacker (1/turn/attacker)." },
+                new SkillDef { id = BloodrootBloom, name = "Bloodroot Bloom", classId = "summoner", tier = 2, requiresMaxed = new[] { HealingTotem }, excludes = new[] { LivingBulwark }, first = new[] { 20, 30 }, second = new[] { 50, 75 }, text = "Healing Totem triggers oldest summon + {0}% shield; overheal {1}% shield (1/round)." },
+                new SkillDef { id = AncestralVengeance, name = "Ancestral Vengeance", classId = "summoner", tier = 2, requiresMaxed = new[] { AncestralGuard }, excludes = new[] { GuidingSpirits }, first = new[] { 40, 60 }, second = new[] { 1, 2 }, text = "When hit, oldest summon retaliates at {0}% power (max {1}/round)." },
+                new SkillDef { id = GuidingSpirits, name = "Guiding Spirits", classId = "summoner", tier = 2, requiresMaxed = new[] { SpiritFeast }, excludes = new[] { AncestralVengeance }, first = new[] { 40, 60 }, text = "Enemy death: summons act at {0}% power (1/round) and next summon +1 round." },
+                new SkillDef { id = FirstHowl, name = "First Howl", classId = "summoner", tier = 2, requiresMaxed = new[] { CallSpiritWolf }, first = new[] { 2, 3 }, second = new[] { 1, 2 }, text = "Battle start Spirit Wolf ({0} rounds) + {1} immediate attack(s)." },
+                new SkillDef { id = SmolderingSpark, name = "Smoldering Spark", classId = "summoner", tier = 2, requiresMaxed = new[] { SparkWisp }, first = new[] { 6, 10 }, text = "Enemies hit by Spark Wisp deal {0}% less damage (2 turns)." },
+                new SkillDef { id = ShatterWard, name = "Shatter Ward", classId = "summoner", tier = 2, requiresMaxed = new[] { StoneTotem }, first = new[] { 45, 70 }, text = "Stone Totem shield break deals {0}% attack AoE." },
+                new SkillDef { id = SoothingAura, name = "Soothing Aura", classId = "summoner", tier = 2, requiresMaxed = new[] { HealingTotem }, first = new[] { 6, 10 }, text = "After Healing Totem heals, -{0}% DR until next Summon Phase." },
+                new SkillDef { id = FeralChorus, name = "Feral Chorus", classId = "summoner", tier = 2, requiresMaxed = new[] { FeralBond }, first = new[] { 3, 2 }, second = new[] { 55, 75 }, text = "Every {0}th Summon Phase, wolves repeat at {1}% power." },
+                new SkillDef { id = TotemConduit, name = "Totem Conduit", classId = "summoner", tier = 2, requiresMaxed = new[] { TotemMastery }, first = new[] { 3, 2 }, second = new[] { 50, 70 }, text = "Every {0}th totem action triggers next totem at {1}% power." },
+                new SkillDef { id = BloodRite, name = "Blood Rite", classId = "summoner", tier = 2, requiresMaxed = new[] { RiteOfTheHunt }, first = new[] { 15, 25 }, text = "Rite Wolves heal you for {0}% of damage dealt." },
+                new SkillDef { id = SpiritLegacy, name = "Spirit Legacy", classId = "summoner", tier = 2, requiresMaxed = new[] { SpiritFeast }, first = new[] { 1, 2 }, second = new[] { 8, 14 }, text = "Fade grants next summon +{0} round(s) and +{1}% power." },
+                new SkillDef { id = Worldheart, name = "Worldheart", classId = "summoner", tier = 2, requiresMaxed = new[] { AvatarOfTheWild }, first = new[] { 6, 10 }, second = new[] { 10, 15 }, text = "While Avatar active: -{0}% DR and other summons +{1}% power." },
+                new SkillDef { id = Deathwatch, name = "Deathwatch", classId = "summoner", tier = 2, requiresMaxed = new[] { FeralBond }, first = new[] { 50, 75 }, text = "Enemy death: oldest summon +1 round and acts at {0}% power (1/round)." },
+
+                // Summoner T3
+                new SkillDef { id = ApexPredator, name = "Apex Predator", classId = "summoner", tier = 3, requiresMaxed = new[] { HuntingPack }, first = new[] { 5, 8 }, second = new[] { 4, 6 }, text = "Wolves gain +{0}% dmg/kill (max {1} stacks); +1 attack at max." },
+                new SkillDef { id = GrandChorus, name = "Grand Chorus", classId = "summoner", tier = 3, requiresMaxed = new[] { HarmonicCircle }, first = new[] { 55, 75 }, second = new[] { 50, 75 }, text = "Echoes {0}%; echo kills trigger other totems at {1}% (1/round)." },
+                new SkillDef { id = EternalWake, name = "Eternal Wake", classId = "summoner", tier = 3, requiresMaxed = new[] { FuneralRites }, first = new[] { 8, 12 }, second = new[] { 3, 4 }, text = "Fade grants {0}% max HP shield + 1 stored action (max {1})." },
+                new SkillDef { id = UnbrokenCircle, name = "Unbroken Circle", classId = "summoner", tier = 3, requiresMaxed = new[] { EternalVigils }, first = new[] { 8, 12 }, second = new[] { 50, 75 }, third = new[] { 2, 3 }, text = "3 summons: -{0}% DR, retaliate {1}%; fade heals {2}% max HP." },
+                new SkillDef { id = WorldTitan, name = "World Titan", classId = "summoner", tier = 3, requiresMaxed = new[] { PrimalVessel }, first = new[] { 60, 85 }, second = new[] { 1, 2 }, text = "Avatar +{0}% dmg, +{1} round(s); 1st fade resummons for 3 rounds." },
+                new SkillDef { id = VerdantOvergrowth, name = "Verdant Overgrowth", classId = "summoner", tier = 3, requiresMaxed = new[] { BloodrootBloom }, first = new[] { 75, 100 }, text = "Heal extends summons +1 round (1/round), 2 triggers/round, overheal {0}%." },
+                new SkillDef { id = SpiritSovereign, name = "Spirit Sovereign", classId = "summoner", tier = 3, first = new[] { 60, 85 }, text = "Summons +1 round; round start oldest-duration summon acts at {0}%." },
+                new SkillDef { id = CallOfTheAncients, name = "Call of the Ancients", classId = "summoner", tier = 3, first = new[] { 20, 30 }, second = new[] { 10, 15 }, text = "1/battle lethal: fade oldest summon, heal {0}%, shield {1}%, Rite Wolf." },
+                new SkillDef { id = PrimalConvergence, name = "Primal Convergence", classId = "summoner", tier = 3, first = new[] { 6, 5 }, second = new[] { 1, 2 }, third = new[] { 65, 90 }, text = "Every {0}th Summon action: summons act {1} extra time(s) at {2}%." },
+                new SkillDef { id = ReapingTide, name = "Reaping Tide", classId = "summoner", tier = 3, first = new[] { 35, 45 }, second = new[] { 20, 35 }, third = new[] { 3, 5 }, text = "Below {0}% HP: +{1}% summon dmg; kills heal {2}% max HP & +1 round." }
             };
+        }
+
+        static SkillDef BladeCharmer(string id, string name, string text, int[] first, int[] second = null, int[] third = null)
+        {
+            var skill = Skill(id, name, text, null, first, second, third);
+            skill.classId = "blade_charmer";
+            return skill;
+        }
+
+        static SkillDef BladeCharmerMod(string id, string name, string baseId, string text, int[] first, int[] second = null)
+        {
+            var skill = BladeCharmer(id, name, text, first, second);
+            skill.requires = new[] { baseId };
+            skill.modifies = FindBaseName(baseId);
+            return skill;
+        }
+
+        static SkillDef Duelist(string id, string name, string text, int[] first, int[] second = null, int[] third = null)
+        {
+            var skill = Skill(id, name, text, null, first, second, third);
+            skill.classId = "duelist";
+            return skill;
+        }
+
+        static SkillDef DuelistMod(string id, string name, string baseId, string text, int[] first, int[] second = null)
+        {
+            var skill = Duelist(id, name, text, first, second);
+            skill.requires = new[] { baseId };
+            skill.modifies = FindBaseName(baseId);
+            return skill;
+        }
+
+        static SkillDef Summoner(string id, string name, string text, int[] first, int[] second = null, int[] third = null)
+        {
+            var skill = Skill(id, name, text, null, first, second, third);
+            skill.classId = "summoner";
+            return skill;
+        }
+
+        static SkillDef SummonerMod(string id, string name, string baseId, string text, int[] first, int[] second = null)
+        {
+            var skill = Summoner(id, name, text, first, second);
+            skill.requires = new[] { baseId };
+            skill.modifies = FindBaseName(baseId);
+            return skill;
+        }
+
+        static string FindBaseName(string baseId)
+        {
+            foreach (var def in Tier1)
+                if (def.id == baseId) return def.name;
+            return baseId;
         }
 
         static SkillDef Paladin(string id, string name, string text, int[] first, int[] second = null, int[] third = null)
@@ -455,9 +628,10 @@ namespace RogueBoard
             return skill;
         }
 
-        static SkillDef Spell(string id, string name, string text, int[] first, int[] second = null)
+        static SkillDef Spell(string id, string name, string text, int[] first, int[] second = null,
+            int[] third = null, int[] fourth = null)
         {
-            var skill = Skill(id, name, text, null, first, second);
+            var skill = Skill(id, name, text, null, first, second, third, fourth);
             skill.classId = "spellweaver";
             return skill;
         }
@@ -504,16 +678,15 @@ namespace RogueBoard
         }
 
         static SkillDef Skill(string id, string name, string text, string[] requires, int[] first,
-            int[] second = null, int[] third = null) =>
+            int[] second = null, int[] third = null, int[] fourth = null) =>
             new SkillDef
             {
                 id = id, name = name, classId = "shadowblade", text = text, requires = requires,
-                first = first, second = second, third = third
+                first = first, second = second, third = third, fourth = fourth
             };
 
         public static bool IsModifier(SkillDef skill) => skill != null && skill.modifies != null;
 
-        // Definition-order list of modifiers attached to a base skill.
         public static List<SkillDef> ModifiersFor(string baseId)
         {
             var result = new List<SkillDef>();
@@ -551,7 +724,6 @@ namespace RogueBoard
             return "";
         }
 
-        // Remove stale choices after a skill is learned, then refill using normal offer rules.
         public static void CleanOffers(RunData run, List<string> offers, Random rng)
         {
             if (run == null || offers == null) return;
@@ -640,7 +812,6 @@ namespace RogueBoard
             return 0;
         }
 
-        // One of the skill's current numbers, or 0 if it isn't owned. which: 0, 1 or 2.
         public static int Value(RunData run, string id, int which = 0)
         {
             int level = Level(run, id);
@@ -665,7 +836,6 @@ namespace RogueBoard
             run.skills.Add(new SkillLevel { id = id, level = 1 });
         }
 
-        // Owned skills that still have a level to gain.
         public static List<SkillDef> Upgradable(RunData run)
         {
             var list = new List<SkillDef>();
@@ -679,7 +849,6 @@ namespace RogueBoard
             return list;
         }
 
-        // Skills of this run's class that could be learned for the first time.
         static List<SkillDef> Unlearned(RunData run)
         {
             var list = new List<SkillDef>();
@@ -695,7 +864,6 @@ namespace RogueBoard
         public static List<string> OrderByTier(List<string> ids)
         {
             var result = new List<string>(ids ?? new List<string>());
-            // Stable insertion sort: equal-tier offers retain their original order.
             for (int i = 1; i < result.Count; i++)
             {
                 string value = result[i];
@@ -715,7 +883,6 @@ namespace RogueBoard
             return result;
         }
 
-        // Boss rewards prioritize every eligible new class skill before offering upgrades.
         public static List<string> RollBossOffers(RunData run, Random rng)
         {
             var fresh = Unlearned(run);
@@ -731,8 +898,6 @@ namespace RogueBoard
             return offers;
         }
 
-        // Fills holes left when another reward masters a skill that was already offered
-        // for a level-up. Existing choices stay in place and the pending level is untouched.
         public static void RefillOffers(RunData run, List<string> offers, Random rng)
         {
             if (offers == null || run == null) return;
@@ -748,8 +913,6 @@ namespace RogueBoard
             while (offers.Count < 3 && upgrades.Count > 0) Take(upgrades, offers, rng);
         }
 
-        // A persisted offer is valid only while it belongs to this class and can still
-        // be learned/upgraded. Fresh skills must also retain their prerequisite state.
         public static bool IsOfferEligible(RunData run, string id)
         {
             if (run == null) return false;
@@ -760,8 +923,6 @@ namespace RogueBoard
             return CanLearn(run, skill);
         }
 
-        // Up to three choices for a level up. Half the time one of them is an upgrade;
-        // more only when there aren't enough new skills left.
         public static List<string> RollOffers(RunData run, Random rng)
         {
             var fresh = Unlearned(run);
@@ -774,7 +935,6 @@ namespace RogueBoard
             return offers;
         }
 
-        // Up to three owned skills to pick from as a lap reward.
         public static List<string> RollUpgrades(RunData run, Random rng)
         {
             var pool = Upgradable(run);

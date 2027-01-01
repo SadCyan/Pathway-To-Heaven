@@ -89,7 +89,7 @@ namespace RogueBoard
             if (!market)
             {
             bool soldOut = run.shopBoosts >= Shop.MaxBoosts;
-            var training = UIFactory.Button(panel, Middle, new Vector2(0, -360), new Vector2(860, 140), "", () =>
+            var training = UIFactory.Button(panel, Middle, new Vector2(0, -330), new Vector2(860, 140), "", () =>
             {
                 if (run.shopBoosts < Shop.MaxBoosts && run.gold >= Shop.BoostPrice(run))
                 {
@@ -105,7 +105,24 @@ namespace RogueBoard
             training.interactable = !soldOut && run.gold >= Shop.BoostPrice(run);
             if (!soldOut && run.gold < Shop.BoostPrice(run)) Darken(training);
 
-            var potion = UIFactory.Button(panel, Middle, new Vector2(-220, -520), new Vector2(420, 140), "", () =>
+            // Rerolls a fresh roll of every slot. It locks once gear or training is bought this visit.
+            var reroll = UIFactory.Button(panel, Middle, new Vector2(0, -460), new Vector2(860, 110), "", () =>
+            {
+                if (Shop.Reroll(run)) onChanged();
+            });
+            reroll.image.color = new Color(0.2f, 0.32f, 0.55f);
+            var rerollText = UIFactory.Label(reroll.transform, Middle, new Vector2(-50, 0), new Vector2(600, 100), 34);
+            rerollText.text = run.shopCommitted ? "Rerolls locked after a purchase"
+                : run.shopRerolls > 0 ? $"Reroll shop ({run.shopRerolls} so far)" : "Reroll shop";
+            if (!run.shopCommitted)
+            {
+                ItemIcons.Coin(reroll.transform, Middle, new Vector2(285, 0), 40);
+                UIFactory.Label(reroll.transform, Middle, new Vector2(350, 0), new Vector2(90, 50), 30).text = Shop.RerollCost(run).ToString();
+            }
+            reroll.interactable = Shop.CanReroll(run);
+            if (!Shop.CanReroll(run)) Darken(reroll);
+
+            var potion = UIFactory.Button(panel, Middle, new Vector2(-220, -600), new Vector2(420, 140), "", () =>
             {
                 if (Shop.CanBuyPotion(run)) { Shop.BuyPotion(run); onChanged(); }
             });
@@ -124,7 +141,7 @@ namespace RogueBoard
             if (run.potionSold) Darken(potion);
             }
 
-            UIFactory.Button(panel, Middle, new Vector2(market ? 0 : 220, -520), new Vector2(market ? 860 : 420, 140),
+            UIFactory.Button(panel, Middle, new Vector2(market ? 0 : 220, -600), new Vector2(market ? 860 : 420, 140),
                 market ? "Leave Black Market" : "Leave Shop", () => onLeave?.Invoke());
             return panel;
         }

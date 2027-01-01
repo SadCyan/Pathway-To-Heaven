@@ -1,11 +1,13 @@
 # Planned classes (not yet implemented)
 
-Unbuilt class designs. See `classes.md` for the implemented Shadowblade and Spellweaver charts,
-`StrengthClass.md` for Juggernaut (the Strength class design), and `items.md` for gear.
+Unbuilt class designs. See `ClassDesign/` for the organized class charts: implemented
+Shadowblade, Spellweaver and Paladin (`Shadowblade.md`, `Spellweaver.md`, `PaladinClass.md`)
+plus planned Blade Charmer (`BladeCharmer.md`), Duelist (`Duelist.md`) and Summoner
+(`Summoner.md`). `StrengthClass.md` holds Juggernaut; `items.md` holds gear.
 
 - Strength: Juggernaut (`StrengthClass.md`), Ironclad (below); these remain planned concepts, not the implemented Strength class (Paladin).
-- Agility: Shadowblade (implemented), Duelist (below)
-- Intellect: Spellweaver (implemented), Chronomancer (below)
+- Agility: Shadowblade (implemented), Duelist (planned; `ClassDesign/Duelist.md`, original T1 summary below)
+- Intellect: Spellweaver (implemented), Blade Charmer (planned; `ClassDesign/BladeCharmer.md`), Summoner (planned; `ClassDesign/Summoner.md`), Chronomancer (below)
 
 ## Auto-battle rules for every design here
 Combat is a turn-based auto-battler: the hero attacks automatically once per turn (plus gear
@@ -115,6 +117,10 @@ extra attacks), and enemies act automatically on their turns.
 ---
 
 ## DUELIST (Agility)
+
+> The organized full kit (Tier 1–3) is in
+> [`ClassDesign/Duelist.md`](ClassDesign/Duelist.md). This section retains the original
+> Tier 1 plan reference.
 
 A precision duelist who parries incoming blows, chains crits into extra strikes, builds
 **Focus**, and cashes it for a Perfect Strike. Shadowblade avoids and poisons; Duelist stands
