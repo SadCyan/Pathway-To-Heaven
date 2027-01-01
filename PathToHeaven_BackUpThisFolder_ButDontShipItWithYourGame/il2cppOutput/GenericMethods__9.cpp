@@ -52,6 +52,7 @@ struct Binding_tA1358A155852138C1926082E4F3245B6F631CBED;
 struct Byte_t94D9231AC217BE4D2E004C4CD32DF6D099EA41A3;
 struct Camera_tA92CC927D7439999BC82DBEDC0AA45B470F9E184;
 struct CommandListManager_tE51C77834C44250F2CB8B9505F24D75EB559A764;
+struct ComponentTypeSet_t4BC1A528C714C49A8CE55A66A9E11FE902EB02C4;
 struct ContextItem_tFC5ECB349F0410923AE6BC2A9CAACA3589B51086;
 struct DecalCachedChunk_tDEF493C8A3A1F442BDEC1794BDDA0996B32DCACE;
 struct DecalCulledChunk_tFD4472F0ADDD173C7B13E8B0529983E745F12ED3;
@@ -68,6 +69,7 @@ struct Graphic_tCBFCA4585A19E2B75465AECFEAC43F4016BF7931;
 struct IDictionary_t6D03155AF1FA9083817AA5B6AD7DEEACC26AB220;
 struct IInputActionCollection_tCACBB682A8D400B755D43654E7FF9B4F3CECD3FD;
 struct IInputStateChangeMonitor_t043FD8736A6F45C06A2FAFFC5BE70A565F999598;
+struct IManagedComponentBox_t1085B4432A6B07F0A905F5966F3EBE15D585A52C;
 struct IManagedVFSFileHandler_tB83893582A9A15F195D1895A33EE10FE7AA510BA;
 struct IPanel_tAD0F3807B6DE2ECA557380E7DB5F3A179BE5A7A5;
 struct IUpscaler_t666C0D77D29E73DF499191E57CC69CC662AB78B0;
@@ -87,6 +89,7 @@ struct MeshManager_tC59FCD17654AD8564D8D69141EB25A5C0A1097CC;
 struct MeshRenderer_t4B7747212F0B88244BB7790C61AE124BFC15BAAE;
 struct OnScreenControl_t449BC1FA3DCA3F7787643FAB4F4B1906A7B32418;
 struct Page_tB4EA8095DF85BAF22AB8FCA71400121E721B57C9;
+struct PerTypeStore_tD459DF24B108D2AC8688B8B1628357E604BF4F8E;
 struct PerformDynamicRes_t0949EAA6943CF225A1F61B233E13A440C1C09B47;
 struct RankException_t57E52FB1527D150EF5B5E031D2BA08B85BAE91BA;
 struct ReflectionProbe_t7CFA63F0340447A0069E66DB261A8A1B79BA8A2D;
@@ -116,6 +119,7 @@ struct VolumeProfile_t9B5F2005F575A710F38A124EF81A6228CCACACE1;
 struct Blas_tBE378847C73EECC6EDEBB887E3FC9F742068F223;
 struct BindingData_t63DF4F2F4FA1BE1BD6130C2DDAE1888DCD76381A;
 struct TextureNode_tCAA90A37477E1385C53850131035C5C9ECE0746C;
+struct EqualityComparer_tF8FCE99C5DBB2F35D74728CB65346435381CFD5B;
 struct GPUBuffer_t0260DDC48C911E3B86729ABA0B6E63C064853BC3;
 struct BufferResourceData_t0B823212ADCC9AA80412877B802DD43236781D57;
 struct TextureResourceData_t0714EB0BFE2BFB2FC4E0CCFFBFE5CAA6C4B53BE3;
@@ -480,6 +484,11 @@ struct Substring_t2E16755269E6716C22074D6BC0A9099915E67849_marshaled_com
 struct TimeSpan_t8195C5B013A2C532FEBDF0B64B6911982E750F5A 
 {
 	int64_t ____ticks;
+};
+struct UnmanagedDataHandle_t5295F32E122AF2E09BF729381A22BD86B72C1DD1 
+{
+	int32_t ___Index;
+	int32_t ___Version;
 };
 struct Vector2_t1FD6F485C871E832B347AB2DC8CBA08B739D8DF7 
 {
@@ -2422,6 +2431,10 @@ struct RenderGraphResourceType_t5F552AF06E38DEC5775B77F13C8783A895FCD086
 {
 	int32_t ___value__;
 };
+struct RuntimeTypeHandle_t332A452B8B6179E4469B69525D0FE82A88030F7B 
+{
+	intptr_t ___value;
+};
 struct ScaleMode_t16AD656758EE54C56B3DA34FE4F2033C9C2EE13D 
 {
 	int32_t ___value__;
@@ -2506,6 +2519,24 @@ struct Allocation_tB22CAD44C5AF0C13B3D441F8B419C9BA1D19F70C
 {
 	int32_t ___handle;
 	Block_tBD2149E220F819A66A4A0A18F237932ACD9011DE ___block;
+};
+struct FreeRequest_t772307A8D612914DA1A43078C96B650B80494DDE 
+{
+	PerTypeStore_tD459DF24B108D2AC8688B8B1628357E604BF4F8E* ___record;
+	UnmanagedDataHandle_t5295F32E122AF2E09BF729381A22BD86B72C1DD1 ___handle;
+	RuntimeObject* ___box;
+};
+struct FreeRequest_t772307A8D612914DA1A43078C96B650B80494DDE_marshaled_pinvoke
+{
+	PerTypeStore_tD459DF24B108D2AC8688B8B1628357E604BF4F8E* ___record;
+	UnmanagedDataHandle_t5295F32E122AF2E09BF729381A22BD86B72C1DD1 ___handle;
+	RuntimeObject* ___box;
+};
+struct FreeRequest_t772307A8D612914DA1A43078C96B650B80494DDE_marshaled_com
+{
+	PerTypeStore_tD459DF24B108D2AC8688B8B1628357E604BF4F8E* ___record;
+	UnmanagedDataHandle_t5295F32E122AF2E09BF729381A22BD86B72C1DD1 ___handle;
+	RuntimeObject* ___box;
 };
 struct AlbedoDebugValidationPresetData_tCCFD994474750370F3F5AAEE6312FDF5F06C106B 
 {
@@ -4185,6 +4216,24 @@ struct UnsafeMeshGenerationNode_t1FF7D38D9B39DC59A2F8E2DFC92BFAB2481E88A2
 {
 	GCHandle_tC44F6F72EE68BD4CFABA24309DA7A179D41127DC ___m_Handle;
 };
+struct AddSuccessor_tA0C5CF829C9106AE759F0AA5FC9706859BF50AA1 
+{
+	RuntimeTypeHandle_t332A452B8B6179E4469B69525D0FE82A88030F7B ___type;
+	ComponentTypeSet_t4BC1A528C714C49A8CE55A66A9E11FE902EB02C4* ___set;
+	int32_t ___insertIndex;
+};
+struct AddSuccessor_tA0C5CF829C9106AE759F0AA5FC9706859BF50AA1_marshaled_pinvoke
+{
+	RuntimeTypeHandle_t332A452B8B6179E4469B69525D0FE82A88030F7B ___type;
+	ComponentTypeSet_t4BC1A528C714C49A8CE55A66A9E11FE902EB02C4* ___set;
+	int32_t ___insertIndex;
+};
+struct AddSuccessor_tA0C5CF829C9106AE759F0AA5FC9706859BF50AA1_marshaled_com
+{
+	RuntimeTypeHandle_t332A452B8B6179E4469B69525D0FE82A88030F7B ___type;
+	ComponentTypeSet_t4BC1A528C714C49A8CE55A66A9E11FE902EB02C4* ___set;
+	int32_t ___insertIndex;
+};
 struct RadeonRaysInstance_t61B00802DF8AAF00280561B73E377D2D9E03E93B 
 {
 	Blas_tBE378847C73EECC6EDEBB887E3FC9F742068F223* ___blas;
@@ -5524,6 +5573,157 @@ IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool KeyEvent_Equals_m76D27461C6112D06D6210AE
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool ContextKey_Equals_mA39F7ADD75E60AFFC83481ED20C043322F587FB9 (ContextKey_tB87D2F9560216BA8DC1288031207E920501270E2* __this, RuntimeObject* ___0_obj, const RuntimeMethod* method) ;
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool ManifoldPoint_Equals_m54BDD5E5D22B98FFDAF44BEB20AC3BAB1FAEDE7F (ManifoldPoint_tA71052E2253A7EB3BDE8C17CD1AC71433669DAA7* __this, RuntimeObject* ___0_obj, const RuntimeMethod* method) ;
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool ManifoldPointArray_Equals_m24230794B12CE8BF11E68BB791F753AD7FC9FDCC (ManifoldPointArray_t922590713BDB79482FD125B4D9C6CBD3728EE458* __this, RuntimeObject* ___0_obj, const RuntimeMethod* method) ;
+// Method Definition Index: 15498
+// Method Definition Index: 15498
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool Array_InternalArray__ICollection_Contains_TisFreeRequest_t772307A8D612914DA1A43078C96B650B80494DDE_m6329AEEC5729E57601F09192FA02CAABC74C5A22 (RuntimeArray* __this, FreeRequest_t772307A8D612914DA1A43078C96B650B80494DDE ___0_item, const RuntimeMethod* method) 
+{
+	il2cpp_rgctx_method_init(method);
+	//<source_info:<no-source>:1>
+	int32_t V_0 = 0;
+	int32_t V_1 = 0;
+	FreeRequest_t772307A8D612914DA1A43078C96B650B80494DDE V_2;
+	memset((&V_2), 0, sizeof(V_2));
+	{
+		int32_t L_0;
+		L_0 = il2cpp_codegen_array_get_rank(__this);
+		if ((((int32_t)L_0) <= ((int32_t)1)))
+		{
+			goto IL_0014;
+		}
+	}
+	{
+		RankException_t57E52FB1527D150EF5B5E031D2BA08B85BAE91BA* L_1 = (RankException_t57E52FB1527D150EF5B5E031D2BA08B85BAE91BA*)il2cpp_codegen_object_new(((RuntimeClass*)il2cpp_codegen_initialize_runtime_metadata_inline((uintptr_t*)&RankException_t57E52FB1527D150EF5B5E031D2BA08B85BAE91BA_il2cpp_TypeInfo_var)));
+		RankException__ctor_m92CFA18243797ADB9BA12DFF436EC3139DCFC48B(L_1, ((String_t*)il2cpp_codegen_initialize_runtime_metadata_inline((uintptr_t*)&_stringLiteral89EE3F7AE8AF1895B90AAC597B98A25EFB53DCF1)), NULL);
+		IL2CPP_RAISE_MANAGED_EXCEPTION(L_1, method);
+	}
+
+IL_0014:
+	{
+		int32_t L_2;
+		L_2 = il2cpp_codegen_array_get_length(__this);
+		V_0 = L_2;
+		V_1 = 0;
+		goto IL_0055;
+	}
+
+IL_001f:
+	{
+		int32_t L_3 = V_1;
+		GetGenericValueImpl(__this, L_3, (&V_2));
+		goto IL_003a;
+	}
+
+IL_003a:
+	{
+		FreeRequest_t772307A8D612914DA1A43078C96B650B80494DDE L_5 = V_2;
+		FreeRequest_t772307A8D612914DA1A43078C96B650B80494DDE L_6 = L_5;
+		RuntimeObject* L_7 = Box(il2cpp_rgctx_data(method->rgctx_data, 0), &L_6);
+		Il2CppFakeBox<FreeRequest_t772307A8D612914DA1A43078C96B650B80494DDE> L_8(il2cpp_rgctx_data(method->rgctx_data, 0), ___0_item);
+		bool L_9;
+		L_9 = ValueType_Equals_mCA5344597A8055EC544855AD60A983B10E0EE67D((ValueType_t6D9B272BD21782F0A9A14F2E41F85A50E97A986F*)(&L_8), L_7, NULL);
+		if (!L_9)
+		{
+			goto IL_0051;
+		}
+	}
+	{
+		return (bool)1;
+	}
+
+IL_0051:
+	{
+		int32_t L_10 = V_1;
+		V_1 = ((int32_t)il2cpp_codegen_add(L_10, 1));
+	}
+
+IL_0055:
+	{
+		int32_t L_11 = V_1;
+		int32_t L_12 = V_0;
+		if ((((int32_t)L_11) < ((int32_t)L_12)))
+		{
+			goto IL_001f;
+		}
+	}
+	{
+		return (bool)0;
+	}
+}
+// Method Definition Index: 15498
+IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool Array_InternalArray__ICollection_Contains_TisAddSuccessor_tA0C5CF829C9106AE759F0AA5FC9706859BF50AA1_m3F7BDD6D74F78D88CB7D7EA7278A94EC88C524CB (RuntimeArray* __this, AddSuccessor_tA0C5CF829C9106AE759F0AA5FC9706859BF50AA1 ___0_item, const RuntimeMethod* method) 
+{
+	il2cpp_rgctx_method_init(method);
+	//<source_info:<no-source>:1>
+	int32_t V_0 = 0;
+	int32_t V_1 = 0;
+	AddSuccessor_tA0C5CF829C9106AE759F0AA5FC9706859BF50AA1 V_2;
+	memset((&V_2), 0, sizeof(V_2));
+	{
+		int32_t L_0;
+		L_0 = il2cpp_codegen_array_get_rank(__this);
+		if ((((int32_t)L_0) <= ((int32_t)1)))
+		{
+			goto IL_0014;
+		}
+	}
+	{
+		RankException_t57E52FB1527D150EF5B5E031D2BA08B85BAE91BA* L_1 = (RankException_t57E52FB1527D150EF5B5E031D2BA08B85BAE91BA*)il2cpp_codegen_object_new(((RuntimeClass*)il2cpp_codegen_initialize_runtime_metadata_inline((uintptr_t*)&RankException_t57E52FB1527D150EF5B5E031D2BA08B85BAE91BA_il2cpp_TypeInfo_var)));
+		RankException__ctor_m92CFA18243797ADB9BA12DFF436EC3139DCFC48B(L_1, ((String_t*)il2cpp_codegen_initialize_runtime_metadata_inline((uintptr_t*)&_stringLiteral89EE3F7AE8AF1895B90AAC597B98A25EFB53DCF1)), NULL);
+		IL2CPP_RAISE_MANAGED_EXCEPTION(L_1, method);
+	}
+
+IL_0014:
+	{
+		int32_t L_2;
+		L_2 = il2cpp_codegen_array_get_length(__this);
+		V_0 = L_2;
+		V_1 = 0;
+		goto IL_0055;
+	}
+
+IL_001f:
+	{
+		int32_t L_3 = V_1;
+		GetGenericValueImpl(__this, L_3, (&V_2));
+		goto IL_003a;
+	}
+
+IL_003a:
+	{
+		AddSuccessor_tA0C5CF829C9106AE759F0AA5FC9706859BF50AA1 L_5 = V_2;
+		AddSuccessor_tA0C5CF829C9106AE759F0AA5FC9706859BF50AA1 L_6 = L_5;
+		RuntimeObject* L_7 = Box(il2cpp_rgctx_data(method->rgctx_data, 0), &L_6);
+		Il2CppFakeBox<AddSuccessor_tA0C5CF829C9106AE759F0AA5FC9706859BF50AA1> L_8(il2cpp_rgctx_data(method->rgctx_data, 0), ___0_item);
+		bool L_9;
+		L_9 = ValueType_Equals_mCA5344597A8055EC544855AD60A983B10E0EE67D((ValueType_t6D9B272BD21782F0A9A14F2E41F85A50E97A986F*)(&L_8), L_7, NULL);
+		if (!L_9)
+		{
+			goto IL_0051;
+		}
+	}
+	{
+		return (bool)1;
+	}
+
+IL_0051:
+	{
+		int32_t L_10 = V_1;
+		V_1 = ((int32_t)il2cpp_codegen_add(L_10, 1));
+	}
+
+IL_0055:
+	{
+		int32_t L_11 = V_1;
+		int32_t L_12 = V_0;
+		if ((((int32_t)L_11) < ((int32_t)L_12)))
+		{
+			goto IL_001f;
+		}
+	}
+	{
+		return (bool)0;
+	}
+}
 // Method Definition Index: 15498
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool Array_InternalArray__ICollection_Contains_TisRadeonRaysInstance_t61B00802DF8AAF00280561B73E377D2D9E03E93B_m9F1D58B23B46323BD2F1FCDD74B0BDADB15735A1 (RuntimeArray* __this, RadeonRaysInstance_t61B00802DF8AAF00280561B73E377D2D9E03E93B ___0_item, const RuntimeMethod* method) 
 {
@@ -7331,6 +7531,7 @@ IL_0055:
 		return (bool)0;
 	}
 }
+// Method Definition Index: 15498
 // Method Definition Index: 15498
 IL2CPP_EXTERN_C IL2CPP_METHOD_ATTR bool Array_InternalArray__ICollection_Contains_TisGeoPoolEntrySlot_tE1B7B103A90E4C3379CED82C8D6DA55189422977_m8FF7E28BDFD838487824E981325D95DC108BF34A (RuntimeArray* __this, GeoPoolEntrySlot_tE1B7B103A90E4C3379CED82C8D6DA55189422977 ___0_item, const RuntimeMethod* method) 
 {
@@ -21820,22 +22021,6 @@ IL_0055:
 		return (bool)0;
 	}
 }
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
-// Method Definition Index: 15499
 // Method Definition Index: 15499
 // Method Definition Index: 15499
 // Method Definition Index: 15499

@@ -20,10 +20,11 @@ namespace RogueBoard
         public SummonKind kind;
         public int duration;
         public int baseDuration;
+        public int readyRound;
         public float powerMult = 1f;
         public int killsThisRound;
         public int wolfKillsFight;
-        public int extraActionsQueued;
+        public int harmonicStacks, chorusStacks;
         public bool isWolf => kind == SummonKind.FallbackWolf || kind == SummonKind.SpiritWolf || kind == SummonKind.RiteWolf;
         public bool isMinion => isWolf || kind == SummonKind.SparkWisp;
         public bool isTotem => kind == SummonKind.HealingTotem || kind == SummonKind.StoneTotem || kind == SummonKind.AvatarOfTheWild;
@@ -34,16 +35,18 @@ namespace RogueBoard
         bool IsSummoner => Classes.OrDefault(run.classId).id == "summoner";
 
         readonly List<SummonInstance> suSummons = new List<SummonInstance>();
-        int suRotationIndex, suSummonActions, suSummonPhaseCount, suStoredActions;
-        int suWardExtraActionsNextPhase, suTotemActionCount;
-        int suEchoKillsThisRound, suDeathwatchTriggersThisRound, suGuidingTriggersThisRound, suReapingTriggersThisRound;
+        int suRotationIndex, suSummonActions, suSummonPhaseCount, suTotemActionCount;
+        int suDeathwatchTriggersThisRound, suGuidingTriggersThisRound, suReapingTriggersThisRound;
         int suBloomTriggersThisRound, suRetaliationsThisRound, suWolfKillTriggersThisRound;
         int suStoneShieldPool, suPendingNextDurationBonus;
         float suPendingNextPowerBonus;
         bool suSoothingAuraActive, suVerdantExtendUsedThisRound;
-        bool suAvatarResummoned, suAncientsUsed, suResolvingFade, suResolvingEcho;
+        bool suAvatarResummoned, suAncientsUsed, suResolvingFade;
         SummonInstance suPendingTitanResummon;
         readonly HashSet<Enemy> suLivingBulwarkHitThisTurn = new HashSet<Enemy>();
+        readonly HashSet<SummonInstance> suActedThisPhase = new HashSet<SummonInstance>();
+        bool suInSummonPhase;
+        bool IsSummonReady(SummonInstance s) => s != null && round >= s.readyRound;
 
         static readonly string[] SummonRotationIds =
         {
@@ -60,10 +63,7 @@ namespace RogueBoard
             suRotationIndex = 0;
             suSummonActions = 0;
             suSummonPhaseCount = 0;
-            suStoredActions = 0;
-            suWardExtraActionsNextPhase = 0;
             suTotemActionCount = 0;
-            suEchoKillsThisRound = 0;
             suDeathwatchTriggersThisRound = 0;
             suGuidingTriggersThisRound = 0;
             suReapingTriggersThisRound = 0;
@@ -78,9 +78,10 @@ namespace RogueBoard
             suAvatarResummoned = false;
             suAncientsUsed = false;
             suResolvingFade = false;
-            suResolvingEcho = false;
             suPendingTitanResummon = null;
             suLivingBulwarkHitThisTurn.Clear();
+            suActedThisPhase.Clear();
+            suInSummonPhase = false;
 
             if (!IsSummoner) return;
 
@@ -93,9 +94,8 @@ namespace RogueBoard
                     duration = baseDur + (Has(Skills.HuntingPack) ? 1 : 0),
                     baseDuration = baseDur
                 };
+                wolf.powerMult += Skill(Skills.FirstHowl, 1) / 100f;
                 AddSummon(wolf, triggerArrival: true);
-                int attacks = Skill(Skills.FirstHowl, 1);
-                for (int i = 0; i < attacks && Alive; i++) PerformSummonAction(wolf, 1f, allowEcho: false);
             }
         }
 
@@ -104,7 +104,6 @@ namespace RogueBoard
         void SummonerRoundStart()
         {
             if (!IsSummoner) return;
-            suEchoKillsThisRound = 0;
             suDeathwatchTriggersThisRound = 0;
             suGuidingTriggersThisRound = 0;
             suReapingTriggersThisRound = 0;
@@ -116,15 +115,15 @@ namespace RogueBoard
 
             if (Has(Skills.SpiritSovereign) && suSummons.Count > 0)
             {
-                var oldestMax = suSummons.OrderByDescending(s => s.duration).First();
-                PerformSummonAction(oldestMax, Skill(Skills.SpiritSovereign) / 100f, allowEcho: false);
+                // Empower the current board at round start; never grant extra actions.
+                foreach (var summon in suSummons)
+                    EmpowerSummon(summon, Skill(Skills.SpiritSovereign) / 100f);
             }
         }
 
         void SummonerRoundEnd()
         {
-            if (!IsSummoner) return;
-            suWardExtraActionsNextPhase = 0;
+            // Reserved for end-of-round summon cleanup if later mechanics need it.
         }
 
         void SummonerHeroAction()
@@ -152,12 +151,11 @@ namespace RogueBoard
 
             if (Has(Skills.PrimalConvergence) && suSummonActions % Skill(Skills.PrimalConvergence) == 0)
             {
+                // Convergence is a coordinated power spike, not a second set of actions.
                 suPendingNextDurationBonus += 1;
-                int repeats = Skill(Skills.PrimalConvergence, 1);
-                float pct = Skill(Skills.PrimalConvergence, 2) / 100f;
-                foreach (var s in suSummons.ToList())
-                    for (int r = 0; r < repeats && Alive; r++)
-                        PerformSummonAction(s, pct, allowEcho: false);
+                foreach (var summon in suSummons)
+                    EmpowerSummon(summon, Skill(Skills.PrimalConvergence, 2) / 100f);
+                log.Add("Primal Convergence empowers your active summons.");
             }
         }
 
@@ -170,9 +168,11 @@ namespace RogueBoard
                 case Skills.HealingTotem:
                     return new SummonInstance { kind = SummonKind.HealingTotem, duration = 4, baseDuration = 4 };
                 case Skills.StoneTotem:
-                    return new SummonInstance { kind = SummonKind.StoneTotem, duration = 4, baseDuration = 4 };
+                    int stoneDur = 4 + Skill(Skills.SturdyTotem);
+                    return new SummonInstance { kind = SummonKind.StoneTotem, duration = stoneDur, baseDuration = stoneDur };
                 case Skills.AvatarOfTheWild:
                     int dur = 5 + (Has(Skills.WorldTitan) ? Skill(Skills.WorldTitan, 1) : 0);
+                    dur += Skill(Skills.EnduringWilds);
                     return new SummonInstance { kind = SummonKind.AvatarOfTheWild, duration = dur, baseDuration = dur };
                 default:
                     int wDur = 4 + (Has(Skills.HuntingPack) ? 1 : 0);
@@ -182,6 +182,7 @@ namespace RogueBoard
 
         void AddSummon(SummonInstance s, bool triggerArrival)
         {
+            s.readyRound = round + 1;
             if (Has(Skills.FuneralRites))
                 s.duration = Math.Max(1, s.duration - Skill(Skills.FuneralRites));
             if (Has(Skills.SpiritSovereign))
@@ -193,7 +194,7 @@ namespace RogueBoard
             }
             if (suPendingNextPowerBonus > 0f)
             {
-                s.powerMult += suPendingNextPowerBonus;
+                s.powerMult = Math.Min(2.5f, s.powerMult + suPendingNextPowerBonus);
                 suPendingNextPowerBonus = 0f;
             }
 
@@ -215,31 +216,11 @@ namespace RogueBoard
 
             if (!triggerArrival) return;
 
-            for (int i = 0; i < Skill(Skills.EndlessHunger) && Alive; i++)
-                PerformSummonAction(s, 1f, allowEcho: false);
-
-            if (suStoredActions > 0)
-            {
-                int stored = suStoredActions;
-                suStoredActions = 0;
-                for (int i = 0; i < stored && Alive; i++)
-                    PerformSummonAction(s, 1f, allowEcho: false);
-            }
-
-            if (s.kind == SummonKind.SparkWisp && Has(Skills.EchoingSpark))
-                for (int i = 0; i < Skill(Skills.EchoingSpark) && Alive; i++) PerformSummonAction(s, 1f, allowEcho: false);
-            if (s.kind == SummonKind.HealingTotem && Has(Skills.RenewingTotem))
-            {
-                int healed = PerformSummonAction(s, 1f, allowEcho: false);
-                if (healed > 0) AddShieldRaw(Math.Max(1, healed * Skill(Skills.RenewingTotem) / 100));
-            }
-            if (s.kind == SummonKind.StoneTotem && Has(Skills.SturdyTotem))
-                for (int i = 0; i < Skill(Skills.SturdyTotem) && Alive; i++) PerformSummonAction(s, 1f, allowEcho: false);
-            if (s.kind == SummonKind.AvatarOfTheWild && Has(Skills.EnduringWilds))
-                PerformSummonAction(s, 1f, allowEcho: false);
+            // New summons are empowered, never granted additional activations.
+            EmpowerSummon(s, Skill(Skills.EndlessHunger) / 100f);
             if (s.isTotem && Has(Skills.SpiritLink))
                 foreach (var other in suSummons.Where(x => x != s && x.isTotem).ToList())
-                    PerformSummonAction(other, 1f, allowEcho: false);
+                    EmpowerSummon(other, Skill(Skills.SpiritLink) / 100f);
         }
 
         void SummonerPhase()
@@ -247,40 +228,48 @@ namespace RogueBoard
             if (hero.hp <= 0 || !enemies.Any(e => e.hp > 0)) return;
             suSummonPhaseCount++;
             suSoothingAuraActive = false;
+            suActedThisPhase.Clear();
+            suInSummonPhase = true;
 
-            var snapshot = suSummons.ToList();
-            foreach (var s in snapshot)
+            try
             {
-                if (!suSummons.Contains(s) || !enemies.Any(e => e.hp > 0)) break;
-                s.killsThisRound = 0;
+                // A summon receives exactly one activation in this phase. Any skill
+                // that attempts to trigger another activation is converted to power,
+                // duration, healing, shielding, or a direct one-off effect instead.
+                var snapshot = suSummons.ToList();
+                foreach (var s in snapshot)
+                {
+                    if (!suSummons.Contains(s) || !enemies.Any(e => e.hp > 0)) break;
+                    if (!IsSummonReady(s)) continue;
+                    s.killsThisRound = 0;
 
-                int actions = 1 + suWardExtraActionsNextPhase + s.extraActionsQueued;
-                s.extraActionsQueued = 0;
-
-                if (s.kind == SummonKind.SpiritWolf) actions += Skill(Skills.AlphaWolf) + Skill(Skills.TwinHowl);
-                if (s.kind == SummonKind.RiteWolf) actions += Skill(Skills.FeralHunt);
-                if (s.kind == SummonKind.SparkWisp) actions += Skill(Skills.BlazingWisp);
-                if (s.kind == SummonKind.HealingTotem) actions += Skill(Skills.SoothingTotem);
-                if (s.kind == SummonKind.StoneTotem) actions += Skill(Skills.ReinforcedStone);
-                if (s.kind == SummonKind.AvatarOfTheWild) actions += Skill(Skills.PrimalFury);
-                if (s.isMinion && Has(Skills.PackLeader) && enemies.Any(e => e.hp > 0 && e.hp * 2 < e.maxHp))
-                    actions += Skill(Skills.PackLeader);
-                if (s.isWolf && Has(Skills.ApexPredator) && s.wolfKillsFight >= Skill(Skills.ApexPredator, 1))
-                    actions += 1;
-
-                for (int a = 0; a < actions && enemies.Any(e => e.hp > 0); a++)
                     PerformSummonAction(s, 1f, allowEcho: true);
 
-                if (s.isWolf && Has(Skills.FeralChorus) && suSummonPhaseCount % Skill(Skills.FeralChorus) == 0)
-                    PerformSummonAction(s, Skill(Skills.FeralChorus, 1) / 100f, allowEcho: false);
+                    if (s.isWolf && Has(Skills.FeralChorus) && s.chorusStacks < 2 && suSummonPhaseCount % Skill(Skills.FeralChorus) == 0)
+                    {
+                        EmpowerSummon(s, Skill(Skills.FeralChorus, 1) / 100f);
+                        s.chorusStacks++;
+                    }
 
-                s.duration--;
-                if (s.duration <= 0)
-                {
-                    suSummons.Remove(s);
-                    FadeSummon(s, replaced: false);
+                    s.duration--;
+                    if (s.duration <= 0)
+                    {
+                        suSummons.Remove(s);
+                        FadeSummon(s, replaced: false);
+                    }
                 }
             }
+            finally
+            {
+                suInSummonPhase = false;
+                suActedThisPhase.Clear();
+            }
+        }
+
+        void EmpowerSummon(SummonInstance summon, float bonus)
+        {
+            if (summon == null || bonus <= 0f) return;
+            summon.powerMult = Math.Min(2.5f, summon.powerMult + bonus);
         }
 
         float SummonCategoryMultiplier(SummonInstance s)
@@ -289,6 +278,11 @@ namespace RogueBoard
             if (s == null) return categoryMult;
             if (s.isMinion) categoryMult += Skill(Skills.FeralBond) / 100f;
             if (s.isTotem) categoryMult += Skill(Skills.TotemMastery) / 100f;
+            if (s.isTotem && Has(Skills.GrandChorus)) categoryMult += Skill(Skills.GrandChorus) / 100f;
+            if (s.kind == SummonKind.SpiritWolf) categoryMult += Skill(Skills.AlphaWolf) / 100f;
+            if (s.kind == SummonKind.RiteWolf) categoryMult += Skill(Skills.FeralHunt) / 100f;
+            if (s.kind == SummonKind.SparkWisp) categoryMult += Skill(Skills.BlazingWisp) / 100f;
+            if (s.kind == SummonKind.AvatarOfTheWild) categoryMult += Skill(Skills.PrimalFury) / 100f;
             if (suSummons.Count >= 3 && Has(Skills.EternalVigils)) categoryMult += Skill(Skills.EternalVigils, 1) / 100f;
             if (s.kind == SummonKind.AvatarOfTheWild)
             {
@@ -306,6 +300,7 @@ namespace RogueBoard
 
         int PerformSummonAction(SummonInstance s, float powerMult, bool allowEcho)
         {
+            if (!suInSummonPhase || !IsSummonReady(s) || !suActedThisPhase.Add(s)) return 0;
             float finalMult = s.powerMult * powerMult * SummonCategoryMultiplier(s);
             int result = 0;
 
@@ -334,15 +329,18 @@ namespace RogueBoard
                     {
                         if (Has(Skills.SmolderingSpark)) e.smolderingSparkTurns = 2;
                         DealSummonDamage(e, Skill(Skills.SparkWisp) * finalMult, true, s);
-                        if (Has(Skills.Sparkweave)) e.sparkMarkTurns = 2;
+                        if (Has(Skills.Sparkweave) || Has(Skills.EchoingSpark))
+                            e.sparkMarkTurns = 2 + Skill(Skills.EchoingSpark);
                     }
                     break;
                 case SummonKind.HealingTotem:
-                    result = Heal(Math.Max(1, (int)Math.Round(hero.attack * Skill(Skills.HealingTotem) * finalMult / 100f)), fromHealingTotem: true);
+                    result = Heal(Math.Max(1, (int)Math.Round(hero.attack * Skill(Skills.HealingTotem) * finalMult * (1f + Skill(Skills.SoothingTotem) / 100f) / 100f)), fromHealingTotem: true);
+                    if (Has(Skills.RenewingTotem) && result > 0)
+                        AddShieldRaw(Math.Max(1, result * Skill(Skills.RenewingTotem) / 100));
                     if (Has(Skills.SoothingAura)) suSoothingAuraActive = true;
                     break;
                 case SummonKind.StoneTotem:
-                    result = Math.Max(1, (int)Math.Round(hero.attack * Skill(Skills.StoneTotem) * finalMult / 100f));
+                    result = Math.Max(1, (int)Math.Round(hero.attack * Skill(Skills.StoneTotem) * finalMult * (1f + Skill(Skills.ReinforcedStone) / 100f) / 100f));
                     suStoneShieldPool += result;
                     AddShieldRaw(result);
                     break;
@@ -354,29 +352,19 @@ namespace RogueBoard
                     break;
             }
 
-            if (s.isTotem && allowEcho && !suResolvingEcho)
+            if (s.isTotem && allowEcho)
             {
                 suTotemActionCount++;
                 if (Has(Skills.HarmonicCircle))
-                {
-                    suResolvingEcho = true;
-                    float echoPct = Has(Skills.GrandChorus) ? Skill(Skills.GrandChorus) / 100f : Skill(Skills.HarmonicCircle) / 100f;
-                    int beforeKills = enemies.Count(e => e.hp <= 0);
-                    PerformSummonAction(s, echoPct, allowEcho: false);
-                    int afterKills = enemies.Count(e => e.hp <= 0);
-                    if (Has(Skills.GrandChorus) && afterKills > beforeKills && suEchoKillsThisRound == 0)
+                    foreach (var other in suSummons.Where(x => x != s && x.isTotem && x.harmonicStacks < 2))
                     {
-                        suEchoKillsThisRound++;
-                        foreach (var other in suSummons.Where(x => x != s && x.isTotem).ToList())
-                            PerformSummonAction(other, Skill(Skills.GrandChorus, 1) / 100f, allowEcho: false);
+                        EmpowerSummon(other, Skill(Skills.HarmonicCircle) / 100f);
+                        other.harmonicStacks++;
                     }
-                    suResolvingEcho = false;
-                }
-                if (Has(Skills.TotemConduit) && suTotemActionCount % Skill(Skills.TotemConduit) == 0 && suSummons.Count > 0)
+                if (Has(Skills.TotemConduit) && suTotemActionCount % Skill(Skills.TotemConduit) == 0)
                 {
-                    int idx = suSummons.IndexOf(s);
-                    var nextTotem = suSummons[(idx + 1) % suSummons.Count];
-                    PerformSummonAction(nextTotem, Skill(Skills.TotemConduit, 1) / 100f, allowEcho: false);
+                    var nextTotem = suSummons.FirstOrDefault(x => x != s && x.isTotem);
+                    if (nextTotem != null) EmpowerSummon(nextTotem, Skill(Skills.TotemConduit, 1) / 100f);
                 }
             }
 
@@ -390,6 +378,8 @@ namespace RogueBoard
             if (aoe) mult *= Area;
             if (target.sparkMarkTurns > 0 && Has(Skills.Sparkweave))
                 mult *= 1f + Skill(Skills.Sparkweave) / 100f;
+            if (source != null && source.kind == SummonKind.SpiritWolf && target.hp * 2 < target.maxHp)
+                mult *= 1f + Skill(Skills.TwinHowl) / 100f + (Has(Skills.PackLeader) ? Skill(Skills.PackLeader) / 100f : 0f);
             if (Has(Skills.ReapingTide) && target.hp * 100 < target.maxHp * Skill(Skills.ReapingTide))
                 mult *= 1f + Skill(Skills.ReapingTide, 1) / 100f;
 
@@ -404,12 +394,8 @@ namespace RogueBoard
                 if (source.isWolf)
                 {
                     source.wolfKillsFight++;
-                    if (Has(Skills.HuntingPack) && suWolfKillTriggersThisRound == 0)
-                    {
-                        suWolfKillTriggersThisRound++;
-                        for (int i = 0; i < Skill(Skills.HuntingPack) && Alive; i++)
-                            PerformSummonAction(source, 1f, allowEcho: false);
-                    }
+                    if (Has(Skills.HuntingPack))
+                        if (source.wolfKillsFight <= 3) EmpowerSummon(source, Skill(Skills.HuntingPack) / 100f);
                 }
                 if (Has(Skills.ReapingTide) && suReapingTriggersThisRound == 0)
                 {
@@ -442,24 +428,23 @@ namespace RogueBoard
             if (suSummons.Count >= 2 && Has(Skills.UnbrokenCircle))
             {
                 Heal(Math.Max(1, hero.maxHp * Skill(Skills.UnbrokenCircle, 2) / 100));
-                PerformSummonAction(suSummons[0], 1f, allowEcho: false);
+                EmpowerSummon(suSummons[0], Skill(Skills.UnbrokenCircle, 1) / 100f);
             }
 
             if (!suResolvingFade)
             {
                 suResolvingFade = true;
                 if (Has(Skills.SpiritAegis) && suSummons.Count > 0)
-                    PerformSummonAction(suSummons[0], 1f, allowEcho: false);
+                    EmpowerSummon(suSummons[0], Skill(Skills.SpiritAegis) / 100f);
 
                 if (Has(Skills.FuneralRites))
                 {
                     suPendingNextPowerBonus += Skill(Skills.FuneralRites, 1) / 100f;
-                    suStoredActions = Math.Min(Has(Skills.EternalWake) ? Skill(Skills.EternalWake, 1) : 1, suStoredActions + 1);
                 }
                 if (Has(Skills.EternalWake))
                 {
                     AddShieldPct(Skill(Skills.EternalWake));
-                    suStoredActions = Math.Min(Skill(Skills.EternalWake, 1), suStoredActions + 1);
+                    suPendingNextPowerBonus += Skill(Skills.EternalWake, 1) / 100f;
                 }
                 if (Has(Skills.SpiritLegacy))
                 {
@@ -472,7 +457,7 @@ namespace RogueBoard
             if (faded.kind != SummonKind.AvatarOfTheWild && Has(Skills.PrimalVessel))
             {
                 var avatar = suSummons.FirstOrDefault(x => x.kind == SummonKind.AvatarOfTheWild);
-                if (avatar != null) PerformSummonAction(avatar, 1f, allowEcho: false);
+                if (avatar != null) EmpowerSummon(avatar, Skill(Skills.PrimalVessel, 1) / 100f);
             }
 
             if (faded.kind == SummonKind.AvatarOfTheWild && Has(Skills.WorldTitan) && !suAvatarResummoned)
@@ -496,7 +481,7 @@ namespace RogueBoard
             {
                 int reduced = Math.Max(1, taken * (100 - dr) / 100);
                 if (reduced < taken && Has(Skills.ElderWard) && suSummons.Count > 0)
-                    suWardExtraActionsNextPhase += Skill(Skills.ElderWard);
+                    AddShieldRaw(Math.Max(1, hero.attack * Skill(Skills.ElderWard) / 100));
                 taken = reduced;
             }
             return taken;
@@ -506,6 +491,7 @@ namespace RogueBoard
         {
             if (!IsSummoner || suSummons.Count == 0) return;
             var oldest = suSummons[0];
+            if (!IsSummonReady(oldest)) return;
             int maxRet = Has(Skills.AncestralVengeance) ? Skill(Skills.AncestralVengeance, 1) : 0;
             if (maxRet > 0 && suRetaliationsThisRound < maxRet)
             {
@@ -562,7 +548,7 @@ namespace RogueBoard
                     if (restored > 0)
                         AddShieldRaw(Math.Max(1, restored * Skill(Skills.BloodrootBloom) / 100));
                     if (suSummons.Count > 0)
-                        PerformSummonAction(suSummons[0], 1f, allowEcho: false);
+                        EmpowerSummon(suSummons[0], Skill(Skills.BloodrootBloom) / 100f);
                 }
             }
         }
@@ -581,14 +567,14 @@ namespace RogueBoard
                 suDeathwatchTriggersThisRound++;
                 var oldest = suSummons[0];
                 oldest.duration = Math.Min(oldest.baseDuration + 2, oldest.duration + 1);
-                PerformSummonAction(oldest, Skill(Skills.Deathwatch) / 100f, allowEcho: false);
+                EmpowerSummon(oldest, Skill(Skills.Deathwatch) / 100f);
             }
 
             if (Has(Skills.GuidingSpirits) && suGuidingTriggersThisRound == 0)
             {
                 suGuidingTriggersThisRound++;
-                foreach (var s in suSummons.ToList())
-                    PerformSummonAction(s, Skill(Skills.GuidingSpirits) / 100f, allowEcho: false);
+                foreach (var s in suSummons)
+                    EmpowerSummon(s, Skill(Skills.GuidingSpirits) / 100f);
                 suPendingNextDurationBonus += 1;
             }
         }

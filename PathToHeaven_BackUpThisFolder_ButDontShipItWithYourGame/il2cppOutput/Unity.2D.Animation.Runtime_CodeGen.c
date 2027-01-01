@@ -1150,8 +1150,8 @@ static Il2CppTokenAdjustorThunkPair s_adjustorThunks[10] =
 };
 static const Il2CppTokenIndexMethodTuple s_reversePInvokeIndices[16] = 
 {
-	{ 0x0600004F, 0,  (void**)&SkinDeformBatchedJob_1_CopyBuffer_m80F94597588E1FBBEEFE1FF4523670C0B4582B3D_RuntimeMethod_var, 118940 },
-	{ 0x0600004F, 1,  (void**)&SkinDeformBatchedJob_1_CopyBuffer_mD4E5196A2A34BA57BB5014D8DA93DDBF28CDD848_RuntimeMethod_var, 118943 },
+	{ 0x0600004F, 0,  (void**)&SkinDeformBatchedJob_1_CopyBuffer_m80F94597588E1FBBEEFE1FF4523670C0B4582B3D_RuntimeMethod_var, 119098 },
+	{ 0x0600004F, 1,  (void**)&SkinDeformBatchedJob_1_CopyBuffer_mD4E5196A2A34BA57BB5014D8DA93DDBF28CDD848_RuntimeMethod_var, 119101 },
 	{ 0x060000A3, 174,  (void**)&TransformAccessJobUtilities_AnyDestroyed_m7F27CF840116C44EBC8512809D472D7C5E8120FA_RuntimeMethod_var, 0 },
 	{ 0x060000A4, 175,  (void**)&TransformAccessJobUtilities_AnyDestroyedU24BurstManaged_m2483C3F6E65FE413CD80FE7FD0DE65A2F8A6E42D_RuntimeMethod_var, 0 },
 	{ 0x060000C9, 115,  (void**)&MeshUtilities_GenerateUTessOutline_m84453DE4E97F2C8442F4CB462E1D69361A4E59D3_RuntimeMethod_var, 0 },

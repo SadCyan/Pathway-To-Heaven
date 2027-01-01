@@ -217,6 +217,7 @@ namespace RogueBoard
         // Swaps the right side for the chosen tab. The game stays held throughout.
         void ShowPauseTab(PauseTab tab)
         {
+            CloseEffectTooltip();
             pauseTab = tab;
             RefreshPauseTabs();
             if (pauseContent == null) return;
@@ -297,17 +298,32 @@ namespace RogueBoard
             outline.effectColor = debuff ? DebuffOutline : BuffOutline;
             outline.effectDistance = new Vector2(3f, -3f);
 
+            // The icon owns a dedicated left column; text begins well clear of its right edge.
+            var tap = UIFactory.Button(row, Middle, Vector2.zero, Vector2.zero, "", () => ShowEffectTooltip(effect), "EffectTap");
+            UIFactory.Stretch((RectTransform)tap.transform);
+            tap.image.color = new Color(1f, 1f, 1f, 0f);
+            tap.transition = Selectable.Transition.None;
             var icon = UIFactory.Box(row, "Icon", new Vector2(0f, 0.5f), new Vector2(58f, 0f),
                 new Vector2(84f, 84f), def.iconColor);
-            UIFactory.Label(icon.transform, Middle, Vector2.zero, new Vector2(84f, 84f), 26, "Glyph").text = def.glyph;
+            var iconImage = icon.GetComponent<Image>();
+            var effectSprite = def.icon;
+            var glyph = UIFactory.Label(icon.transform, Middle, Vector2.zero, new Vector2(84f, 84f), 26, "Glyph");
+            if (effectSprite != null)
+            {
+                iconImage.sprite = effectSprite;
+                iconImage.preserveAspect = true;
+                iconImage.color = Color.white;
+                glyph.gameObject.SetActive(false);
+            }
+            else glyph.text = def.glyph;
 
-            var name = UIFactory.Label(row, new Vector2(0f, 0.5f), new Vector2(118f, 22f),
-                new Vector2(400f, 48f), 34, "Name");
+            var name = UIFactory.Label(row, new Vector2(0f, 0.5f), new Vector2(158f, 22f),
+                new Vector2(360f, 48f), 34, "Name");
             name.alignment = TextAnchor.MiddleLeft;
             name.text = def.name;
 
-            var detail = UIFactory.Label(row, new Vector2(0f, 0.5f), new Vector2(118f, -26f),
-                new Vector2(400f, 40f), 26, "Detail");
+            var detail = UIFactory.Label(row, new Vector2(0f, 0.5f), new Vector2(158f, -26f),
+                new Vector2(360f, 40f), 26, "Detail");
             detail.alignment = TextAnchor.MiddleLeft;
             detail.color = NoteColor;
             detail.text = EffectDetail(effect);
@@ -317,6 +333,114 @@ namespace RogueBoard
             kind.alignment = TextAnchor.MiddleRight;
             kind.color = debuff ? new Color(1f, 0.5f, 0.5f) : new Color(0.7f, 1f, 0.75f);
             kind.text = debuff ? "DEBUFF" : "BUFF";
+            tap.transform.SetAsLastSibling();
+        }
+
+        RectTransform effectTooltip;
+
+        void ShowEffectTooltip(ActiveEffect effect)
+        {
+            CloseEffectTooltip();
+            var def = EffectsRegistry.Find(effect.id);
+            if (def == null || pauseMenu == null) return;
+            effectTooltip = UIFactory.Box(pauseMenu, "EffectTooltip", Middle, Vector2.zero,
+                new Vector2(650f, 430f), PanelColor).rectTransform;
+            var outline = UIFactory.Ensure<Outline>(effectTooltip);
+            outline.effectColor = def.kind == EffectKind.Debuff ? DebuffOutline : BuffOutline;
+            outline.effectDistance = new Vector2(3f, -3f);
+            var heading = UIFactory.Label(effectTooltip, new Vector2(0.5f, 1f), new Vector2(0f, -48f),
+                new Vector2(570f, 62f), 34, "Title");
+            heading.text = def.name;
+            heading.alignment = TextAnchor.MiddleCenter;
+            var type = UIFactory.Label(effectTooltip, new Vector2(0.5f, 1f), new Vector2(0f, -112f),
+                new Vector2(570f, 42f), 24, "Type");
+            type.text = def.kind == EffectKind.Debuff ? "DEBUFF" : "BUFF";
+            type.color = def.kind == EffectKind.Debuff ? new Color(1f, 0.5f, 0.5f) : new Color(0.7f, 1f, 0.75f);
+            type.alignment = TextAnchor.MiddleCenter;
+            var body = UIFactory.Label(effectTooltip, Middle, new Vector2(0f, -10f),
+                new Vector2(550f, 170f), 25, "Description");
+            body.text = EffectDescription(effect.id);
+            body.alignment = TextAnchor.MiddleCenter;
+            body.color = NoteColor;
+            var duration = UIFactory.Label(effectTooltip, new Vector2(0.5f, 0f), new Vector2(0f, 108f),
+                new Vector2(550f, 48f), 23, "Duration");
+            duration.text = EffectDetail(effect);
+            duration.alignment = TextAnchor.MiddleCenter;
+            UIFactory.Button(effectTooltip, new Vector2(0.5f, 0f), new Vector2(0f, 42f),
+                new Vector2(220f, 76f), "CLOSE", CloseEffectTooltip);
+        }
+
+        void CloseEffectTooltip()
+        {
+            if (effectTooltip != null) Destroy(effectTooltip.gameObject);
+            effectTooltip = null;
+        }
+
+        static string EffectDescription(string id)
+        {
+            switch (id)
+            {
+                case EffectsRegistry.SpiritWolf: return "A Spirit Wolf fights alongside you, dealing damage to your enemies while it remains active.";
+                case EffectsRegistry.RiteWolf: return "A Rite Wolf fights alongside you and applies its rite effect while it remains active.";
+                case EffectsRegistry.SparkWisp: return "A Spark Wisp supports you with its active summon effect.";
+                case EffectsRegistry.HealingTotem: return "A Healing Totem restores your health while it remains active.";
+                case EffectsRegistry.StoneTotem: return "A Stone Totem provides defensive support while it remains active.";
+                case EffectsRegistry.AvatarOfTheWild: return "The Avatar of the Wild summon empowers you while it remains active.";
+                case EffectsRegistry.Shield: return "Absorbs incoming damage before it reduces your health.";
+                case EffectsRegistry.Immune: return "Prevents incoming negative status effects while active.";
+                case EffectsRegistry.Blind: return "Reduces accuracy, causing attacks to miss more often.";
+                case EffectsRegistry.Silence: return "Prevents the use of abilities that require magic.";
+                case EffectsRegistry.Frostbite: return "Frostbite deals ongoing cold damage and weakens the target.";
+                case EffectsRegistry.Battered: return "Battered leaves the target weakened and more vulnerable.";
+                case EffectsRegistry.Exposed: return "Exposed makes the target more vulnerable to incoming attacks.";
+                case EffectsRegistry.Dazed: return "Dazed disrupts the target and can cause its action to miss.";
+                case EffectsRegistry.DefenseShred: return "Reduces the target's defense.";
+                case EffectsRegistry.ContractTarget: return "Marks the target as the focus of your Assassin's Contract.";
+                case EffectsRegistry.ArcaneStacks: return "Stores Arcane power used to strengthen your spell effects.";
+                case EffectsRegistry.Poison: return "Poison deals damage over time.";
+                case EffectsRegistry.Bleed: return "Bleeding causes damage over time.";
+                case EffectsRegistry.Burn: return "Burning deals damage over time.";
+                case EffectsRegistry.Freeze: return "Frozen prevents normal action while the effect lasts.";
+                case EffectsRegistry.Chilled: return "Chilled reduces the target's combat effectiveness.";
+                case EffectsRegistry.Shocked: return "Shocked leaves the target vulnerable to electrical effects.";
+                case EffectsRegistry.ManaBurn: return "Mana Burn drains or disrupts magical resources.";
+                case EffectsRegistry.Hypothermia: return "Hypothermia weakens the target through severe cold.";
+                case EffectsRegistry.ExplosiveRune: return "An explosive rune is attached and will trigger its effect.";
+                case EffectsRegistry.Stagger: return "Staggered disrupts the target's next action.";
+                case EffectsRegistry.SparkMark: return "A Spark Mark primes the target for follow-up spark effects.";
+                case EffectsRegistry.SmolderingSpark: return "Smoldering Spark applies its ongoing spark damage effect.";
+                case EffectsRegistry.OrbitShred: return "Reduces the target's defense.";
+                case EffectsRegistry.DuelistShred: return "Reduces the target's defense.";
+                case EffectsRegistry.Momentum: return "Builds momentum, increasing the benefit of your Shadowblade techniques.";
+                case EffectsRegistry.Echoes: return "Stores Umbral Echoes for empowered Shadowblade techniques.";
+                case EffectsRegistry.Shadows: return "Court Shadows are accumulated for Shadowblade effects.";
+                case EffectsRegistry.Contract: return "An Assassin's Contract is active on your current target.";
+                case EffectsRegistry.Marked: return "The target is marked for death and is easier to finish.";
+                case EffectsRegistry.Zeal: return "Zeal builds power for Paladin attacks and abilities.";
+                case EffectsRegistry.Penance: return "Penance stacks empower your Paladin effects.";
+                case EffectsRegistry.Radiance: return "Radiance empowers your Paladin support effects.";
+                case EffectsRegistry.Charge: return "Stores Charge for a stronger Paladin follow-up.";
+                case EffectsRegistry.Trance: return "Trance strengthens your Paladin combat effects.";
+                case EffectsRegistry.Crusade: return "Crusade builds power for your Paladin attacks.";
+                case EffectsRegistry.Wrathful: return "Wrathful stacks empower your Paladin damage.";
+                case EffectsRegistry.Banner: return "Your banner is active and provides its party benefit.";
+                case EffectsRegistry.Sanctum: return "Sanctum strengthens your defensive support.";
+                case EffectsRegistry.Spirit: return "Spirit empowers your Paladin's spiritual effects.";
+                case EffectsRegistry.Stalwart: return "Stalwart strengthens your defenses.";
+                case EffectsRegistry.Blessing: return "A blessing is active and provides its associated benefit.";
+                case EffectsRegistry.OrbitingBlades: return "Blades orbit you and strike as your Blade Charmer effects trigger.";
+                case EffectsRegistry.Tempo: return "Tempo stacks build toward stronger Blade Charmer cadence effects.";
+                case EffectsRegistry.Armory: return "Armory stacks strengthen your Blade Charmer weapon and defense effects.";
+                case EffectsRegistry.ArcaneTempo: return "Arcane Tempo stacks improve your cadence and arcane effects.";
+                case EffectsRegistry.Ward: return "Warding Cadence reduces damage taken.";
+                case EffectsRegistry.Sentinel: return "Mirror Sentinel reduces incoming damage for its remaining duration.";
+                case EffectsRegistry.Focus: return "Focus builds toward stronger Duelist attacks.";
+                case EffectsRegistry.Flow: return "Flow stacks empower your Duelist techniques.";
+                case EffectsRegistry.CritDamageStacks: return "Increases the damage dealt by critical hits.";
+                case EffectsRegistry.BlindMiss: return "Blinding Dance causes enemies to miss more often.";
+                case EffectsRegistry.LastStand: return "Last Stand grants its defensive and recovery effects.";
+                default: return "This effect is currently applied to you. Its displayed stacks and remaining turns are shown below.";
+            }
         }
 
         // "3 stacks, 2 turns left", or "Lasts until removed" for an effect with neither.

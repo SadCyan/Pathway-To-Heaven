@@ -1,13 +1,13 @@
 # Duelist (Agility) — Planned Class
 
 **Affinity:** Agility  
-**Status:** Planned / design-only — not yet implemented in `Classes.cs` or `Skills.cs`  
+**Status:** Implemented — Tier 1, modifiers, Tier 2, Tier 3, combat hooks, and class icon assets are present in the project  
 **Source:** `planned-classes.md` (Tier 1), `third-wave-stages/duelist-tier-2-3.md` (Tier 2/3)  
 **Description:** A precision duelist who parries incoming blows, chains crits into extra strikes, builds Focus, and cashes it for a Perfect Strike.
 
-This document consolidates the planned Duelist kit (Tier 1 foundation plus the Tier 2 and
-Tier 3 slate) into the same organization as the implemented class docs. Numbers are
-placeholders for simulation and tuning; skill IDs are not assigned until implementation.
+This document records the implemented Duelist kit (Tier 1 foundation plus the Tier 2 and
+Tier 3 slate) in the same organization as the other class docs. Skill IDs and tuning values
+are implemented in `Skills.cs`; this document remains the design reference for balance review.
 
 **Planned skills:** 10 base skills, 20 modifiers, 20 Tier 2 skills, 11 Tier 3 skills (61 total).
 

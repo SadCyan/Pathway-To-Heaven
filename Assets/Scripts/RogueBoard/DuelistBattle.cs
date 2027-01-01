@@ -10,11 +10,10 @@ namespace RogueBoard
 
         int duFocus, duFlowStacks, duFlurryThisTurn, duExtraHitsThisTurn, duTotalExtraHitsThisTurn;
         int duCritDamageStacks, duGrandmasterCritStacks, duFocusSpendCritStacks;
-        int duNextCritChancePct, duNextCritDamagePct, duNextAttackDamageBonusPct;
+        int duNextCritChancePct, duNextCritDamagePct, duAttackCritDamagePct, duNextAttackDamageBonusPct;
         int duLastStandDrTurns, duLastStandHealTurns, duLastStandHealPct;
         int duCritFocusTurnsUsed, duRiposteDepth;
-        int duVitalFlowTurnUsed, duHeartseekerDrTurns;
-        int duAdvanceFocusActionId, duActionCounter;
+        int duVitalFlowTurnUsed;
         int duFirstAttackTurn, duHitSerial, duFocusMindSerial;
         bool duPerfectStrikeArmed, duPerfectStrikePendingConsume, duLastStandArmed;
         bool duLastStandUsed, duLastArgumentUsed;
@@ -42,6 +41,7 @@ namespace RogueBoard
             duFocusSpendCritStacks = 0;
             duNextCritChancePct = 0;
             duNextCritDamagePct = 0;
+            duAttackCritDamagePct = 0;
             duNextAttackDamageBonusPct = 0;
             duLastStandDrTurns = 0;
             duLastStandHealTurns = 0;
@@ -49,9 +49,6 @@ namespace RogueBoard
             duCritFocusTurnsUsed = 0;
             duRiposteDepth = 0;
             duVitalFlowTurnUsed = 0;
-            duHeartseekerDrTurns = 0;
-            duAdvanceFocusActionId = -1;
-            duActionCounter = 0;
             duFirstAttackTurn = -1;
             duHitSerial = 0;
             duFocusMindSerial = -1;
@@ -137,7 +134,7 @@ namespace RogueBoard
                     bonus += Skill(Skills.VitalPoint) + Skill(Skills.VitalMastery);
             }
 
-            if (Has(Skills.FlowingSteel)) bonus += duFlowStacks * Skill(Skills.FlowingSteel, 1);
+            if (Has(Skills.FlowingSteel)) bonus += duFlowStacks * Skill(Skills.FlowingSteel, 2);
             if (target != null && (target.staggerTurns > 0 || target.blinded)) bonus += Skill(Skills.RelentlessAdvance);
             if (target != null && target.duelistBlindStacks > 0) bonus += target.duelistBlindStacks * Skill(Skills.BlindingDance);
             if (duNextCritChancePct > 0) bonus += duNextCritChancePct;
@@ -147,7 +144,7 @@ namespace RogueBoard
             if (duAttackIsTurnFirst && Has(Skills.GrandmastersPoise)) bonus += Skill(Skills.GrandmastersPoise);
             // Opening Gambit: every N turns (value 1 = N), the first attack gains a crit bonus (value 2).
             if (duAttackIsTurnFirst && Has(Skills.OpeningGambit) && round % Math.Max(1, Skill(Skills.OpeningGambit, 1)) == 0)
-                bonus += Skill(Skills.OpeningGambit, 2);
+                bonus += Skill(Skills.OpeningGambit, 3);
 
             if (duAttackIsFlurry && Has(Skills.BladeStorm)) bonus += Skill(Skills.BladeStorm, 1);
             if (log.countering && Has(Skills.RiposteMastery)) bonus += Skill(Skills.RiposteMastery, 1);
@@ -158,10 +155,11 @@ namespace RogueBoard
         void DuelistBeforeAttack(Enemy target, bool firstAttack, bool swing, ref float power, ref bool canMiss, ref float bonus)
         {
             if (!IsDuelist) return;
-            duActionCounter++;
             duHitSerial++;
             duPerfectStrikePendingConsume = false;
             duPerfectStrikeCrit = false;
+            duAttackCritDamagePct = swing ? duNextCritDamagePct : 0;
+            if (swing) duNextCritDamagePct = 0;
             duAttackIsFlurry = duPendingFlurry;
             duPendingFlurry = false;
             duAttackIsTurnFirst = !log.countering && duFirstAttackTurn != round;
@@ -302,19 +300,19 @@ namespace RogueBoard
             if (log.countering && Has(Skills.RiposteMastery)) mult += Skill(Skills.RiposteMastery) / 100f;
             if (isCrit)
             {
-                mult += duGrandmasterCritStacks * Skill(Skills.GrandmastersPoise, 1) / 100f;
+                mult += duGrandmasterCritStacks * Skill(Skills.GrandmastersPoise, 2) / 100f;
                 mult += duFocusSpendCritStacks * Skill(Skills.DuelistsCrown, 2) / 100f;
                 mult += Skill(Skills.DuelistPrecision, 1) / 100f;
                 if (Has(Skills.FocusedStrike)) mult += duFocus * Skill(Skills.FocusedStrike) / 100f;
-                if (Has(Skills.FlowingSteel)) mult += duFlowStacks * Skill(Skills.FlowingSteel, 2) / 100f;
+                if (Has(Skills.FlowingSteel)) mult += duFlowStacks * Skill(Skills.FlowingSteel, 3) / 100f;
                 if (Has(Skills.PiercingCrescendo) && target != null && target == duLastHitTarget)
                     mult += Skill(Skills.PiercingCrescendo, 1) / 100f;
-                if (duNextCritDamagePct > 0) { mult += duNextCritDamagePct / 100f; duNextCritDamagePct = 0; }
+                if (duAttackCritDamagePct > 0) mult += duAttackCritDamagePct / 100f;
                 if (target != null && target.blinded) mult += Skill(Skills.FeintMastery, 1) / 100f;
                 if (enemies.Count(e => e.hp > 0) == 1)
                 {
-                    mult += Skill(Skills.LoneDuel, 1) / 100f;
-                    mult += Skill(Skills.Heartseeker, 2) / 100f;
+                    mult += Skill(Skills.LoneDuel, 2) / 100f;
+                    mult += Skill(Skills.Heartseeker, 3) / 100f;
                 }
                 if (target != null && Has(Skills.CoupDeGrace) && target.hp * 100 < target.maxHp * Skill(Skills.CoupDeGrace))
                     mult += Skill(Skills.CoupDeGrace, 1) / 100f;
@@ -344,12 +342,12 @@ namespace RogueBoard
             if (target.duelistBlindStacks > 0) target.duelistBlindStacks = 0;
             if (duStaggerExpiryCritChance.ContainsKey(target)) duStaggerExpiryCritChance.Remove(target);
             duNextCritChancePct = 0;
-            duNextCritDamagePct = 0;
+            duAttackCritDamagePct = 0;
 
             // Duelist's Honor: the Perfect Strike also strikes an extra time (after one-shot buffs are cleared) and grants a shield.
             if (psHonor && Alive && target.hp > 0)
             {
-                AddShieldPct(Skill(Skills.DuelistsHonor, 1));
+                AddShieldPct(Skill(Skills.DuelistsHonor, 2));
                 duTotalExtraHitsThisTurn++;
                 int honorIdx = duTotalExtraHitsThisTurn;
                 int honorBefore = duLandCount;
@@ -374,7 +372,7 @@ namespace RogueBoard
                 }
                 if (Has(Skills.CriticalMastery)) duCritDamageStacks = Math.Min(10, duCritDamageStacks + 1);
                 if (Has(Skills.GrandmastersPoise))
-                    duGrandmasterCritStacks = Math.Min(Skill(Skills.GrandmastersPoise, 2), duGrandmasterCritStacks + 1);
+                    duGrandmasterCritStacks = Math.Min(Skill(Skills.GrandmastersPoise, 3), duGrandmasterCritStacks + 1);
 
                 if (Has(Skills.VitalFlow) && duVitalFlowTurnUsed == 0)
                 {
@@ -522,7 +520,7 @@ namespace RogueBoard
             if (Has(Skills.GatheringSteel) && index % Skill(Skills.GatheringSteel) == 0)
             {
                 GainDuelistFocus(1, allowHeal: true);
-                int maxStacks = Math.Max(1, Skill(Skills.GatheringSteel, 2));
+                int maxStacks = Math.Max(1, Skill(Skills.GatheringSteel, 3));
                 duNextAttackDamageBonusPct = Math.Min(maxStacks * Skill(Skills.GatheringSteel, 1),
                     duNextAttackDamageBonusPct + Skill(Skills.GatheringSteel, 1));
             }
@@ -638,7 +636,7 @@ namespace RogueBoard
             if (duHeartseekerDrArmed && Has(Skills.Heartseeker))
             {
                 duHeartseekerDrArmed = false;
-                taken = Math.Max(1, taken * (100 - Skill(Skills.Heartseeker, 1)) / 100);
+                taken = Math.Max(1, taken * (100 - Skill(Skills.Heartseeker, 2)) / 100);
             }
             return taken;
         }
@@ -654,7 +652,7 @@ namespace RogueBoard
             if (!IsDuelist || !blind || !Has(Skills.BlindingDance)) return;
             if (!duBlindingDanceTurnGuard.Add(enemy)) return;
             GainDuelistFocus(1, allowHeal: true);
-            enemy.duelistBlindStacks = Math.Min(Skill(Skills.BlindingDance, 1), enemy.duelistBlindStacks + 1);
+            enemy.duelistBlindStacks = Math.Min(Skill(Skills.BlindingDance, 2), enemy.duelistBlindStacks + 1);
         }
 
         void DuelistOnStaggerExpired(Enemy enemy)
@@ -684,7 +682,7 @@ namespace RogueBoard
             if (overflow > 0 && Has(Skills.PerfectClarity))
             {
                 for (int i = 0; i < overflow; i++)
-                    duNextCritDamagePct = Math.Min(Skill(Skills.PerfectClarity, 1) * Skill(Skills.PerfectClarity),
+                    duNextCritDamagePct = Math.Min(Skill(Skills.PerfectClarity, 1) * Skill(Skills.PerfectClarity, 2),
                         duNextCritDamagePct + Skill(Skills.PerfectClarity));
             }
             // Focused Mind: heal once per hit, no matter how much Focus the hit grants.
@@ -705,11 +703,11 @@ namespace RogueBoard
                 if (Has(Skills.FocusedDuelist))
                 {
                     int shieldPct = Skill(Skills.FocusedDuelist, 1) * spent;
-                    if (Has(Skills.PerfectDuelist)) shieldPct = shieldPct * (100 + Skill(Skills.PerfectDuelist, 1)) / 100;
+                    if (Has(Skills.PerfectDuelist)) shieldPct = shieldPct * (100 + Skill(Skills.PerfectDuelist, 2)) / 100;
                     AddShieldPct(shieldPct);
                 }
                 if (Has(Skills.DuelistsCrown))
-                    duFocusSpendCritStacks = Math.Min(Skill(Skills.DuelistsCrown, 3), duFocusSpendCritStacks + 1);
+                    duFocusSpendCritStacks = Math.Min(Skill(Skills.DuelistsCrown, 4), duFocusSpendCritStacks + 1);
             }
         }
 
@@ -741,11 +739,11 @@ namespace RogueBoard
                 return true;
             }
 
-            if (Has(Skills.LastArgument) && !duLastArgumentUsed && duFocus >= 4 &&
+            if (Has(Skills.LastArgument) && !duLastArgumentUsed && duFocus >= Skill(Skills.LastArgument, 1) &&
                 duHeroHpBeforeHit * 100 <= hero.maxHp * Skill(Skills.LastArgument))
             {
                 duLastArgumentUsed = true;
-                ConsumeDuelistFocus(4);
+                ConsumeDuelistFocus(Skill(Skills.LastArgument, 1));
                 hero.hp = 1;
                 AddShieldPct(Skill(Skills.LastArgument, 2));
                 log.Add("Last Argument saves you at 1 HP!");

@@ -41,17 +41,17 @@ The T1 kit is the Stage 11 design and is kept as the canonical starting point.
 
 ### Modifiers (18)
 Alpha Wolf (2: wolf +1/+2 attacks), Twin Howl (1: wolf +1 attack), Blazing Wisp (2: wisp +1/+2 pulses),
-Echoing Spark (2: wisp +1/+2 immediate pulses on summon), Soothing Totem (2: +1/+2 heals), Renewing Totem (1: immediate heal + shield),
-Reinforced Stone (2: +1/+2 shield actions), Sturdy Totem (1: immediate shield action), Pack Leader (1: minions extra attack vs <50% HP enemy),
-Spirit Link (1: totem summon makes other totems act), Endless Hunger (2: new summon +1/+2 immediate actions), Spirit Burst (1: fade deals 50% attack AoE),
+Echoing Spark (2: wisp queues +1/+2 pulses for its first active Summon Phase), Soothing Totem (2: +1/+2 heals), Renewing Totem (1: queued heal + shield on first active Summon Phase),
+Reinforced Stone (2: +1/+2 shield actions), Sturdy Totem (1: queued shield action for first active Summon Phase), Pack Leader (1: minions extra attack vs <50% HP enemy),
+Spirit Link (1: totem summon makes other totems act), Endless Hunger (2: new summon queues +1/+2 actions for its first active Summon Phase), Spirit Burst (1: fade deals 50% attack AoE),
 Hunter's Rhythm (2: Rite needs 1/2 fewer Summon actions), Feral Hunt (2: Rite wolf +1/+2 attacks), Elder Ward (1: Ancestral Guard hit gives summons extra action next phase),
-Spirit Aegis (1: fade makes oldest remaining summon act immediately), Primal Fury (2: Avatar +1/+2 attacks), Enduring Wilds (1: Avatar immediate extra action on summon).
+Spirit Aegis (1: fade makes oldest remaining summon act immediately), Primal Fury (2: Avatar +1/+2 attacks), Enduring Wilds (1: Avatar queues an extra action for its first active Summon Phase).
 
 ### T1 Synergistic Combos
 1. **Wolfpack Hunt** — Call Spirit Wolf + Alpha Wolf + Twin Howl + Feral Bond + Pack Leader + Rite of the Hunt + Hunter's Rhythm + Feral Hunt. A single-target shredder; Rite wolves refill the pack while Spirit Feasts/summons keep the rotation moving.
 2. **Grand Carousel** — Call Spirit Wolf + Spark Wisp + Healing Totem + Stone Totem + Avatar of the Wild + Soothing Totem + Reinforced Stone + Spirit Link + Totem Mastery. Cycles every ally in order; each totem summon triggers Spirit Link, keeping all four effects rolling.
 3. **Funeral Pyre** — Spark Wisp + Rite of the Hunt + Spirit Feast + Endless Hunger + Spirit Burst + Spirit Aegis + Spirit Link. Short-lived summons are meant to fade: every expiry/replacement heals, bursts the pack, and lets the oldest survivor act immediately.
-4. **Opening Fanfare** — Any summon skills + Endless Hunger + Echoing Spark + Renewing Totem + Sturdy Totem + Enduring Wilds. Every summon arrives already acting: front-loaded burst and shields before the enemy's first turn.
+4. **Opening Fanfare** — Any summon skills + Endless Hunger + Echoing Spark + Renewing Totem + Sturdy Totem + Enduring Wilds. Every summon queues a burst and shields for its first active Summon Phase, rather than acting on the round it arrives.
 5. **Avatar Ascendant** — Avatar of the Wild + Primal Fury + Enduring Wilds + Totem Mastery + Spirit Link + Healing Totem/Stone Totem. Avatar turns are AoE + shield walls; Spirit Link turns support-totem turns into extra Avatar actions.
 6. **Guardian Chorus** — Ancestral Guard + Elder Ward + Spirit Aegis + Spirit Feast + Endless Hunger. Taking hits feeds extra summon actions; fades feed heals and more actions; the hero is hardest to kill while the field stays crowded.
 
@@ -155,7 +155,7 @@ Caps added for once-per-round triggers, immediate-action stacks, and max-stack w
 ## Tier 2 — Normal Skills (10)
 
 **First Howl** — *Anchor: Call Spirit Wolf*
-- **R1 / R2:** At battle start, summon a Spirit Wolf for **2 / 3** rounds (does not advance rotation, Rite counter, or Rite of the Hunt). It performs **1 / 2** immediate attacks on arrival.
+- **R1 / R2:** At battle start, summon a Spirit Wolf for **2 / 3** rounds (does not advance rotation, Rite counter, or Rite of the Hunt). It queues **1 / 2** additional attacks for its first active Summon Phase.
 
 **Smoldering Spark** — *Anchor: Spark Wisp*
 - **R1 / R2:** Enemies hit by Spark Wisp deal **6% / 10%** less damage for 2 turns (refreshes; stacks once from Spark Wisp).

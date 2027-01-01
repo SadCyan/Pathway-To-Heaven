@@ -344,8 +344,21 @@ namespace RogueBoard
                 var def = EffectsRegistry.Find(effect.id);
                 if (def == null || def.kind != EffectKind.Debuff) continue;
                 if (shown >= MaxIcons) break;
-                icons[shown].color = def.iconColor;
-                glyphs[shown].text = def.glyph;
+                var sprite = Resources.Load<Sprite>("Effects/" + effect.id);
+                if (sprite != null)
+                {
+                    icons[shown].sprite = sprite;
+                    icons[shown].preserveAspect = true;
+                    icons[shown].color = Color.white;
+                    glyphs[shown].gameObject.SetActive(false);
+                }
+                else
+                {
+                    icons[shown].sprite = null;
+                    icons[shown].color = def.iconColor;
+                    glyphs[shown].text = def.glyph;
+                    glyphs[shown].gameObject.SetActive(true);
+                }
                 icons[shown].gameObject.SetActive(true);
                 shown++;
             }

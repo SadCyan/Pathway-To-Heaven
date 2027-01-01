@@ -8,15 +8,16 @@ namespace RogueBoard
     public enum EffectKind { Buff, Debuff }
 
     // One kind of non-permanent combat effect: its name, how its icon looks and how far it stacks.
-    // Icons are placeholders (a colored tile with a short glyph) until real art exists.
+    // Icons use class-specific sprite art when available; glyph/color remain as a fallback.
     public sealed class EffectDef
     {
         public readonly string id, name, glyph;
         public readonly EffectKind kind;
         public readonly int maxStacks;     // base cap; 0 = no fixed cap (the skill that applies it sets it)
         public readonly Color iconColor;
+        public readonly Sprite icon;
 
-        public EffectDef(string id, string name, string glyph, EffectKind kind, int maxStacks, Color iconColor)
+        public EffectDef(string id, string name, string glyph, EffectKind kind, int maxStacks, Color iconColor, string iconResource = null)
         {
             this.id = id;
             this.name = name;
@@ -24,6 +25,12 @@ namespace RogueBoard
             this.kind = kind;
             this.maxStacks = maxStacks;
             this.iconColor = iconColor;
+            icon = id == null ? null : (
+                (string.IsNullOrEmpty(iconResource) ? null : Resources.Load<Sprite>(iconResource)) ??
+                Resources.Load<Sprite>("Effects/spellweaver_" + id) ??
+                Resources.Load<Sprite>("Effects/shadowblade_" + id) ??
+                Resources.Load<Sprite>("Effects/paladin_" + id) ??
+                Resources.Load<Sprite>("Effects/" + id));
         }
     }
 
@@ -68,7 +75,7 @@ namespace RogueBoard
             OrbitShred = "orbit_shred", DuelistShred = "duelist_shred",
             OrbitingBlades = "orbiting_blades", Tempo = "tempo", Armory = "armory", ArcaneTempo = "arcane_tempo",
             Focus = "focus", Flow = "flow", CritDamageStacks = "crit_damage_stacks", BlindMiss = "blind_miss",
-            LastStand = "last_stand", Sentinel = "sentinel", Ward = "ward",
+            LastStand = "last_stand", Sentinel = "sentinel", Ward = "ward", PerfectStrike = "duelist_perfect_strike", GuaranteedCrit = "duelist_guaranteed_crit",
             SpiritWolf = "spirit_wolf", RiteWolf = "rite_wolf", SparkWisp = "spark_wisp",
             HealingTotem = "healing_totem", StoneTotem = "stone_totem", AvatarOfTheWild = "avatar_of_the_wild";
 
@@ -83,7 +90,7 @@ namespace RogueBoard
             new EffectDef(Bleed, "Bleed", "BL", EffectKind.Debuff, 2, new Color(0.8f, 0.1f, 0.12f)),
             new EffectDef(Burn, "Burn", "BU", EffectKind.Debuff, 1, new Color(1f, 0.5f, 0.1f)),
             new EffectDef(Freeze, "Frozen", "FR", EffectKind.Debuff, 1, new Color(0.5f, 0.9f, 1f)),
-            new EffectDef(Blind, "Blind", "BD", EffectKind.Debuff, 1, new Color(0.45f, 0.45f, 0.5f)),
+            new EffectDef(Blind, "Blind", "BD", EffectKind.Debuff, 1, new Color(0.45f, 0.45f, 0.5f), "Skills/feint"),
             new EffectDef(Silence, "Silence", "SI", EffectKind.Debuff, 1, new Color(0.6f, 0.3f, 0.75f)),
             new EffectDef(Frostbite, "Frostbite", "FB", EffectKind.Debuff, 1, new Color(0.6f, 0.85f, 1f)),
             new EffectDef(Battered, "Battered", "BA", EffectKind.Debuff, 1, new Color(0.7f, 0.5f, 0.3f)),
@@ -119,22 +126,24 @@ namespace RogueBoard
             new EffectDef(Stalwart, "Stalwart", "SW", EffectKind.Buff, 0, new Color(0.5f, 0.7f, 0.5f)),
             new EffectDef(Blessing, "Blessing", "BS", EffectKind.Buff, 0, new Color(1f, 0.9f, 0.5f)),
             // Blade Charmer / Duelist / Summoner
-            new EffectDef(Stagger, "Staggered", "ST", EffectKind.Debuff, 1, new Color(0.85f, 0.65f, 0.2f)),
+            new EffectDef(Stagger, "Staggered", "ST", EffectKind.Debuff, 1, new Color(0.85f, 0.65f, 0.2f), "Skills/disarm"),
             new EffectDef(SparkMark, "Spark Mark", "SM", EffectKind.Debuff, 1, new Color(0.5f, 0.9f, 1f)),
             new EffectDef(SmolderingSpark, "Smoldering", "SS", EffectKind.Debuff, 1, new Color(1f, 0.45f, 0.2f)),
-            new EffectDef(OrbitShred, "Blade Shred", "OS", EffectKind.Debuff, 25, new Color(0.75f, 0.6f, 0.9f)),
-            new EffectDef(DuelistShred, "Duelist Shred", "DU", EffectKind.Debuff, 28, new Color(0.9f, 0.5f, 0.55f)),
-            new EffectDef(OrbitingBlades, "Orbiting Blades", "OB", EffectKind.Buff, 0, new Color(0.75f, 0.8f, 1f)),
-            new EffectDef(Tempo, "Tempo", "TP", EffectKind.Buff, 3, new Color(0.95f, 0.75f, 0.4f)),
-            new EffectDef(Armory, "Armory", "AM", EffectKind.Buff, 15, new Color(0.8f, 0.75f, 0.55f)),
-            new EffectDef(ArcaneTempo, "Arcane Tempo", "AT", EffectKind.Buff, 8, new Color(0.65f, 0.5f, 1f)),
-            new EffectDef(Focus, "Focus", "FO", EffectKind.Buff, 0, new Color(0.55f, 0.85f, 1f)),
-            new EffectDef(Flow, "Flow", "FL", EffectKind.Buff, 12, new Color(0.45f, 0.95f, 0.75f)),
-            new EffectDef(CritDamageStacks, "Crit Damage", "CD", EffectKind.Buff, 8, new Color(1f, 0.55f, 0.45f)),
-            new EffectDef(BlindMiss, "Blinding Dance", "BM", EffectKind.Buff, 3, new Color(0.75f, 0.7f, 0.9f)),
-            new EffectDef(LastStand, "Last Stand", "LS", EffectKind.Buff, 1, new Color(1f, 0.8f, 0.3f)),
-            new EffectDef(Sentinel, "Mirror Sentinel", "MS", EffectKind.Buff, 1, new Color(0.7f, 0.85f, 1f)),
-            new EffectDef(Ward, "Warding Cadence", "WC", EffectKind.Buff, 4, new Color(0.65f, 0.9f, 0.85f)),
+            new EffectDef(OrbitShred, "Blade Shred", "OS", EffectKind.Debuff, 25, new Color(0.75f, 0.6f, 0.9f), "Effects/status_defense_shred"),
+            new EffectDef(DuelistShred, "Duelist Shred", "DU", EffectKind.Debuff, 28, new Color(0.9f, 0.5f, 0.55f), "Skills/sundering_blades"),
+            new EffectDef(OrbitingBlades, "Orbiting Blades", "OB", EffectKind.Buff, 0, new Color(0.75f, 0.8f, 1f), "Effects/status_orbiting_blades"),
+            new EffectDef(Tempo, "Tempo", "TP", EffectKind.Buff, 3, new Color(0.95f, 0.75f, 0.4f), "Effects/status_tempo"),
+            new EffectDef(Armory, "Armory", "AM", EffectKind.Buff, 15, new Color(0.8f, 0.75f, 0.55f), "Effects/status_blade_ward"),
+            new EffectDef(ArcaneTempo, "Arcane Tempo", "AT", EffectKind.Buff, 8, new Color(0.65f, 0.5f, 1f), "Effects/status_momentum"),
+            new EffectDef(Focus, "Focus", "FO", EffectKind.Buff, 0, new Color(0.55f, 0.85f, 1f), "Skills/focused_strike"),
+            new EffectDef(Flow, "Flow", "FL", EffectKind.Buff, 12, new Color(0.45f, 0.95f, 0.75f), "Skills/flowing_steel"),
+            new EffectDef(CritDamageStacks, "Crit Damage", "CD", EffectKind.Buff, 10, new Color(1f, 0.55f, 0.45f), "Skills/critical_mastery"),
+            new EffectDef(BlindMiss, "Blinding Dance", "BM", EffectKind.Buff, 3, new Color(0.75f, 0.7f, 0.9f), "Skills/blinding_dance"),
+            new EffectDef(LastStand, "Last Stand", "LS", EffectKind.Buff, 1, new Color(1f, 0.8f, 0.3f), "Skills/last_stand"),
+            new EffectDef(PerfectStrike, "Perfect Strike", "PS", EffectKind.Buff, 1, new Color(0.95f, 0.8f, 0.35f), "Skills/duelists_pledge"),
+            new EffectDef(GuaranteedCrit, "Guaranteed Crit", "GC", EffectKind.Buff, 1, new Color(1f, 0.55f, 0.35f), "Skills/duelist_precision"),
+            new EffectDef(Sentinel, "Mirror Sentinel", "MS", EffectKind.Buff, 1, new Color(0.7f, 0.85f, 1f), "Effects/status_mirror_ward"),
+            new EffectDef(Ward, "Warding Cadence", "WC", EffectKind.Buff, 4, new Color(0.65f, 0.9f, 0.85f), "Effects/status_damage_reduction"),
             new EffectDef(SpiritWolf, "Spirit Wolf", "SW", EffectKind.Buff, 0, new Color(0.65f, 0.8f, 1f)),
             new EffectDef(RiteWolf, "Rite Wolf", "RW", EffectKind.Buff, 0, new Color(0.95f, 0.65f, 0.45f)),
             new EffectDef(SparkWisp, "Spark Wisp", "SP", EffectKind.Buff, 0, new Color(0.5f, 0.9f, 1f)),
@@ -241,8 +250,10 @@ namespace RogueBoard
                 if (duFlowStacks > 0) list.Add(ActiveEffect.Of(EffectsRegistry.Flow, duFlowStacks, 0));
                 if (duCritDamageStacks > 0) list.Add(ActiveEffect.Of(EffectsRegistry.CritDamageStacks, duCritDamageStacks, 0));
                 { int blindStacks = enemies.Sum(e => e.duelistBlindStacks); if (blindStacks > 0) list.Add(ActiveEffect.Of(EffectsRegistry.BlindMiss, blindStacks, 0)); }
-                if (duLastStandDrTurns > 0 || duLastStandHealTurns > 0)
-                    list.Add(ActiveEffect.Of(EffectsRegistry.LastStand, 0, Math.Max(duLastStandDrTurns, duLastStandHealTurns)));
+                if (duLastStandArmed || duLastStandDrTurns > 0 || duLastStandHealTurns > 0)
+                    list.Add(ActiveEffect.Of(EffectsRegistry.LastStand, 0, Math.Max(duLastStandArmed ? 1 : 0, Math.Max(duLastStandDrTurns, duLastStandHealTurns))));
+                if (duPerfectStrikeArmed) list.Add(ActiveEffect.Of(EffectsRegistry.PerfectStrike, 0, 0));
+                else if (duNextGuaranteedCrit) list.Add(ActiveEffect.Of(EffectsRegistry.GuaranteedCrit, 0, 0));
             }
             if (IsSummoner)
             {
