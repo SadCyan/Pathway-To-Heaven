@@ -137,6 +137,7 @@ namespace RogueBoard
                 : CreateSummonFromSkill(learned[suRotationIndex++ % learned.Count]);
 
             AddSummon(summoned, triggerArrival: true);
+            if (!Alive) return;
 
             if (Has(Skills.RiteOfTheHunt))
             {
@@ -145,6 +146,7 @@ namespace RogueBoard
                 {
                     int rDur = 3 + (Has(Skills.HuntingPack) ? 1 : 0);
                     AddSummon(new SummonInstance { kind = SummonKind.RiteWolf, duration = rDur, baseDuration = rDur }, triggerArrival: true);
+                    if (!Alive) return;
                 }
             }
 
@@ -307,8 +309,8 @@ namespace RogueBoard
             float finalMult = s.powerMult * powerMult * SummonCategoryMultiplier(s);
             int result = 0;
 
-            var targetEnemy = FirstAlive();
-            if (s.isWolf && Has(Skills.PackLeader))
+            var targetEnemy = enemies.FirstOrDefault(e => e.hp > 0);
+            if (targetEnemy != null && s.isWolf && Has(Skills.PackLeader))
             {
                 var lowHp = enemies.FirstOrDefault(e => e.hp > 0 && e.hp * 2 < e.maxHp);
                 if (lowHp != null) targetEnemy = lowHp;
