@@ -378,27 +378,15 @@ namespace RogueBoard
                 }
                 else
                 {
-                    if (IsBladeCharmer) BeginBladeCharmerAction();
-                    try
-                    {
-                        float power = mirrorReady ? Skill(Skills.Afterimage, 1) / 100f : 1f;
-                        ShadowReleaseEchoes();
-                        if (!Alive) break;
-                        mirrorReady = false;
-                        bool freeCommand = IsBladeCharmer && TryConsumePreActionUnbreakableMirror(FirstAlive());
-                        if (!freeCommand)
-                        {
-                            Attack(FirstAlive(), power, true, true, "You hit");
-                            FollowUps();
-                            SpellweaverExtraAttack();
-                            PaladinAfterHeroSwing();
-                            BladeCharmerAfterHeroSwing();
-                        }
-                    }
-                    finally
-                    {
-                        if (IsBladeCharmer) EndBladeCharmerAction();
-                    }
+                    float power = mirrorReady ? Skill(Skills.Afterimage, 1) / 100f : 1f;
+                    ShadowReleaseEchoes();
+                    if (!Alive) break;
+                    mirrorReady = false;
+                    Attack(FirstAlive(), power, true, true, "You hit");
+                    FollowUps();
+                    SpellweaverExtraAttack();
+                    PaladinAfterHeroSwing();
+                    BladeCharmerAfterHeroSwing();
                 }
 
                 if (IsSummoner && Alive) SummonerPhase();
@@ -441,15 +429,6 @@ namespace RogueBoard
             if (target == null || target.hp <= 0) target = FirstAlive();
             if (target == null || hero.hp <= 0) return;
 
-            bool prevDaggerPrimary = bcResolvingDaggerHailPrimary;
-            bool prevGreataxePrimary = bcResolvingGreataxePrimary;
-            string prevSourceTag = bcDamageSourceTag;
-            bool primarySwing = IsBladeCharmer && swing && firstAttack &&
-                !bcResolvingEncore && !bcResolvingFinalEncore;
-            bcResolvingDaggerHailPrimary = primarySwing && bcCadenceStep == 0;
-            bcResolvingGreataxePrimary = primarySwing && bcCadenceStep == 1;
-            if (bcResolvingDaggerHailPrimary) bcDamageSourceTag = "dagger_hail";
-
             float bonus = 1f;
             bool silent = false;
             if (dodged)
@@ -467,13 +446,10 @@ namespace RogueBoard
             DuelistBeforeAttack(target, firstAttack, swing, ref power, ref canMiss, ref bonus);
             BladeCharmerBeforeAttack(target, firstAttack, swing, preserveCadence, ref power, ref bonus);
 
-            if (canMiss && !bcResolvingFinalEncore && Chance(BaseMiss))
+            if (canMiss && Chance(BaseMiss))
             {
                 Missed(target, swing);
                 if (swing) GainStacks(Has(Skills.ArcaneMastery) ? 2 : 1);
-                bcResolvingDaggerHailPrimary = prevDaggerPrimary;
-                bcResolvingGreataxePrimary = prevGreataxePrimary;
-                bcDamageSourceTag = prevSourceTag;
                 return;
             }
 
@@ -519,8 +495,7 @@ namespace RogueBoard
                     (Has("vanishing_act") && vanishDodges > 0 ? Skill("vanishing_act") : 0) +
                     sbDeathIncarnateStacks * Skill("death_incarnate") + sbMomentum * Skill("momentum", 2))))
             {
-                if (!forcedCrit)
-                    power *= CritPower(target) * (Has("blindspot") && target.blinded ? (1f + Skill("blindspot") / 100f) : 1f);
+                power *= CritPower(target) * (Has("blindspot") && target.blinded ? (1f + Skill("blindspot") / 100f) : 1f);
                 note = " (Crit)";
                 isCrit = true;
             }
@@ -541,11 +516,7 @@ namespace RogueBoard
 
             if (smite) note += " (Smite)";
             if (judgment) note += " (Judgment)";
-            float bcMult = BladeCharmerAttackMultiplier(target, swing, isCrit,
-                includeRune: bcResolvingDaggerHailPrimary || bcResolvingGreataxePrimary,
-                includeKnifeRune: bcResolvingDaggerHailPrimary);
-            if (IsBladeCharmer) bcLastAttackMultiplier = bcMult;
-            power *= SpellweaverAttackMultiplier() * bcMult * DuelistAttackMultiplier(target, swing, isCrit);
+            power *= SpellweaverAttackMultiplier() * BladeCharmerAttackMultiplier(target, swing, isCrit) * DuelistAttackMultiplier(target, swing, isCrit);
             int raw = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack + (pal != null ? pal.preDefense : 0) - defense) * power * bonus))
                 + (pal != null ? pal.postDamage : 0);
             int targetHpBefore = target.hp;
@@ -599,9 +570,6 @@ namespace RogueBoard
             }
 
             if (swing) CastSpells(target, hit, raw);
-            bcResolvingDaggerHailPrimary = prevDaggerPrimary;
-            bcResolvingGreataxePrimary = prevGreataxePrimary;
-            bcDamageSourceTag = prevSourceTag;
         }
 
         void Cleave(Enemy target, float power)
@@ -830,18 +798,8 @@ namespace RogueBoard
             if (blind) enemy.duelistBlindTurnsThisRound++;
             int extraMiss = enemy.dazedMiss + (enemy.frostbiteTurns > 0 ? FrostbiteMissBonus : 0);
             enemy.dazedMiss = 0;
-            bcEnemyTurnId++;
-            bcCurrentEnemyTurnId = bcEnemyTurnId;
-            bcInEnemyTurn = true;
-            try
-            {
-                for (int hit = 0; hit < enemy.hits && enemy.hp > 0 && hero.hp > 0; hit++)
-                    EnemyHit(enemy, blind, extraMiss);
-            }
-            finally
-            {
-                bcInEnemyTurn = false;
-            }
+            for (int hit = 0; hit < enemy.hits && enemy.hp > 0 && hero.hp > 0; hit++)
+                EnemyHit(enemy, blind, extraMiss);
         }
 
         void EnemyHit(Enemy enemy, bool blind, int extraMiss = 0)
