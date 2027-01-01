@@ -596,9 +596,43 @@ namespace RogueBoard
 
         static string FindBaseName(string baseId)
         {
-            foreach (var def in Tier1)
-                if (def.id == baseId) return def.name;
-            return baseId;
+            switch (baseId)
+            {
+                // Blade Charmer
+                case DaggerFan: return "Dagger Fan";
+                case ConjureGreataxe: return "Conjure Greataxe";
+                case WhirlingBlades: return "Whirling Blades";
+                case BladeWard: return "Blade Ward";
+                case BladeCommand: return "Blade Command";
+                case ArcaneEdge: return "Arcane Edge";
+                case HailOfKnives: return "Hail of Knives";
+                case MirrorWard: return "Mirror Ward";
+                case TitansSwing: return "Titan's Swing";
+                case GrandArmory: return "Grand Armory";
+                // Duelist
+                case DuelistPrecision: return "Precision";
+                case Parry: return "Parry";
+                case FocusedStrike: return "Focused Strike";
+                case BladeDance: return "Blade Dance";
+                case Flurry: return "Flurry";
+                case Disarm: return "Disarm";
+                case Feint: return "Feint";
+                case VitalPoint: return "Vital Point";
+                case LastStand: return "Last Stand";
+                case DuelistsPledge: return "Duelist's Pledge";
+                // Summoner
+                case CallSpiritWolf: return "Call Spirit Wolf";
+                case SparkWisp: return "Spark Wisp";
+                case HealingTotem: return "Healing Totem";
+                case StoneTotem: return "Stone Totem";
+                case FeralBond: return "Feral Bond";
+                case TotemMastery: return "Totem Mastery";
+                case SpiritFeast: return "Spirit Feast";
+                case RiteOfTheHunt: return "Rite of the Hunt";
+                case AncestralGuard: return "Ancestral Guard";
+                case AvatarOfTheWild: return "Avatar of the Wild";
+                default: return baseId;
+            }
         }
 
         static SkillDef Paladin(string id, string name, string text, int[] first, int[] second = null, int[] third = null)
