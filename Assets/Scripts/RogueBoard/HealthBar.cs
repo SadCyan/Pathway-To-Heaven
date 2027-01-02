@@ -344,7 +344,7 @@ namespace RogueBoard
                 var def = EffectsRegistry.Find(effect.id);
                 if (def == null || def.kind != EffectKind.Debuff) continue;
                 if (shown >= MaxIcons) break;
-                var sprite = Resources.Load<Sprite>("Effects/" + effect.id);
+                var sprite = def.icon;
                 if (sprite != null)
                 {
                     icons[shown].sprite = sprite;

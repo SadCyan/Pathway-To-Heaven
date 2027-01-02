@@ -67,17 +67,52 @@ namespace RogueBoard
             Shadows = "court_shadows", Contract = "assassins_contract", Marked = "marked_for_death",
             DefenseShred = "defense_shred", ContractTarget = "contract_target",
             Chilled = "chilled", Shocked = "shocked", ManaBurn = "mana_burn", ExplosiveRune = "explosive_rune", Harmony = "harmony", Hypothermia = "hypothermia";
-        public const string Frostbite = "frostbite", Battered = "battered", Exposed = "exposed", Dazed = "dazed";
-        public const string Zeal = "zeal", Penance = "penance", Radiance = "radiance", Charge = "charge",
-            Trance = "trance", Crusade = "crusade", Dawnburn = "dawnburn", Guilty = "guilty", Vengeful = "vengeful",
-            Wrathful = "wrathful", Banner = "banner", Sanctum = "sanctum", Spirit = "spirit", Stalwart = "stalwart", Blessing = "blessing";
-        public const string Stagger = "stagger", SparkMark = "spark_mark", SmolderingSpark = "smoldering_spark",
-            OrbitShred = "orbit_shred", DuelistShred = "duelist_shred",
-            OrbitingBlades = "orbiting_blades", Tempo = "tempo", Armory = "armory", ArcaneTempo = "arcane_tempo",
-            Focus = "focus", Flow = "flow", CritDamageStacks = "crit_damage_stacks", BlindMiss = "blind_miss",
-            LastStand = "last_stand", Sentinel = "sentinel", Ward = "ward", PerfectStrike = "duelist_perfect_strike", GuaranteedCrit = "duelist_guaranteed_crit",
-            SpiritWolf = "spirit_wolf", RiteWolf = "rite_wolf", SparkWisp = "spark_wisp",
-            HealingTotem = "healing_totem", StoneTotem = "stone_totem", AvatarOfTheWild = "avatar_of_the_wild";
+        public const string Frostbite = "frostbite";
+        public const string Battered = "battered";
+        public const string Exposed = "exposed";
+        public const string Dazed = "dazed";
+        public const string Zeal = "zeal";
+        public const string Penance = "penance";
+        public const string Radiance = "radiance";
+        public const string Charge = "charge";
+        public const string Trance = "trance";
+        public const string Crusade = "crusade";
+        public const string Dawnburn = "dawnburn";
+        public const string Guilty = "guilty";
+        public const string Vengeful = "vengeful";
+        public const string Wrathful = "wrathful";
+        public const string Banner = "banner";
+        public const string Sanctum = "sanctum";
+        public const string Spirit = "spirit";
+        public const string Stalwart = "stalwart";
+        public const string Blessing = "blessing";
+        public const string Stagger = "stagger";
+        public const string SparkMark = "spark_mark";
+        public const string SmolderingSpark = "smoldering_spark";
+        public const string ElementalMarkFire = "elemental_mark_fire";
+        public const string ElementalMarkFrost = "elemental_mark_frost";
+        public const string ElementalMarkLightning = "elemental_mark_lightning";
+        public const string OrbitShred = "orbit_shred";
+        public const string DuelistShred = "duelist_shred";
+        public const string OrbitingBlades = "orbiting_blades";
+        public const string Tempo = "tempo";
+        public const string Armory = "armory";
+        public const string ArcaneTempo = "arcane_tempo";
+        public const string Focus = "focus";
+        public const string Flow = "flow";
+        public const string CritDamageStacks = "crit_damage_stacks";
+        public const string BlindMiss = "blind_miss";
+        public const string LastStand = "last_stand";
+        public const string Sentinel = "sentinel";
+        public const string Ward = "ward";
+        public const string PerfectStrike = "duelist_perfect_strike";
+        public const string GuaranteedCrit = "duelist_guaranteed_crit";
+        public const string SpiritWolf = "spirit_wolf";
+        public const string RiteWolf = "rite_wolf";
+        public const string SparkWisp = "spark_wisp";
+        public const string HealingTotem = "healing_totem";
+        public const string StoneTotem = "stone_totem";
+        public const string AvatarOfTheWild = "avatar_of_the_wild";
 
         static readonly EffectDef[] All =
         {
@@ -125,6 +160,10 @@ namespace RogueBoard
             new EffectDef(Spirit, "Spirit", "SP", EffectKind.Buff, 0, new Color(0.7f, 1f, 1f)),
             new EffectDef(Stalwart, "Stalwart", "SW", EffectKind.Buff, 0, new Color(0.5f, 0.7f, 0.5f)),
             new EffectDef(Blessing, "Blessing", "BS", EffectKind.Buff, 0, new Color(1f, 0.9f, 0.5f)),
+            // Spellweaver elemental marks
+            new EffectDef(ElementalMarkFire, "Fire Mark", "FM", EffectKind.Debuff, 1, new Color(1f, 0.5f, 0.1f), "Effects/status_burning"),
+            new EffectDef(ElementalMarkFrost, "Frost Mark", "FR", EffectKind.Debuff, 1, new Color(0.5f, 0.9f, 1f), "Effects/status_chilled"),
+            new EffectDef(ElementalMarkLightning, "Lightning Mark", "LM", EffectKind.Debuff, 1, new Color(0.95f, 0.85f, 0.25f), "Effects/status_shocked"),
             // Blade Charmer / Duelist / Summoner
             new EffectDef(Stagger, "Staggered", "ST", EffectKind.Debuff, 1, new Color(0.85f, 0.65f, 0.2f), "Skills/disarm"),
             new EffectDef(SparkMark, "Spark Mark", "SM", EffectKind.Debuff, 1, new Color(0.5f, 0.9f, 1f)),
@@ -174,6 +213,10 @@ namespace RogueBoard
             if (e.frozen > 0) list.Add(ActiveEffect.Of(Freeze, 0, e.frozen));
             if (e.chilledTurns > 0) list.Add(ActiveEffect.Of(Chilled, 0, e.chilledTurns));
             if (e.shockedTurns > 0) list.Add(ActiveEffect.Of(Shocked, 0, e.shockedTurns));
+            // Elemental marks from Spellweaver
+            if (e.burnTurns > 0) list.Add(ActiveEffect.Of(ElementalMarkFire, 0, e.burnTurns));
+            if (e.shockedTurns > 0) list.Add(ActiveEffect.Of(ElementalMarkLightning, 0, e.shockedTurns));
+            if (e.chilledTurns > 0) list.Add(ActiveEffect.Of(ElementalMarkFrost, 0, e.chilledTurns));
             if (e.manaBurnTurns > 0) list.Add(ActiveEffect.Of(ManaBurn, 0, e.manaBurnTurns));
             if (e.hypothermiaTurns > 0) list.Add(ActiveEffect.Of(Hypothermia, 0, e.hypothermiaTurns));
             if (e.explosiveRuneTurns > 0) list.Add(ActiveEffect.Of(ExplosiveRune, 0, e.explosiveRuneTurns));
@@ -217,6 +260,10 @@ namespace RogueBoard
                 };
                 if (IsShadowblade && sbDefenseShred.TryGetValue(e, out int shred) && shred > 0)
                     snapshot.effects.Add(ActiveEffect.Of(EffectsRegistry.DefenseShred, shred, 0));
+                // Elemental marks from Spellweaver
+                if (e.burnTurns > 0) snapshot.effects.Add(ActiveEffect.Of(EffectsRegistry.ElementalMarkFire, 0, e.burnTurns));
+                if (e.shockedTurns > 0) snapshot.effects.Add(ActiveEffect.Of(EffectsRegistry.ElementalMarkLightning, 0, e.shockedTurns));
+                if (e.chilledTurns > 0) snapshot.effects.Add(ActiveEffect.Of(EffectsRegistry.ElementalMarkFrost, 0, e.chilledTurns));
                 list.Add(snapshot);
             }
             return list;

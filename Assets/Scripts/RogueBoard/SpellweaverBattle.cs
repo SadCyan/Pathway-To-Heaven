@@ -109,7 +109,7 @@ namespace RogueBoard
             GainStacks(Has(Skills.ArcaneMastery) ? 2 : 1);
         }
 
-        Enemy FirstAlive() => enemies.First(e => e.hp > 0);
+        Enemy FirstAlive() => enemies.FirstOrDefault(e => e.hp > 0);
 
         bool SpellCrit(Enemy target) =>
             (HeroPower.SpellsCritWithoutGear || HeroPower.SkillCrit(run)) && Chance(CritChance(target));

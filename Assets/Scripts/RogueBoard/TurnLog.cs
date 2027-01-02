@@ -18,6 +18,7 @@ namespace RogueBoard
         public int turn;        // combat round, filled in by the log
         public bool counter;    // the hero hitting back during an enemy attack, also filled in
         public string popup;    // "-12", "-4 [poison]", "miss" or "dodge", floated over the target
+        public string blade;    // the conjured weapon (BladeVisual) that makes this hit; null for the hero's own attacks
     }
 
     public struct HealFx
@@ -51,6 +52,9 @@ namespace RogueBoard
         public readonly List<List<ActiveEffect>> heroEffects = new List<List<ActiveEffect>>();
         public readonly List<int> level = new List<int>();
         public readonly List<int> xp = new List<int>();
+        // Blade Charmer: how many conjured blades are orbiting the hero at each line. Empty otherwise.
+        public readonly List<int> blades = new List<int>();
+        public Func<int> BladeSource;
         public int turn;         // current combat round
         public bool countering;  // strikes added now are counter-attacks
         public bool boss;        // this move ends in a boss fight
@@ -82,6 +86,7 @@ namespace RogueBoard
             pendingHeals.Clear();
             level.Add(run.level);
             xp.Add(run.xp);
+            blades.Add(BladeSource?.Invoke() ?? 0);
         }
 
         // Attach an unexpected trailing heal to the last real message; never synthesize a line.

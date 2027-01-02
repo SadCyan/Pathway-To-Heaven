@@ -29842,7 +29842,7 @@ IL_005a_1:
 #ifdef __clang__
 #pragma clang diagnostic pop
 #endif
-// Method Definition Index: 56912
+// Method Definition Index: 56917
 IL2CPP_MANAGED_FORCE_INLINE IL2CPP_METHOD_ATTR VisualElementAnimationComponent_t75C457DF5125AFAAD904C8C4AFD3E9681DF54524* UnsafeUtility_AsRef_TisVisualElementAnimationComponent_t75C457DF5125AFAAD904C8C4AFD3E9681DF54524_m502E6A29E4D921FB84D93DB3415F929A22B385BA_inline (void* ___0_ptr, const RuntimeMethod* method) 
 {
 	{
@@ -29860,7 +29860,7 @@ IL2CPP_MANAGED_FORCE_INLINE IL2CPP_METHOD_ATTR void ComponentResourceReleaseHand
 	typedef void (*FunctionPointerType) (RuntimeObject*, VisualElementAnimationComponent_t75C457DF5125AFAAD904C8C4AFD3E9681DF54524*, const RuntimeMethod*);
 	((FunctionPointerType)__this->___invoke_impl)((Il2CppObject*)__this->___method_code, ___0_component, reinterpret_cast<RuntimeMethod*>(__this->___method));
 }
-// Method Definition Index: 56912
+// Method Definition Index: 56917
 IL2CPP_MANAGED_FORCE_INLINE IL2CPP_METHOD_ATTR VisualElementDataBindingComponent_t66A489B38780079306ECBC36632F92F1D6DD1F71* UnsafeUtility_AsRef_TisVisualElementDataBindingComponent_t66A489B38780079306ECBC36632F92F1D6DD1F71_m1947B79689F47BAA33B73E3CADE30E0BBA532F6B_inline (void* ___0_ptr, const RuntimeMethod* method) 
 {
 	{
@@ -29878,7 +29878,7 @@ IL2CPP_MANAGED_FORCE_INLINE IL2CPP_METHOD_ATTR void ComponentResourceReleaseHand
 	typedef void (*FunctionPointerType) (RuntimeObject*, VisualElementDataBindingComponent_t66A489B38780079306ECBC36632F92F1D6DD1F71*, const RuntimeMethod*);
 	((FunctionPointerType)__this->___invoke_impl)((Il2CppObject*)__this->___method_code, ___0_component, reinterpret_cast<RuntimeMethod*>(__this->___method));
 }
-// Method Definition Index: 56912
+// Method Definition Index: 56917
 IL2CPP_MANAGED_FORCE_INLINE IL2CPP_METHOD_ATTR VisualElementPaintingComponent_tE083AF710F0854DF311AA8702120176DA52F8753* UnsafeUtility_AsRef_TisVisualElementPaintingComponent_tE083AF710F0854DF311AA8702120176DA52F8753_mD2A28DC8CA639064415ADE3C2506CA6E4DA7A988_inline (void* ___0_ptr, const RuntimeMethod* method) 
 {
 	{
@@ -29896,7 +29896,7 @@ IL2CPP_MANAGED_FORCE_INLINE IL2CPP_METHOD_ATTR void ComponentResourceReleaseHand
 	typedef void (*FunctionPointerType) (RuntimeObject*, VisualElementPaintingComponent_tE083AF710F0854DF311AA8702120176DA52F8753*, const RuntimeMethod*);
 	((FunctionPointerType)__this->___invoke_impl)((Il2CppObject*)__this->___method_code, ___0_component, reinterpret_cast<RuntimeMethod*>(__this->___method));
 }
-// Method Definition Index: 56912
+// Method Definition Index: 56917
 IL2CPP_MANAGED_FORCE_INLINE IL2CPP_METHOD_ATTR VisualElementStyleSheetsComponent_t7B0C70B9F47CB79A5A18FC928C82858931C189D2* UnsafeUtility_AsRef_TisVisualElementStyleSheetsComponent_t7B0C70B9F47CB79A5A18FC928C82858931C189D2_m1910B4548020C4B0AB100AB1F08D947EF213C671_inline (void* ___0_ptr, const RuntimeMethod* method) 
 {
 	{
@@ -29914,7 +29914,7 @@ IL2CPP_MANAGED_FORCE_INLINE IL2CPP_METHOD_ATTR void ComponentResourceReleaseHand
 	typedef void (*FunctionPointerType) (RuntimeObject*, VisualElementStyleSheetsComponent_t7B0C70B9F47CB79A5A18FC928C82858931C189D2*, const RuntimeMethod*);
 	((FunctionPointerType)__this->___invoke_impl)((Il2CppObject*)__this->___method_code, ___0_component, reinterpret_cast<RuntimeMethod*>(__this->___method));
 }
-// Method Definition Index: 56912
+// Method Definition Index: 56917
 IL2CPP_MANAGED_FORCE_INLINE IL2CPP_METHOD_ATTR VisualElementViewDataComponent_tAE574B4F70106D59CC5FF039CA04A958DC6BD335* UnsafeUtility_AsRef_TisVisualElementViewDataComponent_tAE574B4F70106D59CC5FF039CA04A958DC6BD335_m57D6BE257237833BE9B35AB3137A672935956AD8_inline (void* ___0_ptr, const RuntimeMethod* method) 
 {
 	{
@@ -30067,7 +30067,7 @@ IL_0034:
 		return;
 	}
 }
-// Method Definition Index: 64119
+// Method Definition Index: 64124
 IL2CPP_MANAGED_FORCE_INLINE IL2CPP_METHOD_ATTR Il2CppFullySharedGenericStruct* UnsafeUtilityInternal_AsRef_TisIl2CppFullySharedGenericStruct_m4AE204964F54C3F7626BE47CADE4A52CF2797B6B_fshared_inline (void* ___0_ptr, const RuntimeMethod* method) 
 {
 	{

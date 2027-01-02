@@ -1,8 +1,8 @@
-# Summoner (Intellect) — Planned Class
+# Summoner (Intellect)
 
 **Affinity:** Intellect  
-**Status:** Planned / design-only — not yet implemented in `Classes.cs` or `Skills.cs`  
-**Source:** `second-feedback-plan-detailed.md` (Stage 11 Tier 1), `third-wave-stages/summoner-tier-2-3.md` (Tier 2/3)  
+**Status:** Implemented — Tier 1, modifiers, Tier 2, Tier 3, combat hooks, and class icon assets are present in the project  
+**Source:** `Feedback/second-feedback-plan-detailed.md` (Stage 11 Tier 1), `Feedback/third-wave-stages/summoner-tier-2-3.md` (Tier 2/3)  
 **Description:** Commands totems and minions that fight and support; never attacks directly and grows stronger with every spirit at their side.
 
 This document consolidates the planned Summoner kit (Stage 11 Tier 1 baseline plus the Tier 2

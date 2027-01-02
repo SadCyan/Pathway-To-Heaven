@@ -131,9 +131,23 @@ namespace RogueBoard
             suSummonActions++;
 
             var learned = SummonRotationIds.Where(Has).ToList();
-            SummonInstance summoned = learned.Count == 0
-                ? new SummonInstance { kind = SummonKind.FallbackWolf, duration = 3, baseDuration = 3 }
-                : CreateSummonFromSkill(learned[suRotationIndex++ % learned.Count]);
+            SummonInstance summoned;
+
+            if (learned.Count == 0)
+            {
+                summoned = new SummonInstance { kind = SummonKind.FallbackWolf, duration = 3, baseDuration = 3 };
+                log.Add("No summons known yet. A Fallback Wolf appears to help you fight.");
+            }
+            else if (!learned.Any(IsDamageSummonSkill))
+            {
+                // All known summons are support totems with no damage — use fallback wolf
+                summoned = new SummonInstance { kind = SummonKind.FallbackWolf, duration = 3, baseDuration = 3 };
+                log.Add("You have no damage summons yet. A Fallback Wolf appears to help you fight.");
+            }
+            else
+            {
+                summoned = CreateSummonFromSkill(learned[suRotationIndex++ % learned.Count]);
+            }
 
             AddSummon(summoned, triggerArrival: true);
             if (!Alive) return;
@@ -158,6 +172,10 @@ namespace RogueBoard
                 log.Add("Primal Convergence empowers your active summons.");
             }
         }
+
+        bool IsDamageSummonSkill(string id) => id == Skills.SparkWisp
+            || id == Skills.CallSpiritWolf
+            || id == Skills.RiteOfTheHunt;
 
         SummonInstance CreateSummonFromSkill(string id)
         {

@@ -601,11 +601,15 @@ namespace RogueBoard
                     };
                     if (strike.heroTarget)
                         yield return stage.HeroTick(strike.popup, impact);
+                    else if (strike.blade != null)
+                        yield return stage.BladeStrike(strike.blade, strike.enemy, strike.defeated, strike.kind,
+                            strike.popup, strike.crit, impact);
                     else
                         yield return stage.Attack(strike.heroAttacks, strike.enemy, strike.defeated, strike.kind,
                             strike.popup, strike.crit, strike.counter, impact);
                     if (!StaysIn(log, i)) yield return stage.Retreat();
-                    yield return new WaitForSeconds(0.1f);
+                    // Blade hits come in quick runs (an orbit wave is several at once), so they pace faster.
+                    yield return new WaitForSeconds(strike.blade != null ? 0.04f : 0.1f);
                 }
             }
 

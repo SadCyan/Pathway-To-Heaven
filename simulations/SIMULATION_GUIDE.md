@@ -12,6 +12,9 @@ The simulators are approximations of the Unity RogueBoard code. They are meant f
 |---|---|
 | `simulations/first_run_sim.py` | Single-run simulation for a fresh hero (no meta upgrades, no gear). Also houses shared Stage-2 constants, scaling formulas, essence helpers, enemy roster, classes, skills, and combat. |
 | `simulations/progression_sim.py` | Multi-run progression simulation: earns essence, spends it on permanent HP/ATK/DEF upgrades, and reruns with upgraded starting stats. Imports combat and helpers from `first_run_sim.py`. |
+| `simulations/blade_charmer_sim.py` | Blade Charmer-specific combat simulation (orbiting blades, alternating cadence). |
+| `simulations/duelist_sim.py` | Duelist-specific combat simulation (focus, parry/riposte, multi-hit chains). |
+| `simulations/summoner_sim.py` | Summoner-specific combat simulation (autonomous summons, summon rotation). |
 | `simulations/SIMULATION_GUIDE.md` | This guide. |
 
 Both scripts are standalone Python 3 programs with no third-party dependencies.
@@ -31,6 +34,10 @@ python3 simulations/progression_sim.py --class shadowblade --sims 30 --target-la
 python3 simulations/first_run_sim.py --runs 1000 --class all --stage2
 python3 simulations/progression_sim.py --class shadowblade --sims 30 --target-lap 14 --max-runs 50 --stage2
 
+# Test all 6 classes
+python3 simulations/test_class_balance.py --single
+python3 simulations/test_class_balance.py --multi --balance
+
 # Single verbose progression run
 python3 simulations/progression_sim.py --class shadowblade --single --max-runs 30 --stage2
 
@@ -44,7 +51,7 @@ python3 simulations/progression_sim.py --class shadowblade --strategy defense --
 `first_run_sim.py`:
 - `--runs N` — runs per class (default `1000`).
 - `--seed N` — base seed (default `42`).
-- `--class {shadowblade,spellweaver,paladin,all}` — class filter (default `all`).
+- `--class {shadowblade,spellweaver,paladin,blade_charmer,duelist,summoner,all}` — class filter (default `all`). Now supports all 6 playable classes.
 - `--stage2` — use finalized Stage-2 scaling and rewards.
 
 `progression_sim.py`:
@@ -261,6 +268,40 @@ These are inherited approximations; keep them in mind when interpreting results.
 - **Combat formulas** implement the main mechanics (speed ordering, day/night, miss/crit, shield, dodge, multi-hit, pierce, regen, enrage, key class skills) but are a compact model of the full Unity combat code.
 - **Rounding parity** uses Python's `round()` for enemy HP/ATK to approximate C# `Math.Round` (banker's rounding), while Stage-2 essence/boost math uses explicit `round_half_up`.
 - **Progression spending** uses greedy/offense/defense strategies and does not model gear pulls or non-stat essence sinks.
+
+### 6.1 New Classes (Added 2027-01-01)
+
+The simulation now supports all 6 playable classes:
+
+| Class | Key Mechanics | Simulation File |
+|-------|---------------|------------------|
+| Shadowblade | Dodge/counter, bleed/poison skills | Integrated in `first_run_sim.py` |
+| Spellweaver | Arcane stacks, spell AoE procs | Integrated in `first_run_sim.py` |
+| Paladin | Shield-based, Consecration AoE | Integrated in `first_run_sim.py` |
+| Blade Charmer | Orbiting blades (0-4), alternating Dagger Hail/Greataxe cadence, Blade Command launches, Mirror Ward survival | `blade_charmer_sim.py` |
+| Duelist | Focus resource (0-6), Parry/Riposte, Blade Dance/Flurry multi-hit chains, empty off-hand | `duelist_sim.py` |
+| Summoner | No direct attacks, summon rotation (Wolf→Wisp→Heal→Stone→Avatar), max 3 active summons, autonomous summon actions | `summoner_sim.py` |
+
+**Balance considerations:**
+- Blade Charmer: High sustained DPS from orbiting blades, fragile HP pool
+- Duelist: Focus-based burst potential, parry survivability, multi-hit pressure
+- Summoner: Lowest direct damage, relies on summon uptime and positioning
+- All classes should reach similar lap ranges in simulation to ensure balance
+
+### 6.2 Tier 1 Gates System (Future)
+
+The simulation is prepared for Tier 1 Gates implementation:
+- Tier 2/3 skills will require their Tier 1 base skill to be maxed with all modifiers owned
+- Gate validation prevents offering locked skills
+- Currently placeholder implementation; full gates will be added in next update
+
+### 6.3 Player Decision-Making (Future)
+
+Currently simulators use bot behavior (auto-buy everything, auto-spend essence). Future updates will add:
+- Player risk tolerance models (bounty acceptance, gamble events)
+- Optimization levels (smart vs impulse shopping)
+- Player profiles (risk-taking, hoarding, patience)
+- Fatigue modeling (session length, decision degradation)
 
 ---
 

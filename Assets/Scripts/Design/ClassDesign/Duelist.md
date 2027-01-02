@@ -2,7 +2,7 @@
 
 **Affinity:** Agility  
 **Status:** Implemented — Tier 1, modifiers, Tier 2, Tier 3, combat hooks, and class icon assets are present in the project  
-**Source:** `planned-classes.md` (Tier 1), `third-wave-stages/duelist-tier-2-3.md` (Tier 2/3)  
+**Source:** `PlannedClasses/planned-classes.md` (Tier 1), `Feedback/third-wave-stages/duelist-tier-2-3.md` (Tier 2/3)  
 **Description:** A precision duelist who parries incoming blows, chains crits into extra strikes, builds Focus, and cashes it for a Perfect Strike.
 
 This document records the implemented Duelist kit (Tier 1 foundation plus the Tier 2 and

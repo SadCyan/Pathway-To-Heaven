@@ -8,7 +8,7 @@ Code: Assets/Scripts/RogueBoard (namespace RogueBoard). This replaces the starte
 - Every 7th lap ends with a boss fight at Start that can't be skipped (other laps have none). Completing a lap opens a menu to pick a stat boost or an upgrade to an owned skill, then the non-corner spaces are re-randomized.
 - Equipment slots: Helmet, Body, Main hand, Off hand, Necklace, Ring.
 - Menu has four bottom buttons, left to right: Classes, Upgrades, Main (start or continue a run), Equipment.
-- Classes: the player sets an active class, which decides the pool of skills and skill upgrades that can be randomly offered during a run. Shadowblade, Spellweaver and Paladin are implemented (see `ClassDesign/Shadowblade.md`, `ClassDesign/Spellweaver.md` and `ClassDesign/PaladinClass.md`). The class is fixed when a run starts.
+- Classes: the player sets an active class, which decides the pool of skills and skill upgrades that can be randomly offered during a run. Shadowblade, Spellweaver, Paladin, Blade Charmer, Duelist and Summoner are implemented (see `ClassDesign/Shadowblade.md`, `ClassDesign/Spellweaver.md`, `ClassDesign/Paladin.md`, `ClassDesign/BladeCharmer.md`, `ClassDesign/Duelist.md` and `ClassDesign/Summoner.md`). The class is fixed when a run starts.
 - Equipment tab on the main menu: top 3/8 shows equipped items, the rest is the Stash (owned, unequipped).
 - The shop can be used when passing by. Landing on it guarantees a rare or better item, or discounts 2 of 3 items.
 - Difficulty scales with laps: enemy health and damage rise slightly, gold from battles and events rises a little, and higher rarity items get more likely in the shop.

@@ -1,9 +1,9 @@
-# Blade Charmer (Intellect) — Planned Class
+# Blade Charmer (Intellect)
 
 **Affinity:** Intellect  
 **Alias:** Sword Charmer (Stage 4)  
-**Status:** Planned / design-only — not yet implemented in `Classes.cs` or `Skills.cs`  
-**Source:** `third-wave-stages/blade-charmer-tier-2-3.md`  
+**Status:** Implemented — Tier 1, modifiers, Tier 2, Tier 3, combat hooks, and class icon assets are present in the project  
+**Source:** `Feedback/third-wave-stages/blade-charmer-tier-2-3.md`  
 **Description:** Conjures spectral blades and orbiting weapons that strike in an alternating Dagger Hail / Greataxe cadence.
 
 This document consolidates the planned Blade Charmer kit (Tier 1 foundation plus the Tier 2

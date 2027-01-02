@@ -423,7 +423,7 @@ namespace RogueBoard
 
                 string prevTag = bcDamageSourceTag;
                 bcDamageSourceTag = bcResolvingTempest ? "tempest_dagger" : "dagger_hail";
-                Damage(dTarget, dDmg, n => $"Dagger Hail hits {dTarget.name} for {n}.", StrikeKind.Hit, crit: dCrit);
+                Damage(dTarget, dDmg, n => $"Dagger Hail hits {dTarget.name} for {n}.", StrikeKind.Hit, crit: dCrit, blade: BladeVisual.Knife);
                 bcDamageSourceTag = prevTag;
 
                 if (dCrit) TryDaggerCritConjure();
@@ -460,7 +460,7 @@ namespace RogueBoard
 
                         string prevTag = bcDamageSourceTag;
                         bcDamageSourceTag = bcResolvingTempest ? "tempest_dagger" : "dagger_hail";
-                        Damage(hTarget, hDmg, n => $"Hailstorm hits {hTarget.name} for {n}.", StrikeKind.Hit, true, crit: hCrit);
+                        Damage(hTarget, hDmg, n => $"Hailstorm hits {hTarget.name} for {n}.", StrikeKind.Hit, true, crit: hCrit, blade: BladeVisual.Knife);
                         bcDamageSourceTag = prevTag;
                         if (hCrit) TryDaggerCritConjure();
                     }
@@ -502,7 +502,7 @@ namespace RogueBoard
                     {
                         if (o.hp <= 0) continue;
                         Damage(o, Math.Max(1, (int)Math.Round(hit * 0.5f * Area)),
-                            n => $"Cleaving Arc hits {o.name} for {n}.", StrikeKind.Hit, true);
+                            n => $"Cleaving Arc hits {o.name} for {n}.", StrikeKind.Hit, true, blade: BladeVisual.Greataxe);
                         if (o.hp <= 0) ApplyGreataxeKillRewards(o);
                     }
                 }
@@ -514,7 +514,7 @@ namespace RogueBoard
                     {
                         if (o.hp <= 0) continue;
                         Damage(o, Math.Max(1, (int)Math.Round(hit * Skill(Skills.Worldsplitter, 2) / 100f * Area)),
-                            n => $"Worldsplitter hits {o.name} for {n}.", StrikeKind.Hit, true);
+                            n => $"Worldsplitter hits {o.name} for {n}.", StrikeKind.Hit, true, blade: BladeVisual.Greataxe);
                         if (o.hp <= 0) ApplyGreataxeKillRewards(o);
                     }
                 }
@@ -525,7 +525,7 @@ namespace RogueBoard
                     {
                         if (o.hp <= 0) continue;
                         Damage(o, Math.Max(1, (int)Math.Round(hit * Skill(Skills.Earthshaker) / 100f * Area)),
-                            n => $"Earthshaker hits {o.name} for {n}.", StrikeKind.Hit, true);
+                            n => $"Earthshaker hits {o.name} for {n}.", StrikeKind.Hit, true, blade: BladeVisual.Greataxe);
                         if (o.hp <= 0) ApplyGreataxeKillRewards(o);
                     }
                 }
@@ -540,7 +540,7 @@ namespace RogueBoard
                 {
                     float mult = BladeCharmerAttackMultiplier(e, false, false, includeRune: true);
                     Damage(e, Math.Max(1, (int)Math.Round(hero.attack * aoePct * formScale * mult * Area)),
-                        n => $"Greataxe Tyrant shatters a blade onto {e.name} for {n}.", StrikeKind.Hit, true);
+                        n => $"Greataxe Tyrant shatters a blade onto {e.name} for {n}.", StrikeKind.Hit, true, blade: BladeVisual.Greataxe);
                     if (e.hp <= 0) ApplyGreataxeKillRewards(e);
                 }
             }
@@ -570,7 +570,7 @@ namespace RogueBoard
                         foreach (var e in enemies.Where(x => x != target && x.hp > 0).ToList())
                         {
                             Damage(e, Math.Max(1, (int)Math.Round(hit * reqPct * Area)),
-                                n => $"Titan's Requiem strikes {e.name} for {n}.", StrikeKind.Hit, true);
+                                n => $"Titan's Requiem strikes {e.name} for {n}.", StrikeKind.Hit, true, blade: BladeVisual.Greataxe);
                             if (e.hp <= 0) ApplyGreataxeKillRewards(e);
                         }
                         ConjureBlade(false);
@@ -614,7 +614,7 @@ namespace RogueBoard
                 rMult *= 1f + Skill(Skills.RuneOfTheKnife) / 100f;
             float rRaw = Math.Max(0f, sourceAttackPower * (Skill(Skills.Ricochet) / 100f) - rDef);
             int dmg = Math.Max(1, (int)Math.Round(rRaw * rMult * (rCrit ? CritPower(other) : 1f)));
-            Damage(other, dmg, n => $"Ricochet hits {other.name} for {n}.", StrikeKind.Hit, true, crit: rCrit);
+            Damage(other, dmg, n => $"Ricochet hits {other.name} for {n}.", StrikeKind.Hit, true, crit: rCrit, blade: BladeVisual.Knife);
         }
 
         void BladeCharmerOnEnemyDeath(Enemy dead)
@@ -641,7 +641,7 @@ namespace RogueBoard
                     float tRaw = Math.Max(0f, hero.attack * 0.35f * BladeCharmerFormPowerScale - tDef);
                     int tDmg = Math.Max(1, (int)Math.Round(tRaw * tMult * (tCrit ? CritPower(tTarget) : 1f)));
                     Damage(tTarget, tDmg, n => $"Tempest dagger strikes {tTarget.name} for {n}.",
-                        StrikeKind.Hit, true, crit: tCrit);
+                        StrikeKind.Hit, true, crit: tCrit, blade: BladeVisual.Knife);
                 }
                 bcDamageSourceTag = prevTag;
                 bcResolvingTempest = false;
@@ -696,12 +696,12 @@ namespace RogueBoard
                     if (Has(Skills.PiercingKnives))
                         mult *= 1f + Skill(Skills.PiercingKnives) / 100f;
                     int dmg = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - def) * kPct * mult));
-                    Damage(e, dmg, n => $"Hail of Knives hits {e.name} for {n}.", StrikeKind.Hit, true);
+                    Damage(e, dmg, n => $"Hail of Knives hits {e.name} for {n}.", StrikeKind.Hit, true, blade: BladeVisual.Knife);
 
                     if (Has(Skills.KnifeApocalypse) && e.hp > 0 && e.hp * 100 < e.maxHp * 35)
                     {
                         int repeatDmg = Math.Max(1, (int)Math.Round(dmg * 0.5f));
-                        Damage(e, repeatDmg, n => $"Knife Apocalypse repeats on {e.name} for {n}.", StrikeKind.Hit, true);
+                        Damage(e, repeatDmg, n => $"Knife Apocalypse repeats on {e.name} for {n}.", StrikeKind.Hit, true, blade: BladeVisual.Knife);
                     }
                 }
 
@@ -750,7 +750,7 @@ namespace RogueBoard
                 def = def * Math.Max(0, 100 - defIgnore) / 100;
                 float mult = BladeCharmerAttackMultiplier(target, false, crit, includeRune: true);
                 int dmg = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - def) * bladePct * mult));
-                Damage(target, dmg, n => $"Blade Command launches at {target.name} for {n}.", StrikeKind.Hit, crit: crit);
+                Damage(target, dmg, n => $"Blade Command launches at {target.name} for {n}.", StrikeKind.Hit, crit: crit, blade: BladeVisual.Sword);
 
                 if (Has(Skills.ShatterRhythm) && Chance(Skill(Skills.ShatterRhythm)))
                     returned++;
@@ -800,7 +800,7 @@ namespace RogueBoard
                 int def = BladeCharmerAdjustDefense(primary, primary.defense, false, false, isLaunch: true);
                 float mult = BladeCharmerAttackMultiplier(primary, false, false, includeRune: false);
                 int dmg = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - def) * pct * mult));
-                Damage(primary, dmg, n => $"Overflow blade launches at {primary.name} for {n}.", StrikeKind.Hit);
+                Damage(primary, dmg, n => $"Overflow blade launches at {primary.name} for {n}.", StrikeKind.Hit, blade: BladeVisual.Sword);
 
                 var others = enemies.Where(e => e != primary && e.hp > 0).ToList();
                 if (Has(Skills.GrandConductor) && others.Count > 0)
@@ -810,14 +810,14 @@ namespace RogueBoard
                     {
                         if (o.hp <= 0) continue;
                         Damage(o, Math.Max(1, (int)Math.Round(dmg * kPct * Area)),
-                            n => $"Grand Conductor knife hits {o.name} for {n}.", StrikeKind.Hit, true);
+                            n => $"Grand Conductor knife hits {o.name} for {n}.", StrikeKind.Hit, true, blade: BladeVisual.Knife);
                     }
                 }
                 if (Has(Skills.MasterConductor))
                 {
                     foreach (var o in enemies.Where(e => e != primary && e.hp > 0).ToList())
                         Damage(o, Math.Max(1, (int)Math.Round(dmg * 0.4f * Area)),
-                            n => $"Master Conductor hits {o.name} for {n}.", StrikeKind.Hit, true);
+                            n => $"Master Conductor hits {o.name} for {n}.", StrikeKind.Hit, true, blade: BladeVisual.Sword);
                 }
 
                 if (Has(Skills.GrandArmada) && !bcGrandArmadaGrantedThisOverflow)
@@ -874,7 +874,7 @@ namespace RogueBoard
                     {
                         float mult = BladeCharmerAttackMultiplier(e, false, false, includeRune: false);
                         Damage(e, Math.Max(1, (int)Math.Round(hero.attack * pct * mult * Area)),
-                            n => $"Blade Nova hits {e.name} for {n}.", StrikeKind.Hit, true);
+                            n => $"Blade Nova hits {e.name} for {n}.", StrikeKind.Hit, true, blade: BladeVisual.Sword);
                     }
                 }
                 bcResolvingNova = false;
@@ -907,7 +907,7 @@ namespace RogueBoard
                     int gDef = BladeCharmerAdjustDefense(attacker, attacker.defense, false, gCrit, isOrbit: true);
                     float gMult = BladeCharmerAttackMultiplier(attacker, false, gCrit, includeRune: true);
                     int gDmg = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - gDef) * gPct * gMult));
-                    Damage(attacker, gDmg, n => $"Guarding Orbit strikes {attacker.name} for {n}.", StrikeKind.Hit, crit: gCrit);
+                    Damage(attacker, gDmg, n => $"Guarding Orbit strikes {attacker.name} for {n}.", StrikeKind.Hit, crit: gCrit, blade: BladeVisual.Sword);
                 }
             }
             return taken;
@@ -953,7 +953,7 @@ namespace RogueBoard
                     int def = BladeCharmerAdjustDefense(target, target.defense, false, crit, isOrbit: true);
                     float aMult = BladeCharmerAttackMultiplier(target, false, crit, includeRune: true);
                     int dmg = Math.Max(1, (int)Math.Round(Math.Max(1, hero.attack - def) * basePct * strikeMult * aMult));
-                    Damage(target, dmg, n => $"Orbiting blade hits {target.name} for {n}.", StrikeKind.Hit, crit: crit);
+                    Damage(target, dmg, n => $"Orbiting blade hits {target.name} for {n}.", StrikeKind.Hit, crit: crit, blade: BladeVisual.Sword);
 
                     if (Has(Skills.SpinningEdge) && target.hp > 0)
                         target.bcOrbitDefenseShredPct = Math.Min(Skill(Skills.SpinningEdge, 1), target.bcOrbitDefenseShredPct + Skill(Skills.SpinningEdge));
@@ -991,7 +991,7 @@ namespace RogueBoard
                     {
                         float mult = BladeCharmerAttackMultiplier(e, false, false, includeRune: false);
                         Damage(e, Math.Max(1, (int)Math.Round(hero.attack * aoePct * mult * Area)),
-                            n => $"Shattered Reprise hits {e.name} for {n}.", StrikeKind.Hit, true);
+                            n => $"Shattered Reprise hits {e.name} for {n}.", StrikeKind.Hit, true, blade: BladeVisual.Sword);
                     }
                     for (int i = 0; i < Skill(Skills.ShatteredReprise, 1); i++) ConjureBlade(false);
                 }

@@ -175,6 +175,7 @@ namespace RogueBoard
         void ShowCombatState(TurnLog log, int line)
         {
             if (line < log.enemies.Count && log.enemies[line].Count > 0) stage.Sync(log.enemies[line]);
+            stage.SetBlades(log.enemyCount > 0 && line < log.blades.Count ? log.blades[line] : 0);
             buffs?.Show(line < log.heroEffects.Count ? log.heroEffects[line] : null);
         }
     }

@@ -28,6 +28,7 @@ namespace RogueBoard
         readonly RectTransform enemyBarPanel;
         readonly CanvasGroup enemyBarPanelGroup;
         readonly Image hero;
+        readonly BladeVisuals blades;   // conjured blades orbiting and striking
         float combatZoom = 1f;
         float combatZoomTarget = 1f;
         float combatFocusOffsetX = 0f;
@@ -101,6 +102,7 @@ namespace RogueBoard
             enemyBarPanelGroup.blocksRaycasts = false;
 
             hero = Actor("Hero", HeroColor, HeroX);
+            blades = new BladeVisuals(stageRoot, hero);
         }
 
         Image Actor(string name, Color color, float x)
@@ -303,6 +305,7 @@ namespace RogueBoard
             TickHealing(real);
             TickEnemyBars(Time.deltaTime);
             TickZoom(real);
+            blades.Tick(Time.deltaTime);
             if (walking) Place(hero, HeroX, Step());
             else if (wasWalking) Place(hero, HeroX, 0f);
             wasWalking = walking;
@@ -566,6 +569,7 @@ namespace RogueBoard
         public void Clear()
         {
             ClearHealingVfx();
+            blades.Clear();
             foreach (var enemy in enemies) UnityEngine.Object.Destroy(enemy.gameObject);
             enemies.Clear();
             foreach (var bar in enemyBars) UnityEngine.Object.Destroy(bar.rect.gameObject);
@@ -673,6 +677,36 @@ namespace RogueBoard
                 if (!string.IsNullOrEmpty(popup)) Popup(popup, rest.x, Height(target) + lift, crit);
                 if (crit && kind != StrikeKind.Miss) Spark(rest.x, Height(target) + lift * 2f);
             }
+        }
+
+        // How many conjured blades orbit the hero now.
+        public void SetBlades(int count) => blades.SetCount(count);
+
+        // A conjured blade flies out and strikes. Unlike Attack, the hero stays where it is.
+        public IEnumerator BladeStrike(string kind, int enemyIndex, bool defeated, StrikeKind strikeKind,
+            string popup, bool crit, Action onImpact)
+        {
+            const float FlinchTime = 0.08f;
+            var enemy = enemies[enemyIndex];
+            var rest = enemy.rectTransform.anchoredPosition;
+            float lift = rest.y - Ground;
+            var normal = enemy.color;
+            Vector2 aim = rest + new Vector2(0f, Height(enemy) * 0.5f);
+
+            yield return blades.Fly(kind, aim);
+
+            onImpact?.Invoke();
+            if (strikeKind != StrikeKind.Miss) enemy.color = new Color(1f, 0.85f, 0.3f);   // hit flash
+            if (!string.IsNullOrEmpty(popup)) Popup(popup, rest.x, Height(enemy) + lift, crit);
+            if (crit && strikeKind != StrikeKind.Miss) Spark(rest.x, Height(enemy) + lift * 2f);
+            for (float time = 0; time < FlinchTime; time += Time.deltaTime)
+            {
+                enemy.rectTransform.anchoredPosition = rest + Vector2.right * (18f * (1f - time / FlinchTime));
+                yield return null;
+            }
+            enemy.color = normal;
+            enemy.rectTransform.anchoredPosition = rest;
+            if (defeated) enemy.gameObject.SetActive(false);
         }
 
         const float LeapTime = 0.15f;   // each way

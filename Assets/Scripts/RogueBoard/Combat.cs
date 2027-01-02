@@ -209,6 +209,7 @@ namespace RogueBoard
             log.ShieldSource = () => shield;
             log.EnemySource = SnapshotEnemies;
             log.HeroEffectSource = SnapshotHero;
+            log.BladeSource = () => IsBladeCharmer ? bcOrbitingBlades : 0;
         }
 
         bool Alive => hero.hp > 0 && enemies.Any(e => e.hp > 0);
@@ -615,7 +616,6 @@ namespace RogueBoard
                 target.bleeds.RemoveAt(0);
             }
             target.bleeds.Add(3);
-            log.Add($"{target.name} bleeds (x{target.bleeds.Count}).");
         }
 
         void DamageOverTime()
@@ -653,7 +653,7 @@ namespace RogueBoard
         }
 
         int Damage(Enemy target, int amount, Func<int, string> line, StrikeKind kind, bool splash = false,
-            bool crit = false, string tag = null, bool fromHeroAttack = false)
+            bool crit = false, string tag = null, bool fromHeroAttack = false, string blade = null)
         {
             bool wasPoisoned = target.poisonTurns > 0;
             int oldBleeds = target.bleeds.Count;
@@ -689,7 +689,8 @@ namespace RogueBoard
                 defeated = target.hp <= 0,
                 kind = kind,
                 crit = crit,
-                popup = tag == null ? $"-{amount}" : $"-{amount} [{tag}]"
+                popup = tag == null ? $"-{amount}" : $"-{amount} [{tag}]",
+                blade = blade
             });
 
             if (IsShadowblade && Has("assassins_contract") && !sbContractCompleted &&

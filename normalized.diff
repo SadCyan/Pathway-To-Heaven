@@ -1,0 +1,69 @@
+--- a/Assets/Scripts/RogueBoard/Skills.cs	2027-01-01 11:19:48.000000000 -0600
++++ b/Assets/Scripts/RogueBoard/Skills.cs	2027-01-01 16:25:09.784131067 -0600
+@@ -168,6 +168,28 @@
+ 
+         static readonly string[] DodgeSources = { Afterimage, Vanish };
+ 
++        // Tier 1 gate sources. Declared before Tier1 and All because static initializers run in order.
++        static readonly string[] BladeSources = { WhirlingBlades, GrandArmory, HailOfKnives, ArcaneEdge };
++        static readonly string[] BarrierSources = { SacredShield, CrusaderSmite, RadiantWard };
++        static readonly string[] HealSources = { LayOnHands, DevoutStrike };
++        static readonly string[] TotemSources = { HealingTotem, StoneTotem, AvatarOfTheWild };
++
++        // Tier 1 skills that do nothing without another skill or a granted effect.
++        // requires = at least one of these must be owned (OR); needs = all of these must be owned (AND).
++        static readonly (string id, string[] requires, string[] needs)[] Tier1Gates =
++        {
++            (TitansSwing, BladeSources, new[] { ConjureGreataxe }),
++            (BladeCommand, BladeSources, null),
++            (BladeWard, BladeSources, null),
++            (MirrorWard, BladeSources, null),
++            (Consecration, BarrierSources, null),
++            (AegisFaith, BarrierSources, null),
++            (Retribution, BarrierSources, null),
++            (AvatarLight, BarrierSources, null),
++            (RadiantWard, HealSources, null),
++            (TotemMastery, TotemSources, null),
++        };
++
+         static readonly SkillDef[] Tier1 =
+         {
+             Skill(Afterimage, "Afterimage", "{0}% to dodge, then counter for {1}% damage", null,
+@@ -387,9 +409,21 @@
+         {
+             var all = new List<SkillDef>(Tier1);
+             all.AddRange(Tier23Definitions());
++            ApplyTier1Gates(all);
+             return all.ToArray();
+         }
+ 
++        static void ApplyTier1Gates(List<SkillDef> skills)
++        {
++            foreach (var gate in Tier1Gates)
++            {
++                var skill = skills.Find(s => s.id == gate.id);
++                if (skill == null) throw new InvalidOperationException("Tier 1 gate targets unknown skill " + gate.id);
++                skill.requires = gate.requires;
++                skill.needs = gate.needs;
++            }
++        }
++
+         // Blade Charmer Tier 2/3 IDs
+         public const string DaggerStorm = "dagger_storm", GreataxeTyrant = "greataxe_tyrant",
+             OrbitEngine = "orbit_engine", BladeNova = "blade_nova", WardingCadence = "warding_cadence",
+@@ -895,8 +929,13 @@
+             if (skill.requires != null && !Array.Exists(skill.requires, required => Level(run, required) > 0))
+             {
+                 if (skill.requires.Length == 0) return "Requires a prerequisite skill";
+-                var required = Find(skill.requires[0]);
+-                return "Requires " + (required != null ? required.name : skill.requires[0]);
++                var anyNames = new List<string>();
++                foreach (var reqId in skill.requires)
++                {
++                    var req = Find(reqId);
++                    anyNames.Add(req != null ? req.name : reqId);
++                }
++                return "Requires " + string.Join(" or ", anyNames);
+             }
+             if (skill.needs != null)
+                 foreach (var requiredId in skill.needs)

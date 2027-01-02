@@ -211,7 +211,6 @@ namespace RogueBoard
                 bool stacking = Has(Skills.ToxicMastery) && target.poisonTurns > 0;
                 target.poisonStacks = stacking ? target.poisonStacks + 1 : 1;
                 target.poisonTurns = Skill(Skills.Poison, 2);
-                log.Add($"{target.name} is poisoned by a summoned strike.");
             }
             if (SkillRoll(Skill(Skills.Smoke)))
             {
@@ -228,7 +227,6 @@ namespace RogueBoard
             {
                 for (int i = 0; i < SB("miasmic_veil"); i++) Bleed(e);
                 ApplyShadowPoison(e, SB("miasmic_veil", 1), Skill(Skills.Poison, 2));
-                log.Add($"Miasmic Veil afflicts {e.name} with Bleed and Poison.");
             }
         }
 

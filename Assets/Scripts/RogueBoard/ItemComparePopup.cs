@@ -65,7 +65,7 @@ namespace RogueBoard
                 shadeButton.onClick.AddListener(() => { if (shade != null) UnityEngine.Object.Destroy(shade.gameObject); });
             }
             var panel = UIFactory.Box(shade.transform, "ItemCompare", Vector2.zero,
-                shopMode ? new Vector2(980, 1280) : new Vector2(980, 1120),
+                shopMode ? new Vector2(980, 1280) : new Vector2(980, 1400),
                 new Color(0.12f, 0.1f, 0.22f)).rectTransform;
             panel.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
             UIFactory.Label(panel, Top, new Vector2(0, -28), new Vector2(900, 80), 46).text = title;
@@ -83,83 +83,136 @@ namespace RogueBoard
                 return shade.rectTransform;
             }
 
+            BuildRewardLayout(panel, run, item, incoming, worn, leftTitle, rightTitle, soulbound,
+                upgradeFrom, secondaryLabel, canConfirm, primary, secondary, () =>
+                {
+                    if (shade != null) UnityEngine.Object.Destroy(shade.gameObject);
+                });
+            return shade.rectTransform;
+        }
+
+        // Reward-mode layout that shows both items plus the same Stat Changes block the shop uses.
+        static void BuildRewardLayout(RectTransform panel, RunData run, ItemDef itemDef,
+            LeveledItem incoming, LeveledItem worn, string leftTitle, string rightTitle,
+            bool soulbound, string upgradeFrom, string secondaryLabel,
+            Func<bool> canConfirm, Action onTake, Action onSell, Action onClose)
+        {
+            // Left column: incoming reward item
             Column(panel, -320, leftTitle);
-            var buyIcon = UIFactory.Box(panel, "IncomingIconBacking", Middle, new Vector2(-320, 250),
+            var buyIcon = UIFactory.Box(panel, "IncomingIconBacking", Top, new Vector2(-320, -295),
                 new Vector2(190, 190), new Color(0, 0, 0, 0.25f));
-            var buyTile = ItemIcons.Tile(buyIcon.transform, Middle, Vector2.zero, 176, item, soulbound, () => { });
+            var buyTile = ItemIcons.Tile(buyIcon.transform, Middle, Vector2.zero, 176, itemDef, soulbound, () => { });
             buyTile.interactable = false;
             buyTile.image.raycastTarget = false;
-            var buyText = UIFactory.Label(panel, Middle, new Vector2(-320, 10), new Vector2(290, 270), 25);
-            buyText.text = $"{item.Title}\n{item.rarity} · {Equipment.SlotName(item.slot)}\nLv.{incoming.level}\n{incoming.Bonus()}";
-            ShopPopup.Fit(buyText, 25);
-            if (!string.IsNullOrEmpty(upgradeFrom))
+            var buyText = UIFactory.Label(panel, Top, new Vector2(-320, -510), new Vector2(290, 240), 24);
+            buyText.text = $"{itemDef.Title}\n{itemDef.rarity} · {Equipment.SlotName(itemDef.slot)}\nLv.{incoming.level}\n{incoming.Bonus()}";
+            ShopPopup.Fit(buyText, 24);
+
+            // Right column: currently equipped item
+            Column(panel, 320, rightTitle);
+            if (worn == null)
             {
-                var oldItem = Equipment.Find(upgradeFrom);
-                if (oldItem != null)
-                {
-                    var oldLevel = Equipment.Effective(oldItem, Equipment.WornLevel(run, item.slot), run.slotLevels);
-                    var comparison = UIFactory.Label(panel, Middle, new Vector2(-320, -210), new Vector2(290, 180), 22);
-                    comparison.text = $"Star Up\n{oldItem.stars}★ → {item.stars}★\nLv.{oldLevel.level}: {oldLevel.Bonus()}\nLv.{incoming.level}: {incoming.Bonus()}";
-                    ShopPopup.Fit(comparison, 22);
-                }
+                var emptyIcon = ItemIcons.SlotIcon(panel, Top, new Vector2(320, -295), 150, itemDef);
+                emptyIcon.color = new Color(0.45f, 0.45f, 0.5f, 0.55f);
+                var empty = UIFactory.Label(panel, Top, new Vector2(320, -460), new Vector2(290, 70), 26);
+                empty.text = "Nothing Equipped";
+                empty.color = new Color(0.65f, 0.65f, 0.7f);
             }
-            if (soulbound)
+            else
             {
-                var warning = UIFactory.Label(panel, Middle, new Vector2(-320, -420), new Vector2(290, 110), 20);
-                warning.text = "Replacing your soulbound item returns it to your collection.";
-                warning.color = new Color(0.85f, 0.7f, 1f);
-                ShopPopup.Fit(warning, 20);
+                var wornBacking = UIFactory.Box(panel, "WornIconBacking", Top, new Vector2(320, -295),
+                    new Vector2(190, 190), new Color(0, 0, 0, 0.25f));
+                var wornTile = ItemIcons.Tile(wornBacking.transform, Middle, Vector2.zero, 176, worn.item,
+                    Equipment.IsSoulboundSlot(run, itemDef.slot), () => { });
+                wornTile.interactable = false;
+                wornTile.image.raycastTarget = false;
+                var wornText = UIFactory.Label(panel, Top, new Vector2(320, -510), new Vector2(290, 240), 24);
+                wornText.text = $"{worn.item.Title}\n{worn.item.rarity} · {Equipment.SlotName(worn.item.slot)}\nLv.{worn.level}\n{worn.Bonus()}";
+                ShopPopup.Fit(wornText, 24);
             }
 
-            Column(panel, 0, "Actions");
+            // Center: action buttons below the items
             Button confirm = null;
-            confirm = UIFactory.Button(panel, Middle, new Vector2(0, 105), new Vector2(270, 145), "", () =>
+            confirm = UIFactory.Button(panel, Top, new Vector2(0, -295), new Vector2(270, 145), "", () =>
             {
                 if (canConfirm != null && !canConfirm())
                 {
                     if (confirm != null) confirm.interactable = false;
                     return;
                 }
-                if (shade != null) UnityEngine.Object.Destroy(shade.gameObject);
-                primary?.Invoke();
+                onClose?.Invoke();
+                onTake?.Invoke();
             });
             confirm.interactable = canConfirm == null || canConfirm();
             confirm.image.color = new Color(0.18f, 0.55f, 0.3f);
             UIFactory.Label(confirm.transform, Middle, new Vector2(0, 0), new Vector2(250, 120), 30).text = "Take Item";
-            if (secondary != null)
+
+            if (onSell != null)
             {
-                var cancel = UIFactory.Button(panel, Middle, new Vector2(0, -100), new Vector2(270, 125),
-                    $"{secondaryLabel}\n{RunRules.SellPrice(run, item)} gold", () =>
+                var sell = UIFactory.Button(panel, Top, new Vector2(0, -475), new Vector2(270, 125),
+                    $"{secondaryLabel}\n{RunRules.SellPrice(run, itemDef)} gold", () =>
                     {
-                        if (shade != null) UnityEngine.Object.Destroy(shade.gameObject);
-                        secondary();
+                        onClose?.Invoke();
+                        onSell?.Invoke();
                     });
-                cancel.image.color = new Color(0.32f, 0.3f, 0.4f);
-                cancel.GetComponentInChildren<Text>().fontSize = 25;
+                sell.image.color = new Color(0.32f, 0.3f, 0.4f);
+                sell.GetComponentInChildren<Text>().fontSize = 25;
             }
 
-            Column(panel, 320, rightTitle);
-            if (worn == null)
+            // Wide "Stat Changes" block — same comparison the shop uses — below the buttons.
+            // Buttons end around -600; start the box at -640 for a 40px gap.
+            var deltaBox = UIFactory.Box(panel, "StatDeltaBox", Top, new Vector2(0f, -640),
+                new Vector2(900, 540), new Color(0.07f, 0.06f, 0.13f, 0.96f)).rectTransform;
+            deltaBox.pivot = new Vector2(0.5f, 1f);
+            UIFactory.Label(deltaBox, Top, new Vector2(0f, -14), new Vector2(860, 44), 30).text = "Stat Changes";
+
+            // BuildComparisonRows puts current (worn) on left and incoming on right,
+            // so the headers match that order regardless of item column placement.
+            var currentHeader = UIFactory.Label(deltaBox, Top, new Vector2(-215f, -72), new Vector2(400, 42), 28);
+            currentHeader.text = "Current";
+            currentHeader.color = new Color(0.85f, 0.85f, 0.92f);
+
+            var incomingHeader = UIFactory.Label(deltaBox, Top, new Vector2(215f, -72), new Vector2(400, 42), 28);
+            incomingHeader.text = "To Equip";
+            incomingHeader.color = new Color(0.85f, 0.85f, 0.92f);
+
+            var rows = BuildComparisonRows(worn, incoming);
+            if (rows.Count == 0)
             {
-                var emptyIcon = ItemIcons.SlotIcon(panel, Middle, new Vector2(320, 250), 150, item);
-                emptyIcon.color = new Color(0.45f, 0.45f, 0.5f, 0.55f);
-                var empty = UIFactory.Label(panel, Middle, new Vector2(320, 100), new Vector2(290, 70), 26);
-                empty.text = "Nothing Equipped";
-                empty.color = new Color(0.65f, 0.65f, 0.7f);
+                var same = UIFactory.Label(deltaBox, Middle, new Vector2(0f, 10), new Vector2(820, 60), 26);
+                same.text = "No stat changes";
+                same.color = new Color(0.75f, 0.75f, 0.82f);
             }
             else
             {
-                var wornBacking = UIFactory.Box(panel, "WornIconBacking", Middle, new Vector2(320, 250),
-                    new Vector2(190, 190), new Color(0, 0, 0, 0.25f));
-                var wornTile = ItemIcons.Tile(wornBacking.transform, Middle, Vector2.zero, 176, worn.item,
-                    Equipment.IsSoulboundSlot(run, item.slot), () => { });
-                wornTile.interactable = false;
-                wornTile.image.raycastTarget = false;
-                var wornText = UIFactory.Label(panel, Middle, new Vector2(320, 0), new Vector2(290, 250), 24);
-                wornText.text = $"{worn.item.Title}\n{worn.item.rarity}\nLv.{worn.level}\n{worn.Bonus()}";
-                ShopPopup.Fit(wornText, 24);
+                const float rowHeight = 52f;
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    float y = -126f - i * rowHeight;
+                    var (leftLine, rightLine) = rows[i];
+
+                    var leftLabel = UIFactory.Label(deltaBox, Top, new Vector2(-215f, y), new Vector2(410, rowHeight), 26);
+                    leftLabel.rectTransform.pivot = new Vector2(0.5f, 1f);
+                    leftLabel.alignment = TextAnchor.MiddleLeft;
+                    leftLabel.text = leftLine;
+                    ShopPopup.Fit(leftLabel, 26);
+
+                    var rightLabel = UIFactory.Label(deltaBox, Top, new Vector2(215f, y), new Vector2(410, rowHeight), 26);
+                    rightLabel.rectTransform.pivot = new Vector2(0.5f, 1f);
+                    rightLabel.alignment = TextAnchor.MiddleLeft;
+                    rightLabel.text = rightLine;
+                    ShopPopup.Fit(rightLabel, 26);
+                }
             }
-            return shade.rectTransform;
+
+            // Soulbound warning below the comparison block.
+            if (soulbound)
+            {
+                var warning = UIFactory.Label(panel, Top, new Vector2(0f, -1188), new Vector2(900, 56), 20);
+                warning.text = "Replacing your soulbound item returns it to your collection.";
+                warning.color = new Color(0.85f, 0.7f, 1f);
+                ShopPopup.Fit(warning, 20);
+            }
         }
 
         static void BuildShopLayout(RectTransform panel, RunData run, ItemDef incomingDef,

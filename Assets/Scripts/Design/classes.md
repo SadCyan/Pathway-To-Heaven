@@ -9,23 +9,17 @@ Implemented in `Skills.cs` and the combat class files (`Combat.cs` with `Shadowb
   16 modifiers, 20 Tier 2 skills and 10 Tier 3 skills.
 - [`ClassDesign/Spellweaver.md`](ClassDesign/Spellweaver.md) — Spellweaver (Intellect): 10 base
   skills, 16 modifiers, 20 Tier 2 skills and 11 Tier 3 skills.
-- [`ClassDesign/PaladinClass.md`](ClassDesign/PaladinClass.md) — Paladin (Strength): 10 base
+- [`ClassDesign/Paladin.md`](ClassDesign/Paladin.md) — Paladin (Strength): 10 base
   skills, 18 modifiers, 20 Tier 2 skills and 11 Tier 3 skills.
-
-Each class doc lists every currently implemented skill with its code-defined rank values,
-prerequisites and modifier/choice-node relationships.
-
-## Planned class design docs
-
-These use the same skill-table organization but are design-only; none of the three classes
-is yet implemented in `Classes.cs` or `Skills.cs`.
-
 - [`ClassDesign/BladeCharmer.md`](ClassDesign/BladeCharmer.md) — Blade Charmer (Intellect; alias
   Sword Charmer): 10 base skills, 20 modifiers, 20 Tier 2 skills and 11 Tier 3 skills.
 - [`ClassDesign/Duelist.md`](ClassDesign/Duelist.md) — Duelist (Agility): 10 base skills,
   20 modifiers, 20 Tier 2 skills and 11 Tier 3 skills.
 - [`ClassDesign/Summoner.md`](ClassDesign/Summoner.md) — Summoner (Intellect): 10 base skills,
   18 modifiers, 20 Tier 2 skills and 10 Tier 3 skills.
+
+Each class doc lists every currently implemented skill with its code-defined rank values,
+prerequisites and modifier/choice-node relationships.
 
 ## How skills are earned (decided)
 - Run start: choose 1 of 3 skills.
@@ -37,6 +31,6 @@ is yet implemented in `Classes.cs` or `Skills.cs`.
 ## Planned class concepts
 Juggernaut (`StrengthClass.md`), Ironclad and Chronomancer remain unimplemented concepts
 without dedicated `ClassDesign/` docs yet. Paladin is the implemented Strength class; see
-[`ClassDesign/PaladinClass.md`](ClassDesign/PaladinClass.md).
+[`ClassDesign/Paladin.md`](ClassDesign/Paladin.md).
 
 **Shared shield rule:** All class shields absorb up to 75% of each landed incoming hit (rounded down). The remaining 25%, including rounding remainder, always damages health; if the shield is insufficient, the shortfall also damages health.
